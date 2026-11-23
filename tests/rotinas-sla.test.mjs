@@ -204,14 +204,14 @@ test('setWallClockOffset(null) volta a ler instantes como estão', () => {
   assert.equal(todayOccurrence(r, new Date(2026, 11, 7, 16, 0)).state, 'ok');
 });
 
-test('pruneCompletions mantém os últimos 180 dias pelo `at`', () => {
+test('pruneCompletions mantém os últimos 60 dias pelo `at`', () => {
   const ref = new Date(2026, 11, 7, 14, 20);
   const day = n => new Date(ref.getTime() - n * 86400000).toISOString();
   const cs = [
     { period: 'a', at: day(0) },
-    { period: 'b', at: day(179) },
-    { period: 'c', at: day(180) },
-    { period: 'd', at: day(181) },
+    { period: 'b', at: day(59) },
+    { period: 'c', at: day(60) },
+    { period: 'd', at: day(61) },
     { period: 'e', at: day(400) },
     { period: 'f' }, // sem `at`: não dá para saber a idade, fica
   ];

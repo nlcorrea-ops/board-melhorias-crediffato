@@ -178,7 +178,7 @@ export function alertKey(routineId, period, kind) {
 
 // Conclusões dos últimos 180 dias (pelo `at`), para o array da rotina não crescer sem fim.
 // Sem `at` legível, fica (não dá para saber a idade). Não muta.
-const KEEP_DAYS = 180;
+const KEEP_DAYS = 60; // só o mês atual e os últimos 30 dias são lidos; mantém o documento principal leve
 export function pruneCompletions(completions, now) {
   const cut = now.getTime() - KEEP_DAYS * 1440 * MIN;
   return (completions || []).filter(c => {

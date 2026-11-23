@@ -8332,12 +8332,14 @@ async function toggleRoutineCompletion(id, dateStr){
   const viewDate = dateStr ? new Date(`${dateStr}T00:00:00`) : undefined;
   const { done, completion } = routineStatus(routine, viewDate);
   if(!done){ openRoutineDone(id, dateStr); return; }
-  if(completion.evidenceId && !confirm(`Desfazer a conclusão de "${routine.title}"? A evidência anexada será apagada.`)) return;
+  const canDropEv = !!(currentUser && currentUser.role === "admin");
+  if(completion.evidenceId && !confirm(`Desfazer a conclusão de "${routine.title}"?` + (canDropEv ? " A evidência anexada será apagada." : ""))) return;
   markJustToggled(id);
   const newRoutines = ROUTINES.map(r => r.id !== id ? r
     : { ...r, completions: (r.completions || []).filter(c => c.period !== completion.period) });
   await saveRoutinesArray(newRoutines);
-  if(completion.evidenceId) await deleteEvidence(completion.evidenceId);
+  // Apagar documento em boards/* é só para admin (regras do Firestore); para os outros a imagem sai na limpeza de 90 dias.
+  if(completion.evidenceId && canDropEv) await deleteEvidence(completion.evidenceId);
   showActionToast(`"${routine.title}" marcada como pendente`);
 }
 

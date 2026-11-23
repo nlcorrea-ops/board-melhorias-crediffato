@@ -380,23 +380,26 @@ export async function runCycle(env, nowWall, rawIo, opts = {}) {
   try {
     for (const raw of board.routines || []) {
       if (!raw || !raw.id) continue;
-      const assignee = directory.find(u => u && u.uid === raw.assigneeUid);
-      const sec = sectors.find(s => s && s.key === raw.sector);
-      const r = {
-        ...normalizeRoutine(raw),
-        assigneeName: (assignee && (assignee.name || assignee.email)) || '',
-        sectorLabel: (sec && sec.label) || raw.sector,
-      };
-      const occs = [];
-      const t = todayOccurrence(r, nowWall);
-      if (t && !t.done) occs.push(t);
-      occs.push(...hangingOccurrences(r, nowWall));
-      for (const occ of occs) {
-        if (reminderDue(r, occ.period, nowWall)) await deliver('lembrete', r, occ, reminderRecipients(r, directory));
-        for (const lvl of escalationLevelsReached(r, occ.period, nowWall)) {
-          await deliver(lvl, r, occ, recipients(lvl, r.sector, directory));
+      // Uma rotina com dado estragado não pode calar os avisos das outras: guarda o erro e segue.
+      try {
+        const assignee = directory.find(u => u && u.uid === raw.assigneeUid);
+        const sec = sectors.find(s => s && s.key === raw.sector);
+        const r = {
+          ...normalizeRoutine(raw),
+          assigneeName: (assignee && (assignee.name || assignee.email)) || '',
+          sectorLabel: (sec && sec.label) || raw.sector,
+        };
+        const occs = [];
+        const t = todayOccurrence(r, nowWall);
+        if (t && !t.done) occs.push(t);
+        occs.push(...hangingOccurrences(r, nowWall));
+        for (const occ of occs) {
+          if (reminderDue(r, occ.period, nowWall)) await deliver('lembrete', r, occ, reminderRecipients(r, directory));
+          for (const lvl of escalationLevelsReached(r, occ.period, nowWall)) {
+            await deliver(lvl, r, occ, recipients(lvl, r.sector, directory));
+          }
         }
-      }
+      } catch (e) { if (!error) error = e; }
     }
 
     if (nowWall.getHours() >= PURGE_HOUR && !sent['purga|' + iso(nowWall)] && io.can(2)) {

@@ -376,6 +376,12 @@ test('erro no meio do ciclo ainda grava o que já foi enviado', { skip: notUtc }
   assert.equal(io.posts.length, 0);
 });
 
+test('rotina com dado estragado não cala as outras', { skip: notUtc }, async () => {
+  const io = fakeIo({ routines: [routine({ id: 'rt_bad', dueTime: 5 }), routine()] });
+  await assert.rejects(runCycle(env, wall(7, 14, 20), io));
+  assert.ok(Object.keys(io.avisos.sent).some(k => k.startsWith('rt_a|')));
+});
+
 test('orçamento de subrequisições: mais de 50 destinatários saem em dois ciclos, sem repetir', { skip: notUtc }, async () => {
   const many = Array.from({ length: 60 }, (_, i) => ({ uid: 'u' + i, email: `p${i}@x.com`, name: 'P' + i, role: 'operador', assignedAreas: ['ql'] }));
   const io = fakeIo({ routines: [routine({ dueTime: '15:00', wholeSector: true, assigneeUid: 'u0' })], dir: many });
