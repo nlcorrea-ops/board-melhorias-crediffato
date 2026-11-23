@@ -171,9 +171,6 @@
   :root[data-theme="neon"] header h1 .welcome-name{background:none; -webkit-text-fill-color:#ffb3dd; color:#ffb3dd; animation:none;}
   :root[data-theme="neon"] .tab-panel .filter-group{background:rgba(40,20,72,.62); backdrop-filter:blur(8px); -webkit-backdrop-filter:blur(8px); border:1px solid var(--hairline); border-radius:999px; padding:6px 14px; width:fit-content; max-width:100%;}
   :root[data-theme="neon"] .eyebrow, :root[data-theme="neon"] .brand-row{text-shadow:0 1px 3px rgba(30,10,55,.9);}
-  #neon-scene .birds{position:absolute; top:14vh; left:-10vw; width:120px; opacity:.55; animation:neonBirds 38s linear infinite;}
-  #neon-scene .birds.b2{top:22vh; width:80px; animation-duration:52s; animation-delay:-20s;}
-  @keyframes neonBirds{to{transform:translateX(125vw) translateY(-4vh);}}
   @media (prefers-reduced-motion: reduce){ #neon-scene *{animation:none !important;} }
 
   *{box-sizing:border-box;}
@@ -2813,7 +2810,7 @@
 <body>
 
 <div class="aurora" aria-hidden="true"><i class="a1"></i><i class="a2"></i><i class="a3"></i><div class="particles"></div></div>
-<div id="neon-scene" aria-hidden="true"><div class="stage"><div class="drift"><div class="photo"></div><div class="lights"></div><div class="palm p1"></div><div class="palm p2"></div><div class="palm p3"></div><div class="palm p4"></div></div></div><div class="tint"></div><div class="grade"></div><div class="glow"></div><div class="shade"></div><svg class="birds b1" viewBox="0 0 120 30" aria-hidden="true" fill="none" stroke="#4b2a77" stroke-width="2" stroke-linecap="round"><path d="M4 14 q6 -8 12 0 q6 -8 12 0"/><path d="M46 8 q5 -6 10 0 q5 -6 10 0"/><path d="M84 18 q4 -5 8 0 q4 -5 8 0"/></svg><svg class="birds b2" viewBox="0 0 120 30" aria-hidden="true" fill="none" stroke="#4b2a77" stroke-width="2" stroke-linecap="round"><path d="M4 14 q6 -8 12 0 q6 -8 12 0"/><path d="M46 8 q5 -6 10 0 q5 -6 10 0"/><path d="M84 18 q4 -5 8 0 q4 -5 8 0"/></svg></div>
+<div id="neon-scene" aria-hidden="true"><div class="stage"><div class="drift"><div class="photo"></div><div class="lights"></div><div class="palm p1"></div><div class="palm p2"></div><div class="palm p3"></div><div class="palm p4"></div></div></div><div class="tint"></div><div class="grade"></div><div class="glow"></div><div class="shade"></div></div>
 <canvas id="bg-network" aria-hidden="true"></canvas>
 <canvas id="fx-canvas" aria-hidden="true"></canvas>
 
