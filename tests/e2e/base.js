@@ -42,10 +42,10 @@ function seed() {
   return s;
 }
 
-async function open({ theme = 'escuro', seedData = seed(), viewport = { width: 1440, height: 900 } } = {}) {
+async function open({ theme = 'escuro', seedData = seed(), viewport = { width: 1440, height: 900 }, locale } = {}) {
   fs.mkdirSync(OUT, { recursive: true });
   const browser = await chromium.launch();
-  const ctx = await browser.newContext({ viewport });
+  const ctx = await browser.newContext(locale ? { viewport, locale } : { viewport });
   const VER = fs.readFileSync(path.join(REPO, 'index.html'), 'utf8').match(/const APP_VERSION = "([^"]+)"/)[1];
   await ctx.addInitScript(([sd, V, ua, tema]) => {
     window.__FAKE_USER = ua;

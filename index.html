@@ -1076,6 +1076,77 @@
     .access-actions{flex-wrap:wrap; width:100%; justify-content:flex-end;}
   }
 
+  /* ---------- Janela "Nova rotina": calendário, prazo e escalonamento ---------- */
+  .modal.rt-wide{max-width:620px;}
+  #routine-modal-overlay .req{color:var(--brand-red);}
+  #routine-modal-overlay .field input[type="time"]{
+    width:100%; background:var(--ink-2); border:1px solid var(--hairline); border-radius:8px;
+    color:var(--text-hi); font-family:var(--font-mono); font-size:13.5px; padding:8px 11px; color-scheme:dark;
+  }
+  #routine-modal-overlay .field input[type="time"]:focus-visible{outline:2px solid #6c8cff; outline-offset:1px;}
+  :root[data-theme="claro"] #routine-modal-overlay .field input[type="time"], :root[data-theme="claro"] #routine-modal-overlay .field input[type="date"]{color-scheme:light;}
+  .rt-msg{flex:1; margin:0; align-self:center; min-height:0; color:var(--sev-critica);}
+  .rt-group{border:1px solid var(--hairline); border-radius:14px; padding:14px 14px 4px; margin:6px 0 14px; background:color-mix(in srgb, var(--ink-2) 55%, transparent);}
+  .rt-group-h{display:flex; align-items:center; gap:8px; margin-bottom:12px;}
+  .rt-group-h .ic{width:24px; height:24px; border-radius:8px; display:grid; place-items:center; background:color-mix(in srgb, var(--tc) 18%, transparent); color:var(--tc);}
+  .rt-group-h h3{margin:0; font-size:13px; font-weight:600; color:var(--text-hi);}
+  .rt-group-h p{margin:0 0 0 auto; font-size:11px; color:var(--text-low);}
+  .rt-seg{display:flex; gap:4px; background:var(--ink-1); border:1px solid var(--hairline); border-radius:10px; padding:3px;}
+  .rt-seg button{flex:1; border:0; background:transparent; color:var(--text-mid); font-family:inherit; font-size:12px; font-weight:500; line-height:1; padding:8px 6px; border-radius:7px; cursor:pointer;}
+  .rt-seg button.on{background:var(--tc); color:#fff;}
+  .rt-esc-edit{display:grid; gap:8px; margin-bottom:12px;}
+  .rt-esc-edit .r{display:grid; grid-template-columns:26px 1fr 176px; align-items:center; gap:10px; padding:8px 10px; border-radius:10px; border:1px solid var(--hairline); background:var(--ink-1);}
+  .rt-esc-edit .r b{display:grid; place-items:center; width:24px; height:24px; border-radius:50%; background:var(--ink-3); color:var(--text-hi); font:600 10px/1 var(--font-mono);}
+  .rt-esc-edit .r:nth-child(1) b{background:color-mix(in srgb, var(--sev-alta) 30%, transparent); color:var(--sev-alta);}
+  .rt-esc-edit .r:nth-child(2) b{background:color-mix(in srgb, var(--sev-critica) 25%, transparent); color:var(--sev-critica);}
+  .rt-esc-edit .r:nth-child(3) b{background:var(--sev-critica); color:#fff;}
+  .rt-esc-edit .r .who{font-size:12.5px; color:var(--text-hi);}
+  .rt-esc-edit .r .who small{display:block; font-size:11px; color:var(--text-low);}
+  .rt-esc-edit select{width:100%; background:var(--ink-2); color:var(--text-hi); border:1px solid var(--hairline); border-radius:8px; padding:7px 8px; font:12px var(--font-mono);}
+  .rt-switch{display:flex; align-items:center; gap:10px; width:100%; padding:10px 0 12px; border:0; background:none; text-align:left; font-family:inherit; font-size:12.5px; color:var(--text-hi); cursor:pointer;}
+  .rt-switch small{display:block; color:var(--text-low); font-size:11px;}
+  .rt-switch .tg{width:34px; height:20px; border-radius:999px; background:var(--ink-3); border:1px solid var(--hairline); position:relative; flex-shrink:0; transition:background .2s;}
+  .rt-switch .tg::after{content:""; position:absolute; top:2px; left:2px; width:14px; height:14px; border-radius:50%; background:#fff; box-shadow:0 1px 2px rgba(0,0,0,.25); transition:transform .2s cubic-bezier(.2,.9,.3,1.3);}
+  .rt-switch.on .tg{background:var(--tc); border-color:var(--tc);}
+  .rt-switch.on .tg::after{transform:translateX(14px);}
+  .rt-switch:focus-visible{outline:2px solid #6c8cff; outline-offset:2px; border-radius:8px;}
+  .rt-hint{font-size:11px; color:var(--text-low); margin:-6px 0 12px;}
+  .rt-fp{display:none;} .rt-fp.on{display:block; animation:rtIn .3s ease;}
+  @keyframes rtIn{from{opacity:0; transform:translateY(8px);} to{opacity:1; transform:none;}}
+  .rt-md{display:grid; grid-template-columns:repeat(7, minmax(0,1fr)); gap:5px;}
+  .rt-md button, .rt-md-x button{border:1px solid var(--hairline); background:var(--ink-1); color:var(--text-mid); font-family:var(--font-mono); font-size:11.5px; padding:7px 0; border-radius:8px; cursor:pointer; font-variant-numeric:tabular-nums; transition:background .15s, color .15s, transform .15s;}
+  .rt-md button:hover, .rt-md-x button:hover{color:var(--text-hi); border-color:var(--text-low);}
+  .rt-md button.on, .rt-md-x button.on{background:var(--tc); border-color:var(--tc); color:#fff; transform:scale(1.04);}
+  .rt-md-x{display:flex; gap:6px; flex-wrap:wrap; margin-top:8px;}
+  .rt-md-x button{padding:7px 11px; font-family:inherit; font-size:11.5px;}
+  .rt-cal{border:1px solid var(--hairline); border-radius:12px; background:var(--ink-1); padding:12px; margin:0 0 14px;}
+  .rt-cal-h{display:flex; align-items:center; justify-content:space-between; margin-bottom:8px;}
+  .rt-cal-h b{font-size:13px; color:var(--text-hi); text-transform:capitalize; font-weight:600;}
+  .rt-cal-h button{width:28px; height:28px; border-radius:8px; border:1px solid var(--hairline); background:var(--ink-2); color:var(--text-hi); cursor:pointer; font-size:15px; line-height:1;}
+  .rt-cal-g{display:grid; grid-template-columns:repeat(7, minmax(0,1fr)); gap:4px;}
+  .rt-cal-wd span{text-align:center; font-family:var(--font-mono); font-size:10px; color:var(--text-low); padding:2px 0 4px;}
+  .rt-cal-g .d{position:relative; aspect-ratio:2; min-height:30px; display:grid; place-items:center; border-radius:8px; font-family:var(--font-mono); font-size:12px; color:var(--text-mid); font-variant-numeric:tabular-nums; cursor:pointer; border:1px solid transparent; transition:background .15s, transform .15s;}
+  .rt-cal-g .d:hover{border-color:var(--hairline);}
+  .rt-cal-g .d.out{visibility:hidden;}
+  .rt-cal-g .d.we{color:var(--text-low);}
+  .rt-cal-g .d.hol{color:var(--sev-alta);}
+  .rt-cal-g .d.hol::before{content:""; position:absolute; top:4px; right:5px; width:4px; height:4px; border-radius:50%; background:var(--sev-alta);}
+  .rt-cal-g .d.on{background:var(--tc); color:#fff; box-shadow:0 6px 16px -8px var(--tc); animation:rtPop .3s cubic-bezier(.2,.9,.3,1.4);}
+  .rt-cal-g .d.mv{background:color-mix(in srgb, var(--tc) 18%, transparent); color:var(--text-hi); border:1px dashed var(--tc);}
+  .rt-cal-g .d.today{outline:1px solid var(--text-low); outline-offset:-1px;}
+  @keyframes rtPop{from{transform:scale(.7);}}
+  .rt-cal-leg{display:flex; gap:14px; flex-wrap:wrap; font-size:10.5px; color:var(--text-low); margin-top:10px;}
+  .rt-cal-leg i{display:inline-block; width:9px; height:9px; border-radius:3px; margin-right:5px; vertical-align:-1px;}
+  .rt-cal-leg i.on{background:var(--tc);} .rt-cal-leg i.mv{border:1px dashed var(--tc);} .rt-cal-leg i.hol{background:var(--sev-alta); border-radius:50%; width:6px; height:6px;}
+  .rt-cal-next{margin-top:10px; padding-top:10px; border-top:1px solid var(--hairline); font-size:11.5px; color:var(--text-mid);}
+  .rt-cal-next b{font-family:var(--font-mono); font-weight:500; color:var(--text-hi);}
+  .rt-cal-next .was{color:var(--text-low);}
+  @media (max-width:760px){
+    .rt-cal{padding:10px 8px;} .rt-cal-g .d{aspect-ratio:auto; height:32px; font-size:11.5px;} .rt-seg button{padding:8px 2px; font-size:11px;}
+    .rt-esc-edit .r{grid-template-columns:26px 1fr;} .rt-esc-edit .r select{grid-column:1 / -1;}
+  }
+  @media (prefers-reduced-motion: reduce){ .rt-fp.on, .rt-cal-g .d.on{animation:none;} }
+
   .routines-layout{display:flex; justify-content:space-between; gap:26px; align-items:flex-start; flex-wrap:wrap;}
   .routines-layout .routines-scope{flex:0 1 660px;}
   .routine-side-panel{
@@ -3254,60 +3325,80 @@
   </div>
 
   <div class="modal-overlay" id="routine-modal-overlay">
-    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="routine-modal-title">
+    <div class="modal rt-wide" role="dialog" aria-modal="true" aria-labelledby="routine-modal-title">
       <div class="modal-head">
         <h2 id="routine-modal-title">Nova rotina</h2>
         <button class="modal-close" id="routine-modal-close" aria-label="Fechar">✕</button>
       </div>
       <form id="routine-form">
         <label class="field">
-          <span class="field-label">Título *</span>
+          <span class="field-label">Título <span class="req">*</span></span>
           <input type="text" id="routine-title" required maxlength="120" placeholder="Ex: Conferência de caixa" />
         </label>
         <div class="field-row">
           <label class="field">
-            <span class="field-label">Setor *</span>
+            <span class="field-label">Setor <span class="req">*</span></span>
             <select id="routine-area" required></select>
           </label>
           <label class="field">
-            <span class="field-label">Frequência *</span>
-            <select id="routine-frequency" required>
-              <option value="diaria">Diária</option>
-              <option value="semanal">Semanal</option>
-              <option value="mensal">Mensal</option>
-              <option value="anual">Anual</option>
-            </select>
+            <span class="field-label">Responsável <span class="req">*</span></span>
+            <select id="routine-assignee" required></select>
           </label>
         </div>
-        <div class="field" id="routine-days-field" style="display:none;">
-          <span class="field-label">Dias da semana (deixe vazio para qualquer dia)</span>
-          <div class="day-picker" id="routine-days-picker">
-            <button type="button" class="day-chip" data-day="0">D</button>
-            <button type="button" class="day-chip" data-day="1">S</button>
-            <button type="button" class="day-chip" data-day="2">T</button>
-            <button type="button" class="day-chip" data-day="3">Q</button>
-            <button type="button" class="day-chip" data-day="4">Q</button>
-            <button type="button" class="day-chip" data-day="5">S</button>
-            <button type="button" class="day-chip" data-day="6">S</button>
-          </div>
-        </div>
-        <label class="field">
-          <span class="field-label">Responsável *</span>
-          <select id="routine-assignee" required></select>
-        </label>
         <label class="field" style="display:flex; align-items:center; flex-direction:row; gap:8px;">
           <input type="checkbox" id="routine-whole-sector" style="width:auto; margin:0;" />
           <span class="field-label" style="margin:0;">Envolve o setor inteiro (além do responsável acima)</span>
         </label>
+
+        <div class="rt-group">
+          <div class="rt-group-h"><span class="ic"><svg width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true"><circle cx="8" cy="8" r="6" stroke="currentColor" stroke-width="1.5"/><path d="M8 4.8V8l2.2 1.4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg></span><h3>Quando e até que horas</h3><p>prazo obrigatório</p></div>
+          <div class="field"><span class="field-label">Frequência <span class="req">*</span></span>
+            <div class="rt-seg" id="routine-freq" role="group" aria-label="Frequência"><button type="button" data-f="diaria">Diária</button><button type="button" data-f="semanal">Semanal</button><button type="button" data-f="mensal">Mensal</button><button type="button" data-f="anual">Anual</button><button type="button" data-f="datas">Datas</button></div>
+          </div>
+          <div class="rt-fp" data-fp="diaria"><button type="button" class="rt-switch" id="routine-uteis" role="switch" aria-checked="false"><span class="tg"></span><span>Só dias úteis<small>segunda a sexta, sem feriados</small></span></button></div>
+          <div class="rt-fp" data-fp="semanal"><div class="field"><span class="field-label">Dias de entrega <span class="req">*</span></span>
+            <div class="day-picker" id="routine-wd"><button type="button" class="day-chip" data-wd="0">D</button><button type="button" class="day-chip" data-wd="1">S</button><button type="button" class="day-chip" data-wd="2">T</button><button type="button" class="day-chip" data-wd="3">Q</button><button type="button" class="day-chip" data-wd="4">Q</button><button type="button" class="day-chip" data-wd="5">S</button><button type="button" class="day-chip" data-wd="6">S</button></div></div></div>
+          <div class="rt-fp" data-fp="mensal"><div class="field"><span class="field-label">Todo dia <span class="req">*</span></span>
+            <div class="rt-md" id="routine-md"></div>
+            <div class="rt-md-x"><button type="button" data-md="1u">1º dia útil</button><button type="button" data-md="uu">Último dia útil</button><button type="button" data-md="ul">Último dia do mês</button></div></div></div>
+          <div class="rt-fp" data-fp="anual"><p class="rt-hint" style="margin:0 0 12px;">Clique no calendário nas datas que se repetem todo ano (ex.: 10/01 e 10/07).</p></div>
+          <div class="rt-fp" data-fp="datas"><p class="rt-hint" style="margin:0 0 12px;">Clique no calendário em cada data em que a rotina acontece. Vale só para essas datas.</p></div>
+
+          <div class="rt-cal">
+            <div class="rt-cal-h"><button type="button" data-cal="-1" aria-label="Mês anterior">‹</button><b id="routine-cal-t"></b><button type="button" data-cal="1" aria-label="Próximo mês">›</button></div>
+            <div class="rt-cal-g rt-cal-wd"><span>D</span><span>S</span><span>T</span><span>Q</span><span>Q</span><span>S</span><span>S</span></div>
+            <div class="rt-cal-g" id="routine-cal-g"></div>
+            <div class="rt-cal-leg"><span><i class="on"></i>acontece</span><span><i class="mv"></i>mudou de dia</span><span><i class="hol"></i>feriado</span></div>
+            <div class="rt-cal-next" id="routine-cal-next"></div>
+          </div>
+          <label class="field"><span class="field-label">Se cair em fim de semana ou feriado</span><select id="routine-shift"><option value="depois" selected>Passa para o próximo dia útil</option><option value="antes">Antecipa para o dia útil anterior</option><option value="manter">Mantém no dia</option></select></label>
+          <div class="field-row">
+            <label class="field"><span class="field-label">Entregar até <span class="req">*</span></span><input type="time" id="routine-due" /></label>
+            <label class="field"><span class="field-label">Avisar antes</span><select id="routine-remind"><option value="60" selected>1 hora antes</option><option value="30">30 min antes</option><option value="120">2 horas antes</option><option value="0">Não avisar</option></select></label>
+          </div>
+        </div>
+
+        <div class="rt-group">
+          <div class="rt-group-h"><span class="ic"><svg width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M8 2v7M8 12.5v.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></span><h3>Se atrasar, quem fica sabendo</h3><p>pop-up no board + Teams</p></div>
+          <div class="rt-esc-edit" id="routine-esc">
+            <div class="r"><b>1</b><div class="who">Supervisor do setor<small data-esc-who="sup"></small></div><select id="routine-esc-sup" aria-label="Quando avisar o supervisor"><option value="0" selected>assim que atrasar</option><option value="15">15 min depois</option><option value="30">30 min depois</option></select></div>
+            <div class="r"><b>2</b><div class="who">Gestor<small data-esc-who="gestor"></small></div><select id="routine-esc-gestor" aria-label="Quando avisar o gestor"><option value="90" selected>1h30 depois</option><option value="60">1 hora depois</option><option value="120">2 horas depois</option></select></div>
+            <div class="r"><b>3</b><div class="who">Admin<small data-esc-who="admin"></small></div><select id="routine-esc-admin" aria-label="Quando avisar o admin"><option value="180" selected>3 horas depois</option><option value="240">4 horas depois</option><option value="1440">no dia seguinte</option></select></div>
+          </div>
+        </div>
+
+        <button type="button" class="rt-switch" id="routine-evidence" role="switch" aria-checked="false"><span class="tg"></span><span>Pedir evidência ao concluir<small>print de tela, foto ou link do OneDrive</small></span></button>
+        <button type="button" class="rt-switch" id="routine-pause" role="switch" aria-checked="false"><span class="tg"></span><span>Pausar esta rotina<small>sem alertas e sem pendência enquanto estiver pausada</small></span></button>
+        <label class="field" id="routine-pause-field" style="display:none;"><span class="field-label">Pausada até (vazio = sem data para voltar)</span><input type="date" id="routine-paused-until" /></label>
         <label class="field">
-          <span class="field-label">Descrição (opcional)</span>
+          <span class="field-label">Descrição</span>
           <textarea id="routine-desc" rows="2" maxlength="400" placeholder="Detalhes ou instruções da rotina"></textarea>
         </label>
         <div class="modal-actions">
+          <p class="form-msg rt-msg" id="routine-msg" role="alert"></p>
           <button type="button" class="btn-secondary" id="routine-modal-cancel">Cancelar</button>
           <button type="submit" class="btn-primary">Salvar rotina</button>
         </div>
-        <p class="form-msg" id="routine-msg"></p>
       </form>
     </div>
   </div>
@@ -3321,6 +3412,10 @@
 </div>
 
 <script type="module">
+// Regras de calendário e prazo das rotinas (os mesmos arquivos que o Worker usa).
+import { occurrences, iso as agendaIso, isHoliday, addDays } from "./rotinas-agenda.js";
+import { normalizeRoutine, recipients } from "./rotinas-sla.js";
+
 // ---------- Verificação de versão publicada ----------
 // Quem já está com a aba aberta continua rodando o código antigo em memória até fechar/recarregar
 // — o que pode gerar comportamento inconsistente com quem já pegou a versão nova (formatos de
@@ -4004,7 +4099,7 @@ function isAssignableByCurrentUser(u){
 // ---------- Rotinas (demandas recorrentes: diária/semanal/mensal/anual) ----------
 // Regras próprias, mais simples que as do board principal: sem status/validação/histórico —
 // só "feito ou não neste período", reaberto sozinho assim que o período muda.
-const FREQ_LABEL = {diaria:"Diária", semanal:"Semanal", mensal:"Mensal", anual:"Anual"};
+const FREQ_LABEL = {diaria:"Diária", semanal:"Semanal", mensal:"Mensal", anual:"Anual", datas:"Datas"};
 function pad2(n){ return String(n).padStart(2, "0"); }
 function mondayOfWeek(date){
   const d = new Date(date.getFullYear(), date.getMonth(), date.getDate());
@@ -4136,6 +4231,22 @@ const DEFAULT_SECTORS = [
 let SECTORS = DEFAULT_SECTORS.slice();
 let DIRECTORY = []; // [{uid, email, role, assignedAreas}]
 let ROUTINES = []; // [{id, title, description, sector, frequency, assigneeUid, wholeSector, scheduledDays, createdBy, createdByName, createdAt, completions:[{period, at, byUid, byName}]}]
+let ROUTINES_RAW = {}; // id -> rotina exatamente como veio do Firestore (ROUTINES guarda a versão normalizada)
+// Rotinas antigas ganham na memória os campos novos (schedule, dueTime...) com os padrões; o Firestore
+// só muda quando a rotina é salva no cadastro.
+function setRoutinesFromDoc(list){
+  ROUTINES_RAW = {};
+  (list || []).forEach(r => { if(r && r.id) ROUTINES_RAW[r.id] = r; });
+  ROUTINES = (list || []).map(r => normalizeRoutine(r));
+}
+// Tira os campos que só existem por causa da normalização (mesmo valor do padrão e ausentes no original).
+function routineForSave(r, keepId){
+  const raw = ROUTINES_RAW[r.id];
+  if(!raw || r.id === keepId) return r;
+  const n = normalizeRoutine(raw), out = { ...r };
+  Object.keys(out).forEach(k => { if(!(k in raw) && JSON.stringify(out[k]) === JSON.stringify(n[k])) delete out[k]; });
+  return out;
+}
 let AGORASEI_KB = {}; // { [id]: {title, content, updatedAt, updatedByName} } — base de procedimentos compartilhada (o histórico de conversas fica à parte, no perfil de cada pessoa: users/{uid}/agoraseiConversas)
 // "Cérebro" de respostas memorizadas: { [kbId]: {answer, hash, updatedAt} } — quando a mesma
 // pergunta (primeira da conversa) bate de novo no mesmo procedimento, reaproveita a resposta já
@@ -4600,7 +4711,7 @@ function applyRemoteState(data){
   dueDatesMap = data.dueDates || {};
   SECTORS = (data.sectors && data.sectors.length) ? data.sectors : DEFAULT_SECTORS.slice();
   DIRECTORY = data.directory || [];
-  ROUTINES = data.routines || [];
+  setRoutinesFromDoc(data.routines);
   const baseItems = DATA.filter(d => !d.custom);
   const customItems = (data.customItems || []).slice();
   DATA.length = 0;
@@ -5469,11 +5580,8 @@ document.getElementById("routine-modal-close").addEventListener("click", closeRo
 document.getElementById("routine-modal-overlay").addEventListener("click", (e) => {
   if(e.target.id === "routine-modal-overlay") closeRoutineModal();
 });
-document.getElementById("routine-area").addEventListener("change", refreshRoutineAssigneeOptions);
-document.getElementById("routine-frequency").addEventListener("change", (e) => syncRoutineDaysField(e.target.value));
-document.querySelectorAll("#routine-days-picker .day-chip").forEach(btn => {
-  btn.addEventListener("click", () => btn.classList.toggle("active"));
-});
+document.getElementById("routine-area").addEventListener("change", () => { refreshRoutineAssigneeOptions(); renderRoutineEscalation(); });
+wireRoutineScheduleForm();
 document.getElementById("routines-view-toggle").addEventListener("click", (e) => {
   const btn = e.target.closest("button[data-routines-view]");
   if(!btn) return;
@@ -6873,19 +6981,20 @@ document.getElementById("routine-form").addEventListener("submit", withSubmitGua
   msgEl.style.color = ""; msgEl.textContent = "";
   const title = document.getElementById("routine-title").value;
   const sector = document.getElementById("routine-area").value;
-  const frequency = document.getElementById("routine-frequency").value;
   const assigneeUid = document.getElementById("routine-assignee").value;
   const wholeSector = document.getElementById("routine-whole-sector").checked;
   const description = document.getElementById("routine-desc").value;
-  const scheduledDays = Array.from(document.querySelectorAll("#routine-days-picker .day-chip.active")).map(b => parseInt(b.getAttribute("data-day"), 10));
   if(!title.trim()){ msgEl.textContent = "Informe o título da rotina."; return; }
   if(!sector){ msgEl.textContent = "Selecione um setor."; return; }
   if(!assigneeUid){ msgEl.textContent = "Selecione o responsável pela rotina — esse campo é obrigatório."; return; }
+  const sla = readRoutineSlaForm();
+  if(sla.error){ msgEl.textContent = sla.error; return; }
+  const fields = {title, sector, assigneeUid, wholeSector, description, ...sla.fields};
   try{
     if(editingRoutineId){
-      await updateRoutine(editingRoutineId, {title, sector, frequency, assigneeUid, wholeSector, description, scheduledDays});
+      await updateRoutine(editingRoutineId, fields);
     }else{
-      await createRoutine({title, sector, frequency, assigneeUid, wholeSector, description, scheduledDays});
+      await createRoutine(fields);
     }
     closeRoutineModal();
   }catch(err){
@@ -7367,19 +7476,31 @@ function nextRoutineId(){
   return "rt_" + Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
 }
 
-async function saveRoutinesArray(newRoutines){
+// keepId: rotina que a pessoa acabou de salvar no cadastro (grava completa, com os campos novos).
+// As demais voltam ao formato em que vieram do Firestore: os padrões que normalizeRoutine
+// preencheu na memória não são gravados só porque outra rotina mudou.
+async function saveRoutinesArray(newRoutines, keepId){
   if(storageMode === "firebase" && firebaseReady){
-    await fsUpdateDoc(BOARD_DOC, "routines", newRoutines);
+    await fsUpdateDoc(BOARD_DOC, "routines", newRoutines.map(r => routineForSave(r, keepId)));
   }else{
     ROUTINES = newRoutines;
     renderRoutines();
   }
 }
 
-async function createRoutine({title, sector, frequency, assigneeUid, wholeSector, description, scheduledDays}){
+// frequency = schedule.mode e scheduledDays = dias da semana continuam gravados para quem lê os campos antigos.
+function routineSlaFields({schedule, dueTime, remindBeforeMin, escalation, requireEvidence, pausedFrom, pausedUntil}){
+  return {
+    frequency: schedule.mode, scheduledDays: schedule.mode === "semanal" ? schedule.weekdays.slice() : [],
+    schedule, dueTime, remindBeforeMin, escalation, requireEvidence: !!requireEvidence,
+    pausedFrom: pausedFrom || null, pausedUntil: pausedUntil || null,
+  };
+}
+
+async function createRoutine({title, sector, assigneeUid, wholeSector, description, ...sla}){
   const routine = {
     id: nextRoutineId(), title: title.trim(), description: (description || "").trim(),
-    sector, frequency, assigneeUid, wholeSector: !!wholeSector, scheduledDays: scheduledDays || [],
+    sector, assigneeUid, wholeSector: !!wholeSector, ...routineSlaFields(sla),
     createdBy: currentUser ? currentUser.uid : "", createdByName: currentUser ? (currentUser.name || currentUser.email) : "",
     createdAt: new Date().toISOString(), completions: [],
   };
@@ -7391,11 +7512,11 @@ async function createRoutine({title, sector, frequency, assigneeUid, wholeSector
   }
 }
 
-async function updateRoutine(id, {title, sector, frequency, assigneeUid, wholeSector, description, scheduledDays}){
+async function updateRoutine(id, {title, sector, assigneeUid, wholeSector, description, ...sla}){
   const newRoutines = ROUTINES.map(r => r.id === id
-    ? { ...r, title: title.trim(), sector, frequency, assigneeUid, wholeSector: !!wholeSector, description: (description || "").trim(), scheduledDays: scheduledDays || [] }
+    ? { ...r, title: title.trim(), sector, assigneeUid, wholeSector: !!wholeSector, description: (description || "").trim(), ...routineSlaFields(sla) }
     : r);
-  await saveRoutinesArray(newRoutines);
+  await saveRoutinesArray(newRoutines, id);
 }
 
 async function deleteRoutine(id){
@@ -7430,9 +7551,168 @@ async function toggleRoutineCompletion(id, dateStr){
   showActionToast(done ? `"${routine.title}" marcada como pendente` : `"${routine.title}" concluída`);
 }
 
-function syncRoutineDaysField(frequency){
-  const daysField = document.getElementById("routine-days-field");
-  if(daysField) daysField.style.display = frequency === "semanal" ? "" : "none";
+// ---------- Janela "Nova/Editar rotina": calendário, prazo, escalonamento ----------
+const RT_MONTHS = ["janeiro","fevereiro","março","abril","maio","junho","julho","agosto","setembro","outubro","novembro","dezembro"];
+const RT_WD = ["dom","seg","ter","qua","qui","sex","sáb"];
+const RT_SPECIAL_DAYS = ["1u", "uu", "ul"];
+let routineSched = null;   // {mode, weekdaysOnly, weekdays, monthDays, yearDates, dates, shift} da janela aberta
+let routineCalView = null; // 1º dia do mês mostrado no calendário
+let routinePausedFrom = null; // início da pausa já gravado (editar rotina pausada mantém a data original)
+
+function todayMidnight(){ const d = new Date(); return new Date(d.getFullYear(), d.getMonth(), d.getDate()); }
+
+function blankRoutineSchedule(s){
+  s = s || {};
+  return {
+    mode: s.mode || "diaria",
+    weekdaysOnly: s.weekdaysOnly === undefined ? !s.mode : !!s.weekdaysOnly, // rotina nova: só dias úteis; antiga sem o campo: todo dia
+    weekdays: Array.isArray(s.weekdays) ? s.weekdays.slice() : [],
+    monthDays: Array.isArray(s.monthDays) ? s.monthDays.slice() : [],
+    yearDates: Array.isArray(s.yearDates) ? s.yearDates.slice() : [],
+    dates: Array.isArray(s.dates) ? s.dates.slice() : [],
+    shift: s.shift || "depois",
+  };
+}
+
+function rtToggle(arr, v){ const i = arr.findIndex(x => String(x) === String(v)); if(i >= 0) arr.splice(i, 1); else arr.push(v); }
+
+function setRoutineSwitch(id, on){
+  const el = document.getElementById(id);
+  el.classList.toggle("on", !!on);
+  el.setAttribute("aria-checked", on ? "true" : "false");
+  if(id === "routine-pause") document.getElementById("routine-pause-field").style.display = on ? "" : "none";
+}
+const routineSwitchOn = id => document.getElementById(id).classList.contains("on");
+
+// Seleciona o valor no <select>; se a rotina tiver um valor fora das opções, cria a opção.
+function setSelectValue(sel, value, label){
+  if(!Array.from(sel.options).some(o => o.value === String(value))){
+    const o = document.createElement("option"); o.value = String(value); o.textContent = label; sel.appendChild(o);
+  }
+  sel.value = String(value);
+}
+
+// Calendário do mês + próximas 5 ocorrências, a partir do estado da janela.
+function renderRoutineCalendar(state, viewMonth){
+  document.querySelectorAll("#routine-modal-overlay .rt-fp").forEach(f => f.classList.toggle("on", f.dataset.fp === state.mode));
+  document.querySelectorAll("#routine-freq button").forEach(b => b.classList.toggle("on", b.dataset.f === state.mode));
+  document.querySelectorAll("#routine-md button[data-md], #routine-modal-overlay .rt-md-x button[data-md]").forEach(b => {
+    b.classList.toggle("on", state.monthDays.some(x => String(x) === b.dataset.md));
+  });
+  document.querySelectorAll("#routine-wd .day-chip").forEach(b => b.classList.toggle("active", state.weekdays.includes(+b.dataset.wd)));
+  setRoutineSwitch("routine-uteis", state.weekdaysOnly);
+  const y = viewMonth.getFullYear(), m = viewMonth.getMonth(), today = todayMidnight();
+  document.getElementById("routine-cal-t").textContent = `${RT_MONTHS[m]} ${y}`;
+  const first = new Date(y, m, 1), last = new Date(y, m + 1, 0), occ = {}, moved = {};
+  occurrences(state, first, last).forEach(o => { occ[agendaIso(o.date)] = o; if(o.movedFrom) moved[agendaIso(o.movedFrom)] = o.date; });
+  let h = "";
+  for(let k = 0; k < first.getDay(); k++) h += '<span class="d out"></span>';
+  for(let d = 1; d <= last.getDate(); d++){
+    const dt = new Date(y, m, d), key = agendaIso(dt), c = ["d"];
+    if(dt.getDay() === 0 || dt.getDay() === 6) c.push("we");
+    if(isHoliday(dt)) c.push("hol");
+    if(occ[key]) c.push("on"); else if(moved[key]) c.push("mv");
+    if(key === agendaIso(today)) c.push("today");
+    const tip = occ[key] && occ[key].movedFrom ? `veio do dia ${occ[key].movedFrom.getDate()}` : (moved[key] ? `passou para o dia ${moved[key].getDate()}` : (isHoliday(dt) ? "feriado" : ""));
+    h += `<span class="${c.join(" ")}" data-day="${key}" title="${tip}">${d}</span>`;
+  }
+  document.getElementById("routine-cal-g").innerHTML = h;
+  const next = occurrences(state, today, addDays(today, 400)).slice(0, 5);
+  document.getElementById("routine-cal-next").innerHTML = next.length
+    ? "Próximas: " + next.map(o => `<b>${RT_WD[o.date.getDay()]} ${pad2(o.date.getDate())}/${pad2(o.date.getMonth() + 1)}</b>` + (o.movedFrom ? ` <span class="was">(era ${pad2(o.movedFrom.getDate())})</span>` : "")).join(" · ")
+    : "Nenhuma data escolhida ainda.";
+}
+const refreshRoutineCalendar = () => renderRoutineCalendar(routineSched, routineCalView);
+
+// Nome de quem recebe cada nível: o primeiro ativo com o papel e o setor escolhido.
+function renderRoutineEscalation(){
+  const sector = document.getElementById("routine-area").value;
+  document.querySelectorAll("#routine-esc [data-esc-who]").forEach(el => {
+    const r = recipients(el.dataset.escWho, sector, DIRECTORY)[0];
+    el.textContent = r ? (r.name || r.email) : "ninguém cadastrado";
+  });
+}
+
+function wireRoutineScheduleForm(){
+  const md = document.getElementById("routine-md");
+  for(let i = 1; i <= 31; i++){ const b = document.createElement("button"); b.type = "button"; b.dataset.md = String(i); b.textContent = i; md.appendChild(b); }
+  document.getElementById("routine-modal-overlay").addEventListener("click", (ev) => {
+    if(!routineSched) return;
+    const t = ev.target, S = routineSched;
+    const f = t.closest("#routine-freq button[data-f]");
+    if(f){ S.mode = f.dataset.f; refreshRoutineCalendar(); return; }
+    const mb = t.closest("[data-md]");
+    if(mb){ rtToggle(S.monthDays, /^\d+$/.test(mb.dataset.md) ? +mb.dataset.md : mb.dataset.md); refreshRoutineCalendar(); return; }
+    const w = t.closest("#routine-wd [data-wd]");
+    if(w){ rtToggle(S.weekdays, +w.dataset.wd); refreshRoutineCalendar(); return; }
+    if(t.closest("#routine-uteis")){ S.weekdaysOnly = !S.weekdaysOnly; refreshRoutineCalendar(); return; }
+    const c = t.closest("[data-cal]");
+    if(c){ routineCalView = new Date(routineCalView.getFullYear(), routineCalView.getMonth() + (+c.dataset.cal), 1); refreshRoutineCalendar(); return; }
+    const d = t.closest("#routine-cal-g .d[data-day]");
+    if(d){
+      const k = d.dataset.day;
+      if(S.mode === "datas") rtToggle(S.dates, k);
+      else if(S.mode === "anual") rtToggle(S.yearDates, k.slice(5));
+      else if(S.mode === "mensal") rtToggle(S.monthDays, +k.slice(8));
+      else return;
+      refreshRoutineCalendar();
+      return;
+    }
+    const sw = t.closest("#routine-evidence, #routine-pause");
+    if(sw) setRoutineSwitch(sw.id, !routineSwitchOn(sw.id));
+  });
+  document.getElementById("routine-shift").addEventListener("change", (e) => { if(routineSched){ routineSched.shift = e.target.value; refreshRoutineCalendar(); } });
+}
+
+// Preenche a parte de calendário/prazo da janela a partir de uma rotina já normalizada (ou null = nova).
+function fillRoutineSlaForm(r){
+  routineSched = blankRoutineSchedule(r ? r.schedule : null);
+  const today = todayMidnight();
+  routineCalView = new Date(today.getFullYear(), today.getMonth(), 1);
+  document.getElementById("routine-shift").value = routineSched.shift;
+  document.getElementById("routine-due").value = r ? r.dueTime : "";
+  setSelectValue(document.getElementById("routine-remind"), r ? r.remindBeforeMin : 60, r ? `${r.remindBeforeMin} min antes` : "");
+  const esc = r ? r.escalation : {sup: 0, gestor: 90, admin: 180};
+  ["sup", "gestor", "admin"].forEach(l => setSelectValue(document.getElementById(`routine-esc-${l}`), esc[l], `${esc[l]} min depois`));
+  setRoutineSwitch("routine-evidence", r && r.requireEvidence);
+  const todayIso = agendaIso(today);
+  const paused = !!(r && r.pausedFrom && (!r.pausedUntil || r.pausedUntil >= todayIso));
+  routinePausedFrom = paused ? r.pausedFrom : null;
+  setRoutineSwitch("routine-pause", paused);
+  document.getElementById("routine-paused-until").value = paused && r.pausedUntil ? r.pausedUntil : "";
+  renderRoutineEscalation();
+  refreshRoutineCalendar();
+}
+
+// Lê e valida a parte de calendário/prazo. {error} ou {fields}.
+function readRoutineSlaForm(){
+  const S = routineSched;
+  const numSort = (a, b) => a - b;
+  const monthDays = S.monthDays.filter(x => typeof x === "number").sort(numSort)
+    .concat(RT_SPECIAL_DAYS.filter(x => S.monthDays.includes(x)));
+  const schedule = {
+    mode: S.mode, weekdaysOnly: !!S.weekdaysOnly, weekdays: S.weekdays.slice().sort(numSort), monthDays,
+    yearDates: S.yearDates.slice().sort(), dates: S.dates.slice().sort(), shift: S.shift || "depois",
+  };
+  if(schedule.mode === "semanal" && !schedule.weekdays.length) return {error: "Escolha pelo menos um dia da semana."};
+  if(schedule.mode === "mensal" && !schedule.monthDays.length) return {error: "Escolha pelo menos um dia do mês."};
+  if(schedule.mode === "anual" && !schedule.yearDates.length) return {error: "Clique no calendário em pelo menos uma data do ano."};
+  if(schedule.mode === "datas" && !schedule.dates.length) return {error: "Clique no calendário em pelo menos uma data."};
+  const dueTime = document.getElementById("routine-due").value;
+  if(!/^\d{2}:\d{2}$/.test(dueTime)) return {error: "Informe até que horas a rotina deve ser entregue."};
+  const todayIso = agendaIso(todayMidnight());
+  let pausedFrom = null, pausedUntil = null;
+  if(routineSwitchOn("routine-pause")){
+    pausedFrom = routinePausedFrom || todayIso;
+    pausedUntil = document.getElementById("routine-paused-until").value || null;
+    if(pausedUntil && pausedUntil < todayIso) return {error: "A pausa não pode terminar antes de hoje."};
+  }
+  const num = id => parseInt(document.getElementById(id).value, 10);
+  return {fields: {
+    schedule, dueTime, remindBeforeMin: num("routine-remind"),
+    escalation: {sup: num("routine-esc-sup"), gestor: num("routine-esc-gestor"), admin: num("routine-esc-admin")},
+    requireEvidence: routineSwitchOn("routine-evidence"), pausedFrom, pausedUntil,
+  }};
 }
 
 function openRoutineModal(){
@@ -7442,35 +7722,32 @@ function openRoutineModal(){
   document.getElementById("routine-form").reset();
   refreshSectorDependentUI();
   document.getElementById("routine-whole-sector").checked = false;
-  document.querySelectorAll("#routine-days-picker .day-chip").forEach(b => b.classList.remove("active"));
-  syncRoutineDaysField(document.getElementById("routine-frequency").value);
+  fillRoutineSlaForm(null);
   document.getElementById("routine-msg").textContent = "";
   document.getElementById("routine-modal-overlay").classList.add("open");
 }
 
 function startEditRoutine(id){
   if(!canManage()) return;
-  const routine = ROUTINES.find(r => r.id === id);
-  if(!routine) return;
+  const found = ROUTINES.find(r => r.id === id);
+  if(!found) return;
+  const routine = normalizeRoutine(found);
   editingRoutineId = id;
   document.getElementById("routine-modal-title").textContent = "Editar rotina";
   document.getElementById("routine-title").value = routine.title || "";
-  document.getElementById("routine-frequency").value = routine.frequency;
   document.getElementById("routine-area").value = routine.sector;
   refreshRoutineAssigneeOptions();
   document.getElementById("routine-assignee").value = routine.assigneeUid || "";
   document.getElementById("routine-whole-sector").checked = !!routine.wholeSector;
   document.getElementById("routine-desc").value = routine.description || "";
-  document.querySelectorAll("#routine-days-picker .day-chip").forEach(b => {
-    b.classList.toggle("active", (routine.scheduledDays || []).includes(parseInt(b.getAttribute("data-day"), 10)));
-  });
-  syncRoutineDaysField(routine.frequency);
+  fillRoutineSlaForm(routine);
   document.getElementById("routine-msg").textContent = "";
   document.getElementById("routine-modal-overlay").classList.add("open");
 }
 
 function closeRoutineModal(){
   editingRoutineId = null;
+  routineSched = null;
   document.getElementById("routine-modal-overlay").classList.remove("open");
   document.getElementById("routine-form").reset();
   document.getElementById("routine-msg").textContent = "";
@@ -7891,7 +8168,7 @@ function renderGlobalSearchResults(query){
     (d.hoje || "").toLowerCase().includes(q) ||
     (d.sugestao || "").toLowerCase().includes(q)
   ).slice(0, 8);
-  const FREQ_LABEL = { diaria:"Diária", semanal:"Semanal", mensal:"Mensal", anual:"Anual" };
+  const FREQ_LABEL = { diaria:"Diária", semanal:"Semanal", mensal:"Mensal", anual:"Anual", datas:"Datas" };
   const routines = scopedRoutines().filter(r =>
     r.title.toLowerCase().includes(q) || (r.description || "").toLowerCase().includes(q)
   ).slice(0, 8);
@@ -9271,7 +9548,7 @@ async function handleAuthedUser(fbUser){
       boardDocCache = await ensureBoardDoc();
       SECTORS = (boardDocCache.sectors && boardDocCache.sectors.length) ? boardDocCache.sectors : DEFAULT_SECTORS.slice();
       DIRECTORY = boardDocCache.directory || [];
-      ROUTINES = boardDocCache.routines || [];
+      setRoutinesFromDoc(boardDocCache.routines);
     }catch(e){
       console.error("Não foi possível carregar o documento da plataforma antes do login:", e);
     }
