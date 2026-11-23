@@ -298,8 +298,9 @@ test('/verifica: entra, lê, manda cartão de teste e não devolve segredos', as
   assert.equal(body.leitura, true);
   assert.equal(body.teams, true);
   assert.equal(body.rotinas, 2);
-  assert.deepEqual(io.posts.map(p => p.email), ['n@x.com']);
+  assert.deepEqual(io.posts.map(p => p.email), ['n@x.com', 'n@x.com']);
   assert.equal(io.posts[0].card.type, 'AdaptiveCard');
+  assert.match(JSON.stringify(io.posts[1].card), /Exemplo: Auditoria/);
   const txt = JSON.stringify(body);
   for (const s of ['senha', 'tok', HOOK, 'segredo']) assert.ok(!txt.includes(s), 'vazou ' + s);
 });
@@ -428,7 +429,7 @@ test('verifica() exportada devolve o mesmo que o /verifica', async () => {
   assert.deepEqual(direto, http);
   assert.equal(direto.rotinas, 2);
   for (const k of ['login', 'leitura', 'gravacao', 'consulta', 'teams']) assert.equal(direto[k], true, k);
-  assert.deepEqual(a.posts.map(p => p.email), ['n@x.com']);
+  assert.deepEqual(a.posts.map(p => p.email), ['n@x.com', 'n@x.com']);
 });
 
 test('verifica() sem e-mail acusa teams false', async () => {

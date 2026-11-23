@@ -175,3 +175,48 @@ export function recipients(level, sector, directory) {
 export function alertKey(routineId, period, kind) {
   return routineId + '|' + period + '|' + kind;
 }
+
+// Conclusões dos últimos 180 dias (pelo `at`), para o array da rotina não crescer sem fim.
+// Sem `at` legível, fica (não dá para saber a idade). Não muta.
+const KEEP_DAYS = 180;
+export function pruneCompletions(completions, now) {
+  const cut = now.getTime() - KEEP_DAYS * 1440 * MIN;
+  return (completions || []).filter(c => {
+    if (!c) return false;
+    const at = c.at ? toWall(c.at) : null;
+    return !at || isNaN(at) || at.getTime() >= cut;
+  });
+}
+
+// Avisos do board para um usuário: [{kind, routine, occ}], kind 'sup' | 'gestor' | 'admin' | 'lembrete'.
+// Nível: só os já alcançados em que o usuário é destinatário (uid ou e-mail), na ocorrência de hoje
+// e nas pendentes. Lembrete: só hoje, para o responsável (ou o setor, se a rotina é do setor inteiro).
+// occ = {period, dueAt, lateMin, leftMin}.
+export function alertsForUser(user, routines, directory, now) {
+  if (!user) return [];
+  const isMe = p => (user.uid && p.uid === user.uid) || (user.email && p.email === user.email);
+  const out = [];
+  for (const raw of routines || []) {
+    if (!raw || !raw.id) continue;
+    const r = normalizeRoutine(raw);
+    const t = todayOccurrence(r, now);
+    const occs = hangingOccurrences(r, now).map(h => h.period);
+    if (t) occs.push(t.period);
+    for (const period of occs) {
+      const due = dueAt(r, period);
+      const occ = { period, dueAt: due, lateMin: Math.max(0, Math.floor((now - due) / MIN)), leftMin: Math.max(0, Math.ceil((due - now) / MIN)) };
+      for (const l of escalationLevelsReached(r, period, now)) {
+        if (recipients(l, r.sector, directory).some(isMe)) out.push({ kind: l, routine: r, occ });
+      }
+    }
+    if (t && reminderDue(r, t.period, now)) {
+      const mine = (!!user.uid && r.assigneeUid === user.uid) ||
+        (r.wholeSector && (user.assignedAreas || []).indexOf(r.sector) >= 0);
+      if (mine) {
+        const due = dueAt(r, t.period);
+        out.push({ kind: 'lembrete', routine: r, occ: { period: t.period, dueAt: due, lateMin: 0, leftMin: Math.max(0, Math.ceil((due - now) / MIN)) } });
+      }
+    }
+  }
+  return out;
+}
