@@ -42,7 +42,7 @@ function seed() {
   return s;
 }
 
-async function open({ theme = 'escuro', seedData = seed(), viewport = { width: 1440, height: 900 }, locale, hash = '', timezoneId } = {}) {
+async function open({ theme = 'escuro', seedData = seed(), viewport = { width: 1440, height: 900 }, locale, hash = '', timezoneId, now = NOW } = {}) {
   fs.mkdirSync(OUT, { recursive: true });
   const browser = await chromium.launch();
   const ctx = await browser.newContext({ viewport, ...(locale ? { locale } : {}), ...(timezoneId ? { timezoneId } : {}) });
@@ -67,7 +67,7 @@ async function open({ theme = 'escuro', seedData = seed(), viewport = { width: 1
   const page = await ctx.newPage();
   const errs = [];
   page.on('pageerror', e => errs.push(e.message));
-  await page.clock.setFixedTime(new Date(NOW));
+  await page.clock.setFixedTime(new Date(now));
   await page.goto('http://board.test/index.html' + hash);
   await page.waitForFunction(() => (document.getElementById('user-email') || {}).textContent === 'Natanael Correa', null, { timeout: 20000 });
   await page.waitForTimeout(1200);

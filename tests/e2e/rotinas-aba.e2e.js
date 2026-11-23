@@ -137,6 +137,8 @@ async function goRoutines(page) {
     await page.click('.rt-hang [data-rt-hang-more]');
     await page.waitForTimeout(200);
     await page.click('.rt-hang [data-toggle-routine="a1"]');
+    await page.waitForSelector('#routine-done-overlay.open'); // Concluir abre a janela de evidência (Task 6)
+    await page.click('#routine-done-submit');
     await page.waitForTimeout(400);
     const a1 = (await boardDoc(page)).routines.find(r => r.id === 'a1');
     assert.ok(a1.completions.some(c => c.period === '2026-12-06'), JSON.stringify(a1.completions));

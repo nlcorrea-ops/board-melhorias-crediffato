@@ -175,3 +175,15 @@ export function recipients(level, sector, directory) {
 export function alertKey(routineId, period, kind) {
   return routineId + '|' + period + '|' + kind;
 }
+
+// Conclusões dos últimos 180 dias (pelo `at`), para o array da rotina não crescer sem fim.
+// Sem `at` legível, fica (não dá para saber a idade). Não muta.
+const KEEP_DAYS = 180;
+export function pruneCompletions(completions, now) {
+  const cut = now.getTime() - KEEP_DAYS * 1440 * MIN;
+  return (completions || []).filter(c => {
+    if (!c) return false;
+    const at = c.at ? toWall(c.at) : null;
+    return !at || isNaN(at) || at.getTime() >= cut;
+  });
+}

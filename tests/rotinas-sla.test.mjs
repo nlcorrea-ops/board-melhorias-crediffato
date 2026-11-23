@@ -4,6 +4,7 @@ import { iso, parseIso, addDays } from '../rotinas-agenda.js';
 import {
   SLA_START, normalizeRoutine, dueAt, isPaused, occurrenceState, hangingOccurrences,
   todayOccurrence, escalationLevelsReached, reminderDue, recipients, alertKey, setWallClockOffset,
+  pruneCompletions,
 } from '../rotinas-sla.js';
 
 const now = new Date(2026, 11, 7, 14, 20); // seg 07/12/2026 14:20
@@ -201,4 +202,22 @@ test('setWallClockOffset(null) volta a ler instantes como estão', () => {
   setWallClockOffset(null);
   const r = base({ schedule: { mode: 'diaria' }, dueTime: '12:00', createdAt: '2026-12-07T15:00:00' });
   assert.equal(todayOccurrence(r, new Date(2026, 11, 7, 16, 0)).state, 'ok');
+});
+
+test('pruneCompletions mantém os últimos 180 dias pelo `at`', () => {
+  const ref = new Date(2026, 11, 7, 14, 20);
+  const day = n => new Date(ref.getTime() - n * 86400000).toISOString();
+  const cs = [
+    { period: 'a', at: day(0) },
+    { period: 'b', at: day(179) },
+    { period: 'c', at: day(180) },
+    { period: 'd', at: day(181) },
+    { period: 'e', at: day(400) },
+    { period: 'f' }, // sem `at`: não dá para saber a idade, fica
+  ];
+  const snap = JSON.stringify(cs);
+  assert.deepEqual(pruneCompletions(cs, ref).map(c => c.period), ['a', 'b', 'c', 'f']);
+  assert.equal(JSON.stringify(cs), snap, 'não muta');
+  assert.deepEqual(pruneCompletions(undefined, ref), []);
+  assert.deepEqual(pruneCompletions([null, { period: 'x', at: day(1) }], ref).map(c => c.period), ['x']);
 });

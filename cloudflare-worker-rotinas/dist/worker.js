@@ -274,7 +274,19 @@ const __sla = (() => {
   function alertKey(routineId, period, kind) {
     return routineId + '|' + period + '|' + kind;
   }
-  return { SLA_START, setWallClockOffset, normalizeRoutine, dueAt, isPaused, occurrenceState, hangingOccurrences, todayOccurrence, escalationLevelsReached, reminderDue, recipients, alertKey };
+
+  // Conclusões dos últimos 180 dias (pelo `at`), para o array da rotina não crescer sem fim.
+  // Sem `at` legível, fica (não dá para saber a idade). Não muta.
+  const KEEP_DAYS = 180;
+  function pruneCompletions(completions, now) {
+    const cut = now.getTime() - KEEP_DAYS * 1440 * MIN;
+    return (completions || []).filter(c => {
+      if (!c) return false;
+      const at = c.at ? toWall(c.at) : null;
+      return !at || isNaN(at) || at.getTime() >= cut;
+    });
+  }
+  return { SLA_START, setWallClockOffset, normalizeRoutine, dueAt, isPaused, occurrenceState, hangingOccurrences, todayOccurrence, escalationLevelsReached, reminderDue, recipients, alertKey, pruneCompletions };
 })();
 
 // ===== cloudflare-worker-rotinas/worker.js =====
