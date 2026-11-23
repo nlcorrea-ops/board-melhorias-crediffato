@@ -1169,6 +1169,12 @@
   .rt-seg button{flex:1; border:0; background:transparent; color:var(--text-mid); font-family:inherit; font-size:12px; font-weight:500; line-height:1; padding:8px 6px; border-radius:7px; cursor:pointer;}
   .rt-seg button.on{background:var(--tc); color:#fff;}
   .rt-esc-edit{display:grid; gap:8px; margin-bottom:12px;}
+  .rt-esc-edit .r .rt-pick{grid-column:1 / -1;}
+  .rt-pick{display:flex; flex-wrap:wrap; gap:6px;}
+  .rt-pick button{border:1px solid var(--hairline); background:var(--ink-2); color:var(--text-mid); font:500 11.5px/1 inherit; padding:6px 10px; border-radius:999px; cursor:pointer; transition:background .15s, color .15s, border-color .15s;}
+  .rt-pick button:hover{color:var(--text-hi); border-color:var(--text-low);}
+  .rt-pick button.on{background:color-mix(in srgb, var(--tc) 22%, transparent); border-color:var(--tc); color:var(--text-hi);}
+  .rt-pick .none{font-size:11.5px; color:var(--text-low);}
   .rt-esc-edit .r{display:grid; grid-template-columns:26px 1fr 176px; align-items:center; gap:10px; padding:8px 10px; border-radius:10px; border:1px solid var(--hairline); background:var(--ink-1);}
   .rt-esc-edit .r b{display:grid; place-items:center; width:24px; height:24px; border-radius:50%; background:var(--ink-3); color:var(--text-hi); font:600 10px/1 var(--font-mono);}
   .rt-esc-edit .r:nth-child(1) b{background:color-mix(in srgb, var(--sev-alta) 30%, transparent); color:var(--sev-alta);}
@@ -3691,14 +3697,15 @@
             <label class="field"><span class="field-label">Entregar até <span class="req">*</span></span><input type="time" id="routine-due" /></label>
             <label class="field"><span class="field-label">Avisar antes</span><select id="routine-remind"><option value="60" selected>1 hora antes</option><option value="30">30 min antes</option><option value="120">2 horas antes</option><option value="0">Não avisar</option></select></label>
           </div>
+          <div class="field"><span class="field-label">Quem recebe o lembrete</span><div class="rt-pick" data-pick="lembrete"></div></div>
         </div>
 
         <div class="rt-group">
           <div class="rt-group-h"><span class="ic"><svg width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M8 2v7M8 12.5v.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></span><h3>Se atrasar, quem fica sabendo</h3><p>pop-up no board + Teams</p></div>
           <div class="rt-esc-edit" id="routine-esc">
-            <div class="r"><b>1</b><div class="who">Supervisor do setor<small data-esc-who="sup"></small></div><select id="routine-esc-sup" aria-label="Quando avisar o supervisor"><option value="0" selected>assim que atrasar</option><option value="15">15 min depois</option><option value="30">30 min depois</option></select></div>
-            <div class="r"><b>2</b><div class="who">Gestor<small data-esc-who="gestor"></small></div><select id="routine-esc-gestor" aria-label="Quando avisar o gestor"><option value="90" selected>1h30 depois</option><option value="60">1 hora depois</option><option value="120">2 horas depois</option></select></div>
-            <div class="r"><b>3</b><div class="who">Admin<small data-esc-who="admin"></small></div><select id="routine-esc-admin" aria-label="Quando avisar o admin"><option value="180" selected>3 horas depois</option><option value="240">4 horas depois</option><option value="1440">no dia seguinte</option></select></div>
+            <div class="r"><b>1</b><div class="who">Supervisor do setor<small data-esc-who="sup"></small></div><select id="routine-esc-sup" aria-label="Quando avisar o supervisor"><option value="0" selected>assim que atrasar</option><option value="15">15 min depois</option><option value="30">30 min depois</option></select><div class="rt-pick" data-pick="sup"></div></div>
+            <div class="r"><b>2</b><div class="who">Gestor<small data-esc-who="gestor"></small></div><select id="routine-esc-gestor" aria-label="Quando avisar o gestor"><option value="90" selected>1h30 depois</option><option value="60">1 hora depois</option><option value="120">2 horas depois</option></select><div class="rt-pick" data-pick="gestor"></div></div>
+            <div class="r"><b>3</b><div class="who">Admin<small data-esc-who="admin"></small></div><select id="routine-esc-admin" aria-label="Quando avisar o admin"><option value="180" selected>3 horas depois</option><option value="240">4 horas depois</option><option value="1440">no dia seguinte</option></select><div class="rt-pick" data-pick="admin"></div></div>
           </div>
         </div>
 
@@ -3729,7 +3736,7 @@
 <script type="module">
 // Regras de calendário e prazo das rotinas (os mesmos arquivos que o Worker usa).
 import { occurrences, occursOn, iso as agendaIso, parseIso as agendaParseIso, isHoliday, addDays } from "./rotinas-agenda.js";
-import { SLA_START, normalizeRoutine, recipients, isPaused, occurrenceState, hangingOccurrences, todayOccurrence, escalationLevelsReached, alertKey, dueAt, pruneCompletions, alertsForUser } from "./rotinas-sla.js";
+import { SLA_START, normalizeRoutine, recipients, recipientsFor, eligibleFor, isPaused, occurrenceState, hangingOccurrences, todayOccurrence, escalationLevelsReached, alertKey, dueAt, pruneCompletions, alertsForUser } from "./rotinas-sla.js";
 
 // ---------- Verificação de versão publicada ----------
 // Quem já está com a aba aberta continua rodando o código antigo em memória até fechar/recarregar
@@ -8404,11 +8411,11 @@ async function saveRoutinesArray(newRoutines, keepId){
 }
 
 // frequency = schedule.mode e scheduledDays = dias da semana continuam gravados para quem lê os campos antigos.
-function routineSlaFields({schedule, dueTime, remindBeforeMin, escalation, requireEvidence, pausedFrom, pausedUntil}){
+function routineSlaFields({schedule, dueTime, remindBeforeMin, escalation, requireEvidence, pausedFrom, pausedUntil, notifyTo}){
   return {
     frequency: schedule.mode, scheduledDays: schedule.mode === "semanal" ? schedule.weekdays.slice() : [],
     schedule, dueTime, remindBeforeMin, escalation, requireEvidence: !!requireEvidence,
-    pausedFrom: pausedFrom || null, pausedUntil: pausedUntil || null,
+    pausedFrom: pausedFrom || null, pausedUntil: pausedUntil || null, notifyTo: notifyTo || {},
   };
 }
 
@@ -8815,14 +8822,35 @@ function renderRoutineCalendar(state, viewMonth){
 }
 const refreshRoutineCalendar = () => renderRoutineCalendar(routineSched, routineCalView);
 
-// Nome de quem recebe cada nível: o primeiro ativo com o papel e o setor escolhido.
+// Quem recebe cada aviso: botões com os nomes de quem tem o perfil (no setor). Nenhum marcado = padrão
+// (todos do perfil; no lembrete, o responsável e o setor se for do setor inteiro).
+let routinePick = {};
 function renderRoutineEscalation(){
   const sector = document.getElementById("routine-area").value;
-  document.querySelectorAll("#routine-esc [data-esc-who]").forEach(el => {
-    const r = recipients(el.dataset.escWho, sector, DIRECTORY)[0];
-    el.textContent = r ? (r.name || r.email) : "ninguém cadastrado";
+  const assigneeUid = document.getElementById("routine-assignee").value;
+  const whole = document.getElementById("routine-whole-sector").checked;
+  document.querySelectorAll("#routine-form .rt-pick[data-pick]").forEach(el => {
+    const kind = el.dataset.pick;
+    const list = eligibleFor(kind, sector, DIRECTORY, assigneeUid);
+    const pick = (routinePick[kind] || []).filter(uid => list.some(u => u.uid === uid));
+    routinePick[kind] = pick;
+    const allLabel = kind === "lembrete" ? (whole ? "Responsável + setor" : "Só o responsável") : `Todos (${list.length})`;
+    el.innerHTML = list.length
+      ? `<button type="button" data-pick-uid="" class="${pick.length ? "" : "on"}">${allLabel}</button>` +
+        list.map(u => `<button type="button" data-pick-uid="${escapeHtml(u.uid)}" class="${pick.includes(u.uid) ? "on" : ""}">${escapeHtml(u.name || u.email)}</button>`).join("")
+      : `<span class="none">ninguém com esse perfil no setor</span>`;
+    const small = document.querySelector(`#routine-esc [data-esc-who="${kind}"]`);
+    if(small) small.textContent = pick.length ? list.filter(u => pick.includes(u.uid)).map(u => u.name || u.email).join(", ") : (list.length ? "todos do perfil no setor" : "");
   });
 }
+document.getElementById("routine-form").addEventListener("click", (ev) => {
+  const b = ev.target.closest(".rt-pick button[data-pick-uid]"); if(!b) return;
+  const kind = b.closest(".rt-pick").dataset.pick, uid = b.dataset.pickUid;
+  const cur = routinePick[kind] || [];
+  routinePick[kind] = !uid ? [] : (cur.includes(uid) ? cur.filter(x => x !== uid) : [...cur, uid]);
+  renderRoutineEscalation();
+});
+["routine-assignee", "routine-whole-sector"].forEach(id => document.getElementById(id).addEventListener("change", renderRoutineEscalation));
 
 function wireRoutineScheduleForm(){
   const md = document.getElementById("routine-md");
@@ -8872,6 +8900,7 @@ function fillRoutineSlaForm(r){
   routinePausedFrom = paused ? r.pausedFrom : null;
   setRoutineSwitch("routine-pause", paused);
   document.getElementById("routine-paused-until").value = paused && r.pausedUntil ? r.pausedUntil : "";
+  routinePick = JSON.parse(JSON.stringify((r && r.notifyTo) || {}));
   renderRoutineEscalation();
   refreshRoutineCalendar();
 }
@@ -8904,6 +8933,7 @@ function readRoutineSlaForm(){
     schedule, dueTime, remindBeforeMin: num("routine-remind"),
     escalation: {sup: num("routine-esc-sup"), gestor: num("routine-esc-gestor"), admin: num("routine-esc-admin")},
     requireEvidence: routineSwitchOn("routine-evidence"), pausedFrom, pausedUntil,
+    notifyTo: Object.fromEntries(Object.entries(routinePick).filter(([, v]) => v && v.length)),
   }};
 }
 

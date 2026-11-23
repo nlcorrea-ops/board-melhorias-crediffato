@@ -60,6 +60,7 @@ export function normalizeRoutine(r) {
   if (!has(r, 'requireEvidence')) n.requireEvidence = false;
   if (!has(r, 'pausedFrom')) n.pausedFrom = null;
   if (!has(r, 'pausedUntil')) n.pausedUntil = null;
+  if (!n.notifyTo || typeof n.notifyTo !== 'object') n.notifyTo = {};
   if (!Array.isArray(n.completions)) n.completions = [];
   return n;
 }
@@ -171,6 +172,34 @@ export function recipients(level, sector, directory) {
     .map(u => ({ uid: u.uid, email: u.email, name: u.name }));
 }
 
+// Quem pode ser escolhido para receber cada aviso (pelo perfil): sup/gestor/admin pelo papel e setor;
+// lembrete: qualquer pessoa ativa do setor (e admins), mais o responsável.
+export function eligibleFor(kind, sector, directory, assigneeUid) {
+  if (kind !== 'lembrete') return recipients(kind, sector, directory);
+  return (directory || [])
+    .filter(u => u && !u.disabled && (u.uid === assigneeUid || u.role === 'admin' || (u.assignedAreas || []).indexOf(sector) >= 0))
+    .map(u => ({ uid: u.uid, email: u.email, name: u.name }));
+}
+// Padrão (ninguém escolhido): sup/gestor/admin = todos do perfil no setor; lembrete = responsável (+ setor se wholeSector).
+function defaultRecipients(r, kind, directory) {
+  if (kind !== 'lembrete') return recipients(kind, r.sector, directory);
+  const out = [];
+  for (const u of directory || []) {
+    if (!u || u.disabled) continue;
+    if (u.uid === r.assigneeUid || (r.wholeSector && (u.assignedAreas || []).indexOf(r.sector) >= 0)) out.push({ uid: u.uid, email: u.email, name: u.name });
+  }
+  return out;
+}
+// Quem recebe de fato: os nomes escolhidos na rotina (notifyTo[kind]) que ainda têm o perfil; se nenhum
+// escolhido continua valendo (mudou de perfil, foi desativado), volta para o padrão.
+export function recipientsFor(r, kind, directory) {
+  const base = defaultRecipients(r, kind, directory);
+  const pick = (r.notifyTo && Array.isArray(r.notifyTo[kind])) ? r.notifyTo[kind] : [];
+  if (!pick.length) return base;
+  const chosen = eligibleFor(kind, r.sector, directory, r.assigneeUid).filter(u => pick.indexOf(u.uid) >= 0);
+  return chosen.length ? chosen : base;
+}
+
 // kind: 'lembrete' | 'sup' | 'gestor' | 'admin'
 export function alertKey(routineId, period, kind) {
   return routineId + '|' + period + '|' + kind;
@@ -206,12 +235,11 @@ export function alertsForUser(user, routines, directory, now) {
       const due = dueAt(r, period);
       const occ = { period, dueAt: due, lateMin: Math.max(0, Math.floor((now - due) / MIN)), leftMin: Math.max(0, Math.ceil((due - now) / MIN)) };
       for (const l of escalationLevelsReached(r, period, now)) {
-        if (recipients(l, r.sector, directory).some(isMe)) out.push({ kind: l, routine: r, occ });
+        if (recipientsFor(r, l, directory).some(isMe)) out.push({ kind: l, routine: r, occ });
       }
     }
     if (t && reminderDue(r, t.period, now)) {
-      const mine = (!!user.uid && r.assigneeUid === user.uid) ||
-        (r.wholeSector && (user.assignedAreas || []).indexOf(r.sector) >= 0);
+      const mine = recipientsFor(r, 'lembrete', directory).some(isMe);
       if (mine) {
         const due = dueAt(r, t.period);
         out.push({ kind: 'lembrete', routine: r, occ: { period: t.period, dueAt: due, lateMin: 0, leftMin: Math.max(0, Math.ceil((due - now) / MIN)) } });

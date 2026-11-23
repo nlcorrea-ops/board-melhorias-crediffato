@@ -159,6 +159,7 @@ const __sla = (() => {
     if (!has(r, 'requireEvidence')) n.requireEvidence = false;
     if (!has(r, 'pausedFrom')) n.pausedFrom = null;
     if (!has(r, 'pausedUntil')) n.pausedUntil = null;
+    if (!n.notifyTo || typeof n.notifyTo !== 'object') n.notifyTo = {};
     if (!Array.isArray(n.completions)) n.completions = [];
     return n;
   }
@@ -270,6 +271,34 @@ const __sla = (() => {
       .map(u => ({ uid: u.uid, email: u.email, name: u.name }));
   }
 
+  // Quem pode ser escolhido para receber cada aviso (pelo perfil): sup/gestor/admin pelo papel e setor;
+  // lembrete: qualquer pessoa ativa do setor (e admins), mais o responsável.
+  function eligibleFor(kind, sector, directory, assigneeUid) {
+    if (kind !== 'lembrete') return recipients(kind, sector, directory);
+    return (directory || [])
+      .filter(u => u && !u.disabled && (u.uid === assigneeUid || u.role === 'admin' || (u.assignedAreas || []).indexOf(sector) >= 0))
+      .map(u => ({ uid: u.uid, email: u.email, name: u.name }));
+  }
+  // Padrão (ninguém escolhido): sup/gestor/admin = todos do perfil no setor; lembrete = responsável (+ setor se wholeSector).
+  function defaultRecipients(r, kind, directory) {
+    if (kind !== 'lembrete') return recipients(kind, r.sector, directory);
+    const out = [];
+    for (const u of directory || []) {
+      if (!u || u.disabled) continue;
+      if (u.uid === r.assigneeUid || (r.wholeSector && (u.assignedAreas || []).indexOf(r.sector) >= 0)) out.push({ uid: u.uid, email: u.email, name: u.name });
+    }
+    return out;
+  }
+  // Quem recebe de fato: os nomes escolhidos na rotina (notifyTo[kind]) que ainda têm o perfil; se nenhum
+  // escolhido continua valendo (mudou de perfil, foi desativado), volta para o padrão.
+  function recipientsFor(r, kind, directory) {
+    const base = defaultRecipients(r, kind, directory);
+    const pick = (r.notifyTo && Array.isArray(r.notifyTo[kind])) ? r.notifyTo[kind] : [];
+    if (!pick.length) return base;
+    const chosen = eligibleFor(kind, r.sector, directory, r.assigneeUid).filter(u => pick.indexOf(u.uid) >= 0);
+    return chosen.length ? chosen : base;
+  }
+
   // kind: 'lembrete' | 'sup' | 'gestor' | 'admin'
   function alertKey(routineId, period, kind) {
     return routineId + '|' + period + '|' + kind;
@@ -305,12 +334,11 @@ const __sla = (() => {
         const due = dueAt(r, period);
         const occ = { period, dueAt: due, lateMin: Math.max(0, Math.floor((now - due) / MIN)), leftMin: Math.max(0, Math.ceil((due - now) / MIN)) };
         for (const l of escalationLevelsReached(r, period, now)) {
-          if (recipients(l, r.sector, directory).some(isMe)) out.push({ kind: l, routine: r, occ });
+          if (recipientsFor(r, l, directory).some(isMe)) out.push({ kind: l, routine: r, occ });
         }
       }
       if (t && reminderDue(r, t.period, now)) {
-        const mine = (!!user.uid && r.assigneeUid === user.uid) ||
-          (r.wholeSector && (user.assignedAreas || []).indexOf(r.sector) >= 0);
+        const mine = recipientsFor(r, 'lembrete', directory).some(isMe);
         if (mine) {
           const due = dueAt(r, t.period);
           out.push({ kind: 'lembrete', routine: r, occ: { period: t.period, dueAt: due, lateMin: 0, leftMin: Math.max(0, Math.ceil((due - now) / MIN)) } });
@@ -319,7 +347,7 @@ const __sla = (() => {
     }
     return out;
   }
-  return { SLA_START, setWallClockOffset, normalizeRoutine, dueAt, isPaused, occurrenceState, hangingOccurrences, todayOccurrence, escalationLevelsReached, reminderDue, recipients, alertKey, pruneCompletions, alertsForUser };
+  return { SLA_START, setWallClockOffset, normalizeRoutine, dueAt, isPaused, occurrenceState, hangingOccurrences, todayOccurrence, escalationLevelsReached, reminderDue, recipients, eligibleFor, recipientsFor, alertKey, pruneCompletions, alertsForUser };
 })();
 
 // ===== cloudflare-worker-rotinas/worker.js =====
@@ -342,7 +370,7 @@ const __sla = (() => {
 // Relógio: o runtime do Worker é UTC e os módulos leem as datas com getters locais. Deslocando o relógio
 // em -3 h ("hora de parede" de Brasília, sem horário de verão) os getters devolvem a hora de Brasília.
 const { iso, addDays } = __agenda;
-const { normalizeRoutine, todayOccurrence, hangingOccurrences, escalationLevelsReached, reminderDue, recipients, alertKey, setWallClockOffset } = __sla;
+const { normalizeRoutine, todayOccurrence, hangingOccurrences, escalationLevelsReached, reminderDue, recipients, recipientsFor, alertKey, setWallClockOffset } = __sla;
 
 const WALL_OFFSET_MIN = -180;
 setWallClockOffset(WALL_OFFSET_MIN);
@@ -616,17 +644,6 @@ function testCard(boardUrl) {
 
 function active(u) { return u && !u.disabled && u.email; }
 
-function reminderRecipients(r, directory) {
-  const out = [];
-  const a = (directory || []).find(u => u && u.uid === r.assigneeUid);
-  if (active(a)) out.push({ uid: a.uid, email: a.email, name: a.name });
-  if (r.wholeSector) {
-    for (const u of directory || []) {
-      if (active(u) && (u.assignedAreas || []).indexOf(r.sector) >= 0) out.push({ uid: u.uid, email: u.email, name: u.name });
-    }
-  }
-  return out;
-}
 
 function dedupe(list) {
   const seen = new Set(), out = [];
@@ -726,9 +743,9 @@ export async function runCycle(env, nowWall, rawIo, opts = {}) {
         if (t && !t.done) occs.push(t);
         occs.push(...hangingOccurrences(r, nowWall));
         for (const occ of occs) {
-          if (reminderDue(r, occ.period, nowWall)) await deliver('lembrete', r, occ, reminderRecipients(r, directory));
+          if (reminderDue(r, occ.period, nowWall)) await deliver('lembrete', r, occ, recipientsFor(r, 'lembrete', directory).filter(p => p.email));
           for (const lvl of escalationLevelsReached(r, occ.period, nowWall)) {
-            await deliver(lvl, r, occ, recipients(lvl, r.sector, directory));
+            await deliver(lvl, r, occ, recipientsFor(r, lvl, directory).filter(p => p.email));
           }
         }
       } catch (e) { if (!error) error = e; }

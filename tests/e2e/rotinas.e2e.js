@@ -55,10 +55,15 @@ const routines = async page => (await boardDoc(page)).routines;
 
   await step('escalonamento mostra quem recebe por setor', async () => {
     const who = await page.$$eval('#routine-esc .who small', s => s.map(x => x.textContent));
-    assert.deepStrictEqual(who, ['Pedro Alves', 'Carla Souza', 'Natanael Correa']);
+    assert.deepStrictEqual(who, ['todos do perfil no setor', 'todos do perfil no setor', 'todos do perfil no setor']);
+    const names = await page.$$eval('#routine-esc .rt-pick[data-pick="sup"] button[data-pick-uid]:not([data-pick-uid=""])', b => b.map(x => x.textContent));
+    assert.ok(names.includes('Pedro Alves'), names.join(','));
+    await page.click('#routine-esc .rt-pick[data-pick="sup"] button:has-text("Pedro Alves")');
+    assert.strictEqual(await page.$eval('#routine-esc [data-esc-who="sup"]', e => e.textContent), 'Pedro Alves');
+    await page.click('#routine-esc .rt-pick[data-pick="sup"] button[data-pick-uid=""]');
     await page.selectOption('#routine-area', 'op');
     const who2 = await page.$$eval('#routine-esc .who small', s => s.map(x => x.textContent));
-    assert.deepStrictEqual(who2, ['ninguém cadastrado', 'ninguém cadastrado', 'Natanael Correa']);
+    assert.deepStrictEqual(who2, ['', '', 'todos do perfil no setor']);
     await page.selectOption('#routine-area', 'ql');
     await page.selectOption('#routine-assignee', 'c');
   });

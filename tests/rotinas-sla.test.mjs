@@ -253,12 +253,35 @@ test('alertsForUser: setor inteiro recebe o lembrete; pendente de ontem entra; c
   const t = new Date(2026, 11, 7, 13, 31);
   const ws = base({ id: 'W', schedule: { mode: 'diaria' }, dueTime: '14:00', createdAt: '2026-12-07T08:00:00', assigneeUid: 'x', wholeSector: true });
   const op = { uid: 'q', email: 'q@x', role: 'operador', assignedAreas: ['ql'] };
-  assert.deepEqual(alertsForUser(op, [ws], dir, t).map(a => a.kind), ['lembrete']);
-  assert.deepEqual(alertsForUser({ ...op, assignedAreas: ['op'] }, [ws], dir, t), []);
+  assert.deepEqual(alertsForUser(op, [ws], [...dir, op], t).map(a => a.kind), ['lembrete']);
+  const opOut = { ...op, assignedAreas: ['op'] };
+  assert.deepEqual(alertsForUser(opOut, [ws], [...dir, opOut], t), []);
   const y = base({ id: 'Y', schedule: { mode: 'diaria' }, dueTime: '18:00', createdAt: '2026-12-06T08:00:00',
     completions: [{ period: '2026-12-07', at: '2026-12-07T09:00:00' }] });
   const got = alertsForUser(dir[0], [y], dir, t);
   assert.deepEqual(got.map(a => a.kind + ':' + a.occ.period), ['gestor:2026-12-06']);
   assert.equal(got[0].occ.lateMin, 1171);
   assert.deepEqual(alertsForUser(null, [y], dir, t), []);
+});
+
+test('recipientsFor: nomes escolhidos por nível e no lembrete, com volta ao padrão', async () => {
+  const { recipientsFor, eligibleFor } = await import('../rotinas-sla.js');
+  const dir = [
+    { uid: 's1', email: 's1@x', role: 'supervisor', assignedAreas: ['ql'] },
+    { uid: 's2', email: 's2@x', role: 'supervisor', assignedAreas: ['ql'] },
+    { uid: 'g1', email: 'g1@x', role: 'gestor', assignedAreas: ['ql'] },
+    { uid: 'o1', email: 'o1@x', role: 'operador', assignedAreas: ['ql'] },
+    { uid: 'o2', email: 'o2@x', role: 'operador', assignedAreas: ['op'] },
+    { uid: 'a1', email: 'a1@x', role: 'admin', assignedAreas: [] },
+  ];
+  const r = { id: 'r', sector: 'ql', assigneeUid: 'o1', notifyTo: {} };
+  const ids = l => l.map(u => u.uid).sort();
+  assert.deepEqual(ids(recipientsFor(r, 'sup', dir)), ['s1', 's2']);
+  assert.deepEqual(ids(recipientsFor({ ...r, notifyTo: { sup: ['s2'] } }, 'sup', dir)), ['s2']);
+  // escolhido que mudou de perfil -> volta para todos do perfil
+  assert.deepEqual(ids(recipientsFor({ ...r, notifyTo: { sup: ['g1'] } }, 'sup', dir)), ['s1', 's2']);
+  assert.deepEqual(ids(recipientsFor(r, 'lembrete', dir)), ['o1']);
+  assert.deepEqual(ids(recipientsFor({ ...r, notifyTo: { lembrete: ['s1', 'o1'] } }, 'lembrete', dir)), ['o1', 's1']);
+  assert.deepEqual(ids(recipientsFor({ ...r, notifyTo: { lembrete: ['o2'] } }, 'lembrete', dir)), ['o1']); // o2 é de outro setor
+  assert.deepEqual(ids(eligibleFor('lembrete', 'ql', dir, 'o1')), ['a1', 'g1', 'o1', 's1', 's2']);
 });

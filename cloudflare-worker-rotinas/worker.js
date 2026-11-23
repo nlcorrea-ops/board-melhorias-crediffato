@@ -19,7 +19,7 @@
 import { iso, addDays } from '../rotinas-agenda.js';
 import {
   normalizeRoutine, todayOccurrence, hangingOccurrences, escalationLevelsReached, reminderDue,
-  recipients, alertKey, setWallClockOffset,
+  recipients, recipientsFor, alertKey, setWallClockOffset,
 } from '../rotinas-sla.js';
 
 const WALL_OFFSET_MIN = -180;
@@ -294,17 +294,6 @@ function testCard(boardUrl) {
 
 function active(u) { return u && !u.disabled && u.email; }
 
-function reminderRecipients(r, directory) {
-  const out = [];
-  const a = (directory || []).find(u => u && u.uid === r.assigneeUid);
-  if (active(a)) out.push({ uid: a.uid, email: a.email, name: a.name });
-  if (r.wholeSector) {
-    for (const u of directory || []) {
-      if (active(u) && (u.assignedAreas || []).indexOf(r.sector) >= 0) out.push({ uid: u.uid, email: u.email, name: u.name });
-    }
-  }
-  return out;
-}
 
 function dedupe(list) {
   const seen = new Set(), out = [];
@@ -404,9 +393,9 @@ export async function runCycle(env, nowWall, rawIo, opts = {}) {
         if (t && !t.done) occs.push(t);
         occs.push(...hangingOccurrences(r, nowWall));
         for (const occ of occs) {
-          if (reminderDue(r, occ.period, nowWall)) await deliver('lembrete', r, occ, reminderRecipients(r, directory));
+          if (reminderDue(r, occ.period, nowWall)) await deliver('lembrete', r, occ, recipientsFor(r, 'lembrete', directory).filter(p => p.email));
           for (const lvl of escalationLevelsReached(r, occ.period, nowWall)) {
-            await deliver(lvl, r, occ, recipients(lvl, r.sector, directory));
+            await deliver(lvl, r, occ, recipientsFor(r, lvl, directory).filter(p => p.email));
           }
         }
       } catch (e) { if (!error) error = e; }
