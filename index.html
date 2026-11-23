@@ -110,6 +110,43 @@
     color-scheme:dark;
   }
 
+
+  /* Neon Tropical (só admin): pôr do sol, neon e palmeiras balançando. */
+  :root[data-theme="neon"]{
+    --ink-0:#12071f;
+    --ink-1:#1c0b2e;
+    --ink-2:#261040;
+    --ink-3:#341655;
+    --hairline:#4a2370;
+    --glass-1:rgba(28,11,46,.62);
+    --glass-2:rgba(38,16,64,.55);
+    --text-hi:#fff1fb;
+    --text-mid:#e6b8d9;
+    --text-low:#b58ab0;
+    color-scheme:dark;
+  }
+  .theme-swatch[data-theme-choice="neon"]{background:linear-gradient(180deg,#ff3c8e 0%,#ff8a3d 45%,#5b1e8a 100%);}
+  #neon-scene{display:none;}
+  :root[data-theme="neon"] #neon-scene{display:block; position:fixed; inset:0; z-index:0; pointer-events:none; overflow:hidden;}
+  :root[data-theme="neon"] body{background:linear-gradient(180deg,#12071f 0%,#2a0b3d 45%,#4a1250 68%,#7a1f4f 82%,#12071f 100%) fixed;}
+  #neon-scene .sun{position:absolute; left:50%; bottom:10vh; width:60vmin; height:60vmin; transform:translateX(-50%); border-radius:50%;
+    background:linear-gradient(180deg,#ffd36b 0%,#ff8a3d 45%,#ff3c8e 80%);
+    -webkit-mask:repeating-linear-gradient(180deg,#000 0 9%,transparent 9% 11%); mask:repeating-linear-gradient(180deg,#000 0 9%,transparent 9% 11%);
+    filter:drop-shadow(0 0 40px rgba(255,90,140,.55)); opacity:.85; animation:neonSun 8s ease-in-out infinite;}
+  @keyframes neonSun{50%{opacity:1; transform:translateX(-50%) translateY(-6px);}}
+  #neon-scene .grid{position:absolute; left:-50%; right:-50%; bottom:0; height:22vh; transform:perspective(300px) rotateX(60deg); transform-origin:bottom;
+    background-image:linear-gradient(rgba(255,60,142,.45) 1px,transparent 1px),linear-gradient(90deg,rgba(255,60,142,.45) 1px,transparent 1px);
+    background-size:60px 40px; animation:neonGrid 3s linear infinite; opacity:.5;}
+  @keyframes neonGrid{to{background-position:0 40px;}}
+  #neon-scene .palm{position:absolute; bottom:-2vh; height:70vh; width:auto; transform-origin:50% 100%; animation:neonSway 6s ease-in-out infinite; opacity:1; filter:drop-shadow(0 0 2px #ff4fa3) drop-shadow(0 0 14px rgba(255,79,163,.65));}
+  #neon-scene .palm.l{left:-3vw;} #neon-scene .palm.r{right:-3vw; animation-delay:-2.5s; height:54vh;}
+  #neon-scene .palm.l2{left:9vw; height:40vh; animation-delay:-1.2s; opacity:.6;} #neon-scene .palm.r2{right:10vw; height:34vh; animation-delay:-4s; opacity:.55;}
+  #neon-scene .palm .fronds{transform-box:fill-box; transform-origin:50% 100%; animation:neonFronds 4s ease-in-out infinite;}
+  @keyframes neonSway{0%,100%{transform:rotate(-1.6deg);} 50%{transform:rotate(1.6deg);}}
+  @keyframes neonFronds{0%,100%{transform:rotate(-4deg);} 50%{transform:rotate(4deg);}}
+  @media (prefers-reduced-motion: reduce){ #neon-scene *{animation:none !important;} }
+  @media (max-width:700px){ #neon-scene .palm.l2, #neon-scene .palm.r2{display:none;} }
+
   *{box-sizing:border-box;}
   html,body{margin:0;padding:0;}
   /* Reserva o espaço da barra de rolagem sempre, mesmo quando a aba atual não precisa dela --
@@ -2747,6 +2784,7 @@
 <body>
 
 <div class="aurora" aria-hidden="true"><i class="a1"></i><i class="a2"></i><i class="a3"></i><div class="particles"></div></div>
+<div id="neon-scene" aria-hidden="true"><div class="sun"></div><div class="grid"></div><svg class="palm l" viewBox="0 0 200 400" aria-hidden="true"><path d="M104 400 C100 320 96 250 104 170 C110 120 118 100 122 88" stroke="#1a0626" stroke-width="12" fill="none" stroke-linecap="round"/><g class="fronds" fill="#1a0626"><path d="M122 88 C90 60 50 62 12 90 C52 74 88 78 122 92Z"/><path d="M122 88 C100 40 70 20 30 18 C66 34 94 58 120 94Z"/><path d="M122 88 C130 40 150 14 186 6 C162 30 140 56 124 94Z"/><path d="M122 88 C156 64 186 70 200 100 C176 82 150 80 124 94Z"/><path d="M122 88 C112 110 96 140 70 160 C98 132 112 112 124 92Z"/><path d="M122 88 C140 108 160 130 170 170 C152 136 136 114 122 94Z"/></g></svg><svg class="palm l2" viewBox="0 0 200 400" aria-hidden="true"><path d="M104 400 C100 320 96 250 104 170 C110 120 118 100 122 88" stroke="#1a0626" stroke-width="12" fill="none" stroke-linecap="round"/><g class="fronds" fill="#1a0626"><path d="M122 88 C90 60 50 62 12 90 C52 74 88 78 122 92Z"/><path d="M122 88 C100 40 70 20 30 18 C66 34 94 58 120 94Z"/><path d="M122 88 C130 40 150 14 186 6 C162 30 140 56 124 94Z"/><path d="M122 88 C156 64 186 70 200 100 C176 82 150 80 124 94Z"/><path d="M122 88 C112 110 96 140 70 160 C98 132 112 112 124 92Z"/><path d="M122 88 C140 108 160 130 170 170 C152 136 136 114 122 94Z"/></g></svg><svg class="palm r2" viewBox="0 0 200 400" aria-hidden="true"><path d="M104 400 C100 320 96 250 104 170 C110 120 118 100 122 88" stroke="#1a0626" stroke-width="12" fill="none" stroke-linecap="round"/><g class="fronds" fill="#1a0626"><path d="M122 88 C90 60 50 62 12 90 C52 74 88 78 122 92Z"/><path d="M122 88 C100 40 70 20 30 18 C66 34 94 58 120 94Z"/><path d="M122 88 C130 40 150 14 186 6 C162 30 140 56 124 94Z"/><path d="M122 88 C156 64 186 70 200 100 C176 82 150 80 124 94Z"/><path d="M122 88 C112 110 96 140 70 160 C98 132 112 112 124 92Z"/><path d="M122 88 C140 108 160 130 170 170 C152 136 136 114 122 94Z"/></g></svg><svg class="palm r" viewBox="0 0 200 400" aria-hidden="true"><path d="M104 400 C100 320 96 250 104 170 C110 120 118 100 122 88" stroke="#1a0626" stroke-width="12" fill="none" stroke-linecap="round"/><g class="fronds" fill="#1a0626"><path d="M122 88 C90 60 50 62 12 90 C52 74 88 78 122 92Z"/><path d="M122 88 C100 40 70 20 30 18 C66 34 94 58 120 94Z"/><path d="M122 88 C130 40 150 14 186 6 C162 30 140 56 124 94Z"/><path d="M122 88 C156 64 186 70 200 100 C176 82 150 80 124 94Z"/><path d="M122 88 C112 110 96 140 70 160 C98 132 112 112 124 92Z"/><path d="M122 88 C140 108 160 130 170 170 C152 136 136 114 122 94Z"/></g></svg></div>
 <canvas id="bg-network" aria-hidden="true"></canvas>
 <canvas id="fx-canvas" aria-hidden="true"></canvas>
 
@@ -2903,6 +2941,10 @@
             <div class="theme-swatch-option">
               <button type="button" class="theme-swatch" data-theme-choice="vermelho" title="Tema vermelho Crediffato, rede de fundo branca" aria-label="Tema vermelho Crediffato, rede de fundo branca"></button>
               <span>Vermelho</span>
+            </div>
+            <div class="theme-swatch-option" id="theme-neon-option" style="display:none;">
+              <button type="button" class="theme-swatch" data-theme-choice="neon" title="Neon Tropical (exclusivo admin)" aria-label="Tema Neon Tropical, exclusivo para admins"></button>
+              <span>Neon</span>
             </div>
           </div>
         </div>
@@ -3961,6 +4003,7 @@ let lastMouseX = -9999, lastMouseY = -9999;
     // Preto e Vermelho pedem a rede de fundo branca em vez do vermelho de marca padrão.
     const theme = document.documentElement.getAttribute("data-theme");
     if(theme === "preto" || theme === "vermelho") return "255,255,255";
+    if(theme === "neon") return "255,110,190";
     if(tcFrame++ % 15 === 0){
       const m = getComputedStyle(document.body).getPropertyValue("--tc").match(/\d+(\.\d+)?/g);
       if(m && m.length >= 3) tcRGB = m.slice(0, 3).map(Math.round).join(",");
@@ -9137,6 +9180,13 @@ function applyRoleLayout(){
   if(painelPublishBtn) painelPublishBtn.style.display = isAdmin ? "" : "none";
   const roboPublishBtn = document.getElementById("robo-publish-btn");
   if(roboPublishBtn) roboPublishBtn.style.display = isAdmin ? "" : "none";
+  // Tema Neon Tropical: exclusivo de admin. Quem não é admin e tinha ele salvo volta pro escuro.
+  const neonOpt = document.getElementById("theme-neon-option");
+  if(neonOpt) neonOpt.style.display = isAdmin ? "" : "none";
+  if(!isAdmin && document.documentElement.getAttribute("data-theme") === "neon"){
+    try{ localStorage.setItem("theme", "escuro"); }catch(e){}
+    applyTheme("escuro");
+  }
   // Só uma conta admin pode criar ou promover outra conta pra admin — some a opção do select
   // pra quem não é admin (reforçado também na validação do formulário).
   const roleSelect = document.getElementById("user-role-input");
