@@ -1,0 +1,55 @@
+## texto
+Filtros
+▾
+Arquivo
+
+Tudo que já foi concluído e validado.
+
+Itens concluídos por mês
+
+Últimos 6 meses: 0 itens
+
+0
+Jul
+0
+Ago
+0
+Set
+0
+Out
+0
+Nov
+0
+Dez
+
+Dez ainda em andamento — contagem parcial.
+
+Arquivo vazio
+Nenhuma demanda arquivada encontrada.
+## elementos (archive-tab)
+div.tab-panel-head
+h2
+p.sub
+div.beam.trend-block
+div.trend-head
+p.summary-label
+p.trend-total
+b
+div.chart-wrap
+svg
+div.tooltip
+span.tt-label
+span.tt-value
+div.value-glow
+div.value-glow
+div.value-glow
+div.value-glow
+div.value-glow
+div.value-glow
+p.current-note
+input.archive-search
+div.backlog-list
+div.empty-state
+img
+div.es-title
+div.es-hint

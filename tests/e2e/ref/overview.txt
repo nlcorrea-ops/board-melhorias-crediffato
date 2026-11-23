@@ -1,0 +1,224 @@
+## texto
+Filtros
+▾
+Visão geral da operação
+Demandas
+%
+Concluídas (0)
+Em andamento
+Atrasadas
+Aguardando validação
+Linha de prazos
+0 atrasadas · 0 vencem em 7 dias · 7 sem prazo
+Atrasadas
+23/11
+30/11
+Hoje
+14/12
+21/12
+28/12
+
+Nenhuma demanda ativa tem prazo definido ainda. Defina no cartão pra ela aparecer aqui.
+
+Situação das demandas
+Por status
+Em aberto
+7
+100%
+Em andamento
+0
+0%
+Concluídas
+0
+0%
+Por prioridade
+Crítica
+0
+0%
+Alta
+4
+57%
+Média
+3
+43%
+Progresso por setor
+Operações
+0 de 2 · 0%
+Qualidade
+0 de 4 · 0%
+PA Digital
+0 de 1 · 0%
+Convênio
+0 de 0 · 0%
+Carga de trabalho
+demandas ativas por pessoa
+Sem responsável
+SOBRECARGA
+7
+Tempo médio de resolução
+
+Aparece quando a primeira demanda for concluída com histórico de status.
+
+Quem mais concluiu
+
+O ranking aparece quando houver demandas concluídas com responsável.
+## elementos (overview-tab)
+div.tab-panel-head
+h2
+div.kpi-row
+div.kpi-card.kpi-primary
+div.n
+span.odo
+span.odo-d
+span.odo-s
+div.l
+div.kpi-card
+div.n-row
+span.n
+span.odo
+span.odo-d
+span.odo-s
+span.u
+div.l
+div.kpi-card
+div.n
+span.odo
+span.odo-d
+span.odo-s
+div.l
+div.kpi-card
+div.n
+span.odo
+span.odo-d
+span.odo-s
+div.l
+div.kpi-card
+div.n
+span.odo
+span.odo-d
+span.odo-s
+div.l
+div.bento-grid
+div.beam.bento-deadlines.bento-tile.donut-block.overview-block
+div.ov-head
+h3.ov-title
+span.ov-note
+div
+div.dl-chart.dl-chart-empty
+div.dl-late-zone
+span
+div.dl-first.dl-tick
+span
+div.dl-tick
+span
+div.dl-tick.dl-today
+span
+div.dl-tick
+span
+div.dl-tick
+span
+div.dl-last.dl-tick
+span
+p.dl-empty
+div.bento-status.bento-tile.donut-block.overview-block
+div.ov-head
+h3.ov-title
+div
+div.stack-group
+div.stack-title
+div.stackbar
+span.seg
+div.stack-legend
+button.sl-item
+i
+b
+span
+button.sl-item
+i
+b
+span
+button.sl-item
+i
+b
+span
+div.stack-group
+div.stack-title
+div.stackbar
+span.seg
+span.seg
+div.stack-legend
+button.sl-item
+i
+b
+span
+button.sl-item
+i
+b
+span
+button.sl-item
+i
+b
+span
+div.bento-sectors.bento-tile.donut-block.overview-block
+div.ov-head
+h3.ov-title
+div.ov-rows
+div.ov-row
+div.ov-row-head
+span.ov-name
+span.rail-dot
+span.ov-val
+b
+div.ov-track
+span
+span
+div.ov-row
+div.ov-row-head
+span.ov-name
+span.rail-dot
+span.ov-val
+b
+div.ov-track
+span
+span
+div.ov-row
+div.ov-row-head
+span.ov-name
+span.rail-dot
+span.ov-val
+b
+div.ov-track
+span
+span
+div.ov-row
+div.ov-row-head
+span.ov-name
+span.rail-dot
+span.ov-val
+b
+div.ov-track
+div.bento-tile.bento-workload.donut-block.overview-block
+div.ov-head
+h3.ov-title
+span.ov-note
+div.ov-rows
+div.ov-row.ov-row-muted
+div.ov-row-head
+span.ov-name
+span.ov-ellipsis
+span.overdue-badge
+span.ov-val
+b
+div.ov-track
+span
+span
+div.bento-resolution.bento-tile.donut-block.overview-block
+div.ov-head
+h3.ov-title
+div.in-view.resolution-block.reveal-on-scroll
+p.snippet
+div.bento-tile.bento-top.donut-block.overview-block
+div.ov-head
+h3.ov-title
+div.ov-rows
+p.snippet

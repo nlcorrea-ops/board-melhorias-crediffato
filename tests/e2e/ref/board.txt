@@ -1,0 +1,374 @@
+## texto
+Filtros
+▾
+7 em aberto
+0 em andamento
+0 concluídas
+0% concluído
+Por setor
+Kanban
++ Nova demanda
+Operações
+2
+1.1
+OPERAÇÕES
+ALTA
+→ Backlog
+Protocolo de Atendimento (Smart NX)
+Em aberto
+Em andamento
+Concluído
+Sem responsável
+Natanael Correa
+Bruno Reis
+
+Problema: Protocolo às vezes gerado no sistema, mas não comunicado ao cliente; já houve sinalização gr…
+
+VER DETALHES
+1.7
+OPERAÇÕES
+MÉDIA
+→ Backlog
+Filas e TMA
+Em aberto
+Em andamento
+Concluído
+Sem responsável
+Natanael Correa
+Bruno Reis
+
+Problema: TMA acima da meta — em alguns casos até o quádruplo — é uma das sinalizações mais recorrente…
+
+VER DETALHES
+Qualidade
+4
+1.4
+QUALIDADE
+MÉDIA
+→ Backlog
+Amostragem por Operador
+Em aberto
+Em andamento
+Concluído
+Sem responsável
+Natanael Correa
+Carla Souza
+Pedro Alves
+
+Problema: Parte dos operadores ainda não acumulou as 5 monitorias recomendadas antes de decisões de la…
+
+VER DETALHES
+1.5
+QUALIDADE
+ALTA
+→ Backlog
+Loop de Fechamento dos Planos de Ação
+Em aberto
+Em andamento
+Concluído
+Sem responsável
+Natanael Correa
+Carla Souza
+Pedro Alves
+
+Problema: Cada ciclo gera um plano de ação novo, sem verificação sistemática se a ação anterior reduzi…
+
+VER DETALHES
+1.6
+QUALIDADE
+ALTA
+→ Backlog
+Treinamento Direcionado por Ciclo+ Operações
+Em aberto
+Em andamento
+Concluído
+Sem responsável
+Natanael Correa
+Carla Souza
+Pedro Alves
+
+Problema: O treinamento mensal já existe, mas nem sempre está vinculado à sinalização mais recorrente …
+
+VER DETALHES
+1.8
+QUALIDADE
+MÉDIA
+→ Backlog
+Critérios Pendentes de Validação Formal
+Em aberto
+Em andamento
+Concluído
+Sem responsável
+Natanael Correa
+Carla Souza
+Pedro Alves
+
+Problema: Piso de 45 min para AUSENTAR-SE e isenção de OFERTA DE ASSISTÊNCIA no refin/PA Digital segue…
+
+VER DETALHES
+PA Digital
+1
+1.3
+PA DIGITAL
+ALTA
+→ Backlog
+Encerramento por Timeout
+Em aberto
+Em andamento
+Concluído
+Sem responsável
+Natanael Correa
+
+Problema: Diversos casos de encerramento automático do chat por inatividade, sem nenhuma mensagem de d…
+
+VER DETALHES
+Convênio
+0
+Nada por aqui
+Nenhum item nesse filtro.
+## elementos (board-tab)
+div.summary-group
+div.pulse-wrap
+div.pulse-caption
+span.pc-legend
+span
+i.aberto
+b
+span
+i.andamento
+b
+span
+i.concluido
+b
+span.pc-pct
+b
+div.pulse-bar
+span.aberto
+div.board-toolbar
+div.view-toggle
+button.active
+button
+button.add-btn
+div.storage-note
+div.board
+div.column
+div.col-head
+span.name
+span.rail-dot
+span.count
+div.col-body
+div.card
+div.card-top
+span
+span.tag
+span.area-tag
+span
+span.alta.sev
+span.bars
+i
+i
+i
+button.move-btn
+h3
+div.card-controls
+select.status-select
+option
+option
+option
+select.assignee-select.status-select
+option
+option
+option
+input.due-input.is-empty
+p.snippet
+b
+button.expand-btn
+svg
+div.card
+div.card-top
+span
+span.tag
+span.area-tag
+span
+span.media.sev
+span.bars
+i
+i
+i
+button.move-btn
+h3
+div.card-controls
+select.status-select
+option
+option
+option
+select.assignee-select.status-select
+option
+option
+option
+input.due-input.is-empty
+p.snippet
+b
+button.expand-btn
+svg
+div.column
+div.col-head
+span.name
+span.rail-dot
+span.count
+div.col-body
+div.card
+div.card-top
+span
+span.tag
+span.area-tag
+span
+span.media.sev
+span.bars
+i
+i
+i
+button.move-btn
+h3
+div.card-controls
+select.status-select
+option
+option
+option
+select.assignee-select.status-select
+option
+option
+option
+option
+input.due-input.is-empty
+p.snippet
+b
+button.expand-btn
+svg
+div.card
+div.card-top
+span
+span.tag
+span.area-tag
+span
+span.alta.sev
+span.bars
+i
+i
+i
+button.move-btn
+h3
+div.card-controls
+select.status-select
+option
+option
+option
+select.assignee-select.status-select
+option
+option
+option
+option
+input.due-input.is-empty
+p.snippet
+b
+button.expand-btn
+svg
+div.card
+div.card-top
+span
+span.tag
+span.area-tag
+span
+span.alta.sev
+span.bars
+i
+i
+i
+button.move-btn
+h3
+span.shared
+div.card-controls
+select.status-select
+option
+option
+option
+select.assignee-select.status-select
+option
+option
+option
+option
+input.due-input.is-empty
+p.snippet
+b
+button.expand-btn
+svg
+div.card
+div.card-top
+span
+span.tag
+span.area-tag
+span
+span.media.sev
+span.bars
+i
+i
+i
+button.move-btn
+h3
+div.card-controls
+select.status-select
+option
+option
+option
+select.assignee-select.status-select
+option
+option
+option
+option
+input.due-input.is-empty
+p.snippet
+b
+button.expand-btn
+svg
+div.column
+div.col-head
+span.name
+span.rail-dot
+span.count
+div.col-body
+div.card
+div.card-top
+span
+span.tag
+span.area-tag
+span
+span.alta.sev
+span.bars
+i
+i
+i
+button.move-btn
+h3
+div.card-controls
+select.status-select
+option
+option
+option
+select.assignee-select.status-select
+option
+option
+input.due-input.is-empty
+p.snippet
+b
+button.expand-btn
+svg
+div.column
+div.col-head
+span.name
+span.rail-dot
+span.count
+div.col-body
+div.empty-state
+img
+div.es-title
+div.es-hint

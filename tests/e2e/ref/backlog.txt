@@ -1,0 +1,20 @@
+## texto
+Filtros
+▾
+Backlog
++ Nova demanda
+
+Ideias ainda não priorizadas. Use "→ Board" quando estiverem prontas.
+
+Backlog vazio
+Toda ideia nova começa aqui. Use "+ Nova demanda" para registrar a próxima.
+## elementos (backlog-tab)
+div.tab-panel-head
+h2
+button.add-btn
+p.sub
+div.backlog-list
+div.empty-state
+img
+div.es-title
+div.es-hint

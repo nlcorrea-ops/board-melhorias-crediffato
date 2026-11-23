@@ -1,0 +1,84 @@
+## texto
+Nova planilha
+Recentes
+0
+Compartilhadas comigo
+0
+PASTAS DOS SETORES
+Operações
+0
+Qualidade
+0
+PA Digital
+0
+Convênio
+0
+Recentes
+
+As últimas planilhas mexidas, de todas as suas pastas.
+
+Planilhas
+0
+Mexidas hoje
+0
+Compartilhadas comigo
+0
+Pastas
+4
+Nenhuma planilha aqui ainda
+Crie a primeira: controles, estoque, acompanhamento de solicitações…
+Nova planilha
+## elementos (planilhas-tab)
+div.pl-quieto.pl-wrap
+aside.pl-side
+button.pl-nova
+svg
+button.on.pl-pasta
+svg
+span
+em
+button.pl-pasta
+svg
+span
+em
+h4
+button.pl-pasta
+svg
+span
+em
+button.pl-pasta
+svg
+span
+em
+button.pl-pasta
+svg
+span
+em
+button.pl-pasta
+svg
+span
+em
+section
+div.pl-head
+div
+h2
+p
+input.pl-busca
+div.pl-kpis
+div.pl-kpi
+span
+b
+div.pl-kpi
+span
+b
+div.pl-kpi
+span
+b
+div.pl-kpi
+span
+b
+div.pl-vazio
+svg
+b
+span
+button.pl-btn.pri

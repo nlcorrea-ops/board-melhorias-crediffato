@@ -1,0 +1,18 @@
+## texto
+Filtros
+▾
+Validações pendentes
+
+Concluídas esperando sua confirmação. Validadas vão para o Arquivo.
+
+Tudo validado
+Nada pendente de validação no momento.
+## elementos (validations-tab)
+div.tab-panel-head
+h2
+p.sub
+div.backlog-list
+div.empty-state
+img
+div.es-title
+div.es-hint
