@@ -3481,6 +3481,11 @@
           <span class="field-label">E-mail</span>
           <input type="email" id="edit-access-email" required />
         </label>
+        <label class="field">
+          <span class="field-label">E-mail do Teams (opcional)</span>
+          <input type="email" id="edit-access-teams" placeholder="" />
+          <span class="attachment-upload-hint">Para os avisos de rotina. Vazio = usa o início do e-mail + @muffatocombr.onmicrosoft.com.</span>
+        </label>
         <div class="field">
           <span class="field-label">Papel</span>
           <div class="role-network" id="role-network-edit" role="group" aria-label="Papel">
@@ -6018,6 +6023,9 @@ function startEditUser(uid){
   // Só admin libera o Painel Central -- pra gestor (que também edita acessos) o campo nem aparece.
   document.getElementById("edit-access-painel-field").style.display = (currentUser && currentUser.role === "admin") ? "" : "none";
   document.getElementById("edit-access-painel").checked = !!user.painelCentral;
+  const teamsInput = document.getElementById("edit-access-teams");
+  teamsInput.value = user.teamsEmail || "";
+  teamsInput.placeholder = ((user.email || "").split("@")[0] || "fulano") + "@muffatocombr.onmicrosoft.com";
   document.getElementById("edit-access-msg").textContent = "";
   document.getElementById("edit-access-modal-overlay").classList.add("open");
 }
@@ -10548,6 +10556,8 @@ document.getElementById("edit-access-form").addEventListener("submit", withSubmi
     // A flag mora só no diretório (documento do board), que todo mundo já recebe em tempo real
     // -- liberar ou tirar o acesso vale na hora, sem a pessoa precisar sair e entrar de novo.
     if(currentUser && currentUser.role === "admin") user.painelCentral = document.getElementById("edit-access-painel").checked;
+    const teamsEmail = document.getElementById("edit-access-teams").value.trim().toLowerCase();
+    if(teamsEmail) user.teamsEmail = teamsEmail; else delete user.teamsEmail;
     const newDirectory = DIRECTORY.map(u => ({ ...u }));
     await fsUpdateDoc(BOARD_DOC, "directory", newDirectory);
     let emailMsg = "";

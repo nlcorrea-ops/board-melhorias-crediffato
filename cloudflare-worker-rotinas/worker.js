@@ -126,6 +126,16 @@ async function saveAvisos(env, io, token, sent, purgaAte) {
 
 // ---------- Teams ----------
 
+// E-mail que recebe no Teams: o "E-mail do Teams" do cadastro (Acessos) ou, se vazio,
+// o início do e-mail do board + @muffatocombr.onmicrosoft.com (padrão da empresa).
+export const TEAMS_DOMAIN = 'muffatocombr.onmicrosoft.com';
+export function teamsEmailFor(person, directory) {
+  const u = (person && person.uid && (directory || []).find(x => x && x.uid === person.uid)) || person || {};
+  if (u.teamsEmail) return String(u.teamsEmail).trim().toLowerCase();
+  const local = String(u.email || person && person.email || '').split('@')[0].trim().toLowerCase();
+  return local ? local + '@' + TEAMS_DOMAIN : '';
+}
+
 async function postTeams(env, io, email, card) {
   try {
     const resp = await io.fetch(env.TEAMS_WEBHOOK_URL, {
@@ -367,7 +377,7 @@ export async function runCycle(env, nowWall, rawIo, opts = {}) {
       const partial = key + '|' + p.email;
       if (sent[partial]) continue; // já recebeu numa tentativa anterior
       if (!io.can()) { allOk = false; out.deferred++; continue; } // sem orçamento: fica para o próximo ciclo
-      if (await postTeams(env, io, p.email, cardFor(kind, r, occ, p, boardUrl, nowWall))) sent[partial] = stamp;
+      if (await postTeams(env, io, teamsEmailFor(p, directory), cardFor(kind, r, occ, p, boardUrl, nowWall))) sent[partial] = stamp;
       else { allOk = false; out.failed++; }
     }
     if (!allOk) return;

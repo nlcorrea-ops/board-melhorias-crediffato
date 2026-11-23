@@ -109,12 +109,12 @@ const wall = (d, h, mi) => new Date(2026, 11, d, h, mi); // dezembro/2026, reló
 test('ciclo às 14:20 com prazo 12:00 envia sup e gestor e grava duas chaves', { skip: notUtc }, async () => {
   const io = fakeIo();
   const res = await runCycle(env, wall(7, 14, 20), io);
-  assert.deepEqual(io.posts.map(p => p.email).sort(), ['gina@x.com', 'pedro@x.com']);
+  assert.deepEqual(io.posts.map(p => p.email).sort(), ['gina@muffatocombr.onmicrosoft.com', 'pedro@muffatocombr.onmicrosoft.com']);
   assert.deepEqual(res.sent.sort(), ['rt_a|2026-12-07|gestor', 'rt_a|2026-12-07|sup']);
   const alertKeys = Object.keys(io.avisos.sent).filter(k => !k.startsWith('purga|')).sort();
   assert.deepEqual(alertKeys, ['rt_a|2026-12-07|gestor', 'rt_a|2026-12-07|sup']);
   assert.equal(io.calls.filter(c => c.method === 'PATCH').length, 1);
-  const sup = io.posts.find(p => p.email === 'pedro@x.com').card;
+  const sup = io.posts.find(p => p.email === 'pedro@muffatocombr.onmicrosoft.com').card;
   assert.equal(sup.type, 'AdaptiveCard');
   assert.match(JSON.stringify(sup), /Em atraso/);
 });
@@ -133,7 +133,7 @@ test('às 15:05 só o admin recebe (sup e gestor já registrados)', { skip: notU
   await runCycle(env, wall(7, 14, 20), io);
   io.posts.length = 0;
   const res = await runCycle(env, wall(7, 15, 5), io);
-  assert.deepEqual(io.posts.map(p => p.email), ['ana@x.com']);
+  assert.deepEqual(io.posts.map(p => p.email), ['ana@muffatocombr.onmicrosoft.com']);
   assert.deepEqual(res.sent, ['rt_a|2026-12-07|admin']);
 });
 
@@ -153,7 +153,7 @@ test('rotina concluída hoje não envia', { skip: notUtc }, async () => {
 test('lembrete às 14:00 com prazo 15:00 envia um cartão ao responsável', { skip: notUtc }, async () => {
   const io = fakeIo({ routines: [routine({ dueTime: '15:00' })] });
   const res = await runCycle(env, wall(7, 14, 0), io);
-  assert.deepEqual(io.posts.map(p => p.email), ['carla@x.com']);
+  assert.deepEqual(io.posts.map(p => p.email), ['carla@muffatocombr.onmicrosoft.com']);
   assert.deepEqual(res.sent, ['rt_a|2026-12-07|lembrete']);
   assert.match(JSON.stringify(io.posts[0].card), /Vence em 1 hora/);
 });
@@ -162,19 +162,19 @@ test('lembrete de rotina do setor inteiro vai a todos os ativos do setor, sem re
   const io = fakeIo({ routines: [routine({ dueTime: '15:00', wholeSector: true })] });
   await runCycle(env, wall(7, 14, 0), io);
   assert.deepEqual(io.posts.map(p => p.email).sort(),
-    ['carla@x.com', 'gina@x.com', 'pedro@x.com', 'rui@x.com']);
+    ['carla@muffatocombr.onmicrosoft.com', 'gina@muffatocombr.onmicrosoft.com', 'pedro@muffatocombr.onmicrosoft.com', 'rui@muffatocombr.onmicrosoft.com']);
 });
 
 test('falha no webhook não grava a chave e tenta de novo; quem já recebeu não recebe de novo', { skip: notUtc }, async () => {
   let fail = true;
-  const io = fakeIo({ hookStatus: b => (fail && b.email === 'gina@x.com' ? 500 : 202) });
+  const io = fakeIo({ hookStatus: b => (fail && b.email === 'gina@muffatocombr.onmicrosoft.com' ? 500 : 202) });
   const r1 = await runCycle(env, wall(7, 14, 20), io);
   assert.deepEqual(r1.sent, ['rt_a|2026-12-07|sup']);
   assert.equal(io.avisos.sent['rt_a|2026-12-07|gestor'], undefined);
   fail = false;
   io.posts.length = 0;
   const r2 = await runCycle(env, wall(7, 14, 35), io);
-  assert.deepEqual(io.posts.map(p => p.email), ['gina@x.com']);
+  assert.deepEqual(io.posts.map(p => p.email), ['gina@muffatocombr.onmicrosoft.com']);
   assert.deepEqual(r2.sent, ['rt_a|2026-12-07|gestor']);
 });
 
@@ -193,9 +193,9 @@ test('pendência de ontem escala uma vez', { skip: notUtc }, async () => {
     { period: '2026-12-01' }, { period: '2026-12-02' }, { period: '2026-12-03' }, { period: '2026-12-04' },
     { period: '2026-12-05' }, { period: '2026-12-06' }] })] });
   const r1 = await runCycle(env, wall(8, 9, 0), io);
-  assert.deepEqual(io.posts.map(p => p.email).sort(), ['ana@x.com', 'gina@x.com', 'pedro@x.com']);
+  assert.deepEqual(io.posts.map(p => p.email).sort(), ['ana@muffatocombr.onmicrosoft.com', 'gina@muffatocombr.onmicrosoft.com', 'pedro@muffatocombr.onmicrosoft.com']);
   assert.deepEqual(r1.sent.sort(), ['rt_a|2026-12-07|admin', 'rt_a|2026-12-07|gestor', 'rt_a|2026-12-07|sup']);
-  assert.match(JSON.stringify(io.posts.find(p => p.email === 'ana@x.com').card), /ontem, 12:00/);
+  assert.match(JSON.stringify(io.posts.find(p => p.email === 'ana@muffatocombr.onmicrosoft.com').card), /ontem, 12:00/);
   const n = io.posts.length;
   await runCycle(env, wall(8, 9, 15), io);
   assert.equal(io.posts.length, n);
@@ -509,4 +509,13 @@ test('acao ciclo: erro no ciclo sai 1', { skip: notUtc }, async () => {
   assert.equal(code, 1);
   assert.match(out.text(), /INVALID_PASSWORD/);
   assert.ok(!out.text().includes('outra'));
+});
+
+test('e-mail do Teams: campo do cadastro tem prioridade; senão início do e-mail + domínio da empresa', async () => {
+  const { teamsEmailFor } = await import('../cloudflare-worker-rotinas/worker.js');
+  const dir = [{ uid: 'a', email: 'Ana.G@crediffato.com.br', teamsEmail: 'agspaes@muffatocombr.onmicrosoft.com' }, { uid: 'b', email: 'nlcorrea@crediffato.com.br' }];
+  assert.equal(teamsEmailFor({ uid: 'a', email: 'ana.g@crediffato.com.br' }, dir), 'agspaes@muffatocombr.onmicrosoft.com');
+  assert.equal(teamsEmailFor({ uid: 'b' }, dir), 'nlcorrea@muffatocombr.onmicrosoft.com');
+  assert.equal(teamsEmailFor({ email: 'Fulano@gmail.com' }, []), 'fulano@muffatocombr.onmicrosoft.com');
+  assert.equal(teamsEmailFor({}, []), '');
 });
