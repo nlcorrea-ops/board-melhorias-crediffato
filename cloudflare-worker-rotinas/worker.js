@@ -1,0 +1,426 @@
+// Avisos de prazo das rotinas no Teams (Worker "crediffato-rotinas").
+//
+// A cada 15 minutos (cron), este Worker:
+//   1. entra no Firebase com um usuário-robô (só leitura das rotinas + gravação do registro de avisos);
+//   2. lê boards/crediffato (rotinas, diretório, setores) e boards/crediffato-rotinas-avisos (o que já foi avisado);
+//   3. para cada ocorrência de hoje e cada pendência, manda o lembrete antes do prazo e os avisos de
+//      atraso (supervisor -> gestor -> admin) por mensagem direta no Teams, via Workflow do Teams;
+//   4. grava o registro de avisos (cada aviso sai uma vez só, mesmo que o cron repita ou atrase);
+//   5. uma vez por dia, depois das 03:00, apaga a imagem completa das evidências com mais de 90 dias
+//      (a miniatura fica).
+// GET /verifica?token=...&email=... testa login, leitura e Teams sem esperar o cron.
+//
+// As regras de data e prazo vêm dos mesmos arquivos que o board usa (rotinas-agenda.js e rotinas-sla.js).
+// Para publicar colando no painel da Cloudflare, use dist/worker.js (gerado por build.mjs, sem imports).
+//
+// Relógio: o runtime do Worker é UTC e os módulos leem as datas com getters locais. Deslocando o relógio
+// em -3 h ("hora de parede" de Brasília, sem horário de verão) os getters devolvem a hora de Brasília.
+import { iso, addDays } from '../rotinas-agenda.js';
+import {
+  normalizeRoutine, todayOccurrence, hangingOccurrences, escalationLevelsReached, reminderDue,
+  recipients, alertKey, setWallClockOffset,
+} from '../rotinas-sla.js';
+
+const WALL_OFFSET_MIN = -180;
+setWallClockOffset(WALL_OFFSET_MIN);
+
+const MIN = 60000;
+const DAY = 864e5;
+const BOARD_DOC = 'crediffato';
+const AVISOS_DOC = 'crediffato-rotinas-avisos';
+const EV_PREFIX = 'crediffato-ev-';
+const EVIDENCE_DAYS = 90;      // imagem completa da evidência some depois disso (miniatura fica)
+const KEEP_SENT_DAYS = 30;     // registro de aviso some depois disso...
+const KEEP_PERIOD_DAYS = 62;   // ...desde que a ocorrência já tenha saído da janela de pendências (60 dias)
+const PURGE_HOUR = 3;
+const DEFAULT_BOARD_URL = 'https://nlcorrea-ops.github.io/board-melhorias-crediffato/';
+const LEVEL_NAME = { sup: 'Supervisor', gestor: 'Gestor', admin: 'Admin' };
+const LEVELS = ['sup', 'gestor', 'admin'];
+
+// ---------- relógio ----------
+
+export function wallNow() { return new Date(Date.now() + WALL_OFFSET_MIN * MIN); }
+const realMs = wall => wall.getTime() - WALL_OFFSET_MIN * MIN;
+const realIso = wall => new Date(realMs(wall)).toISOString();
+
+// ---------- Firestore REST: valores tipados <-> JS ----------
+
+export function toFs(x) {
+  if (x === null || x === undefined) return { nullValue: null };
+  if (typeof x === 'boolean') return { booleanValue: x };
+  if (typeof x === 'number') return Number.isInteger(x) ? { integerValue: String(x) } : { doubleValue: x };
+  if (typeof x === 'string') return { stringValue: x };
+  if (Array.isArray(x)) return { arrayValue: { values: x.map(toFs) } };
+  if (x instanceof Date) return { timestampValue: x.toISOString() };
+  const fields = {};
+  for (const k of Object.keys(x)) if (x[k] !== undefined) fields[k] = toFs(x[k]);
+  return { mapValue: { fields } };
+}
+
+export function fromFs(v) {
+  if (!v || typeof v !== 'object') return null;
+  if ('nullValue' in v) return null;
+  if ('booleanValue' in v) return v.booleanValue;
+  if ('integerValue' in v) return Number(v.integerValue);
+  if ('doubleValue' in v) return Number(v.doubleValue);
+  if ('stringValue' in v) return v.stringValue;
+  if ('timestampValue' in v) return v.timestampValue;
+  if ('referenceValue' in v) return v.referenceValue;
+  if ('bytesValue' in v) return v.bytesValue;
+  if ('geoPointValue' in v) return { ...v.geoPointValue };
+  if ('arrayValue' in v) return ((v.arrayValue && v.arrayValue.values) || []).map(fromFs);
+  if ('mapValue' in v) {
+    const out = {};
+    const f = (v.mapValue && v.mapValue.fields) || {};
+    for (const k of Object.keys(f)) out[k] = fromFs(f[k]);
+    return out;
+  }
+  return null;
+}
+
+const project = env => env.FIREBASE_PROJECT || 'board-crediffato';
+const docsBase = env => `https://firestore.googleapis.com/v1/projects/${project(env)}/databases/(default)/documents`;
+const auth = token => ({ Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' });
+
+async function errorCode(resp) {
+  try {
+    const j = await resp.json();
+    return (j && j.error && (j.error.message || j.error.status)) || String(resp.status);
+  } catch { return String(resp.status); }
+}
+
+async function login(env, io) {
+  const resp = await io.fetch(
+    `https://identitytoolkit.googleapis.com/v1/accounts:signInWithPassword?key=${env.FIREBASE_API_KEY}`,
+    {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email: env.ROBO_EMAIL, password: env.ROBO_SENHA, returnSecureToken: true }),
+    });
+  if (!resp.ok) throw new Error('login: ' + await errorCode(resp));
+  const j = await resp.json();
+  if (!j.idToken) throw new Error('login: sem idToken');
+  return j.idToken;
+}
+
+// Documento boards/<id> como objeto JS, ou null se não existe.
+async function getBoardDoc(env, io, token, id) {
+  const resp = await io.fetch(`${docsBase(env)}/boards/${id}`, { method: 'GET', headers: auth(token) });
+  if (resp.status === 404) return null;
+  if (!resp.ok) throw new Error(`leitura de ${id}: ` + await errorCode(resp));
+  const j = await resp.json();
+  return fromFs({ mapValue: { fields: j.fields || {} } });
+}
+
+// PATCH cria o documento se ele não existir.
+async function saveSent(env, io, token, sent) {
+  const resp = await io.fetch(`${docsBase(env)}/boards/${AVISOS_DOC}?updateMask.fieldPaths=sent`, {
+    method: 'PATCH', headers: auth(token), body: JSON.stringify({ fields: { sent: toFs(sent) } }),
+  });
+  if (!resp.ok) throw new Error('gravação dos avisos: ' + await errorCode(resp));
+}
+
+// ---------- Teams ----------
+
+async function postTeams(env, io, email, card) {
+  try {
+    const resp = await io.fetch(env.TEAMS_WEBHOOK_URL, {
+      method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email, card }),
+    });
+    return resp.status >= 200 && resp.status < 300;
+  } catch { return false; }
+}
+
+// ---------- cartão (Tela 6 do mockup) ----------
+
+const p2 = n => String(n).padStart(2, '0');
+const hm = d => p2(d.getHours()) + ':' + p2(d.getMinutes());
+const ddmm = d => p2(d.getDate()) + '/' + p2(d.getMonth() + 1);
+
+function dayLabel(d, now) {
+  if (now && iso(d) === iso(now)) return 'hoje';
+  if (now && iso(d) === iso(addDays(now, -1))) return 'ontem';
+  return ddmm(d);
+}
+
+// 25 -> "25 min", 90 -> "1h30", 180 -> "3h", 3000 -> "2 dias"
+function duration(min) {
+  min = Math.max(0, Math.floor(min || 0));
+  if (min < 60) return min + ' min';
+  const h = Math.floor(min / 60), m = min % 60;
+  if (h >= 24) { const d = Math.floor(h / 24); return d + (d === 1 ? ' dia' : ' dias'); }
+  return m ? `${h}h${p2(m)}` : `${h}h`;
+}
+
+// Antecedência do lembrete: 60 -> "1 hora", 120 -> "2 horas", 30 -> "30 min", 90 -> "1h30"
+function ahead(min) {
+  if (min >= 60 && min % 60 === 0 && min < 1440) { const h = min / 60; return h + (h === 1 ? ' hora' : ' horas'); }
+  return duration(min);
+}
+
+function adaptiveCard({ label, warn, title, facts, url }) {
+  return {
+    type: 'AdaptiveCard',
+    $schema: 'http://adaptivecards.io/schemas/adaptive-card.json',
+    version: '1.4',
+    body: [
+      {
+        type: 'Container', style: warn ? 'warning' : 'attention', bleed: true,
+        items: [{ type: 'TextBlock', text: label, weight: 'Bolder', color: warn ? 'Warning' : 'Attention', wrap: true }],
+      },
+      { type: 'TextBlock', text: title, weight: 'Bolder', size: 'Medium', wrap: true },
+      { type: 'FactSet', facts },
+    ],
+    actions: [{ type: 'Action.OpenUrl', title: 'Abrir no board', url }],
+  };
+}
+
+// kind: 'lembrete' | 'sup' | 'gestor' | 'admin'. `routine` pode trazer assigneeName e sectorLabel
+// (o runCycle preenche pelo diretório e pelos setores). `now` (opcional) troca a data por "hoje"/"ontem".
+export function cardFor(kind, routine, occ, recipient, boardUrl, now) {
+  const r = normalizeRoutine(routine);
+  const due = occ.dueAt instanceof Date ? occ.dueAt : new Date(occ.dueAt);
+  const prazo = `${dayLabel(due, now)}, ${hm(due)}`;
+  const facts = [];
+  const add = (title, value) => { if (value) facts.push({ title, value: String(value) }); };
+  const sector = r.sectorLabel || r.sector;
+  let label;
+  if (kind === 'lembrete') {
+    label = 'Vence em ' + ahead(r.remindBeforeMin);
+    if (!recipient || !recipient.uid || recipient.uid !== r.assigneeUid) add('Responsável', r.assigneeName);
+    add('Setor', sector);
+    add('Prazo', prazo);
+  } else {
+    label = kind === 'sup' ? 'Em atraso' : 'Em atraso há ' + duration(occ.lateMin);
+    add('Responsável', r.assigneeName);
+    add('Setor', sector);
+    add('Prazo', prazo);
+    const i = LEVELS.indexOf(kind);
+    const enabled = l => typeof r.escalation[l] === 'number';
+    const before = LEVELS.slice(0, i).filter(enabled).map(l => LEVEL_NAME[l]);
+    if (before.length) add('Já avisados', before.join(', '));
+    const next = LEVELS.slice(i + 1).find(enabled);
+    if (next) {
+      const at = new Date(due.getTime() + r.escalation[next] * MIN);
+      const when = iso(at) === iso(due) ? `às ${hm(at)}` : `em ${ddmm(at)} às ${hm(at)}`;
+      add('Próximo aviso', `${LEVEL_NAME[next]} ${when}`);
+    }
+  }
+  return adaptiveCard({
+    label, warn: kind === 'lembrete', title: r.title || '(rotina sem título)', facts,
+    url: `${boardUrl || DEFAULT_BOARD_URL}#rotina=${encodeURIComponent(r.id)}`,
+  });
+}
+
+function testCard(boardUrl) {
+  return adaptiveCard({
+    label: 'Teste do aviso de rotinas', warn: true, title: 'O Worker consegue falar com você no Teams',
+    facts: [{ title: 'O que é', value: 'Mensagem de teste aberta pelo /verifica. Pode ignorar.' }],
+    url: boardUrl || DEFAULT_BOARD_URL,
+  });
+}
+
+// ---------- destinatários ----------
+
+function active(u) { return u && !u.disabled && u.email; }
+
+function reminderRecipients(r, directory) {
+  const out = [];
+  const a = (directory || []).find(u => u && u.uid === r.assigneeUid);
+  if (active(a)) out.push({ uid: a.uid, email: a.email, name: a.name });
+  if (r.wholeSector) {
+    for (const u of directory || []) {
+      if (active(u) && (u.assignedAreas || []).indexOf(r.sector) >= 0) out.push({ uid: u.uid, email: u.email, name: u.name });
+    }
+  }
+  return out;
+}
+
+function dedupe(list) {
+  const seen = new Set(), out = [];
+  for (const u of list || []) {
+    if (!u || !u.email) continue;
+    const e = String(u.email).trim().toLowerCase();
+    if (!e || seen.has(e)) continue;
+    seen.add(e);
+    out.push({ ...u, email: e });
+  }
+  return out;
+}
+
+// ---------- registro de avisos ----------
+
+// Remove o que tem mais de 30 dias, mas só quando a ocorrência já saiu da janela de pendências:
+// senão uma pendência ainda aberta voltaria a avisar todo mundo.
+function pruneSent(sent, nowWall) {
+  const limit = realMs(nowWall) - KEEP_SENT_DAYS * DAY;
+  const oldPeriod = iso(addDays(nowWall, -KEEP_PERIOD_DAYS));
+  for (const k of Object.keys(sent)) {
+    const t = Date.parse(sent[k]);
+    if (!isNaN(t) && t >= limit) continue;
+    const period = k.split('|')[1] || '';
+    if (/^\d{4}-\d{2}-\d{2}$/.test(period) && period >= oldPeriod) continue;
+    delete sent[k];
+  }
+}
+
+// ---------- ciclo ----------
+
+export async function runCycle(env, nowWall, io) {
+  const token = await login(env, io);
+  const board = await getBoardDoc(env, io, token, BOARD_DOC);
+  if (!board) throw new Error('boards/crediffato não encontrado');
+  const avisos = await getBoardDoc(env, io, token, AVISOS_DOC);
+  const sent = { ...((avisos && avisos.sent) || {}) };
+  const original = JSON.stringify(sent);
+  const stamp = realIso(nowWall);
+  const boardUrl = env.BOARD_URL || DEFAULT_BOARD_URL;
+  const directory = board.directory || [];
+  const sectors = board.sectors || [];
+  const out = { sent: [], skipped: 0, failed: 0 };
+
+  async function deliver(kind, r, occ, list) {
+    const key = alertKey(r.id, occ.period, kind);
+    if (sent[key]) return;
+    const people = dedupe(list);
+    if (!people.length) { sent[key] = stamp; out.skipped++; return; }
+    let allOk = true;
+    for (const p of people) {
+      const partial = key + '|' + p.email;
+      if (sent[partial]) continue; // já recebeu numa tentativa anterior em que outro falhou
+      if (await postTeams(env, io, p.email, cardFor(kind, r, occ, p, boardUrl, nowWall))) sent[partial] = stamp;
+      else { allOk = false; out.failed++; }
+    }
+    if (!allOk) return;
+    for (const p of people) delete sent[key + '|' + p.email];
+    sent[key] = stamp;
+    out.sent.push(key);
+  }
+
+  for (const raw of board.routines || []) {
+    if (!raw || !raw.id) continue;
+    const assignee = directory.find(u => u && u.uid === raw.assigneeUid);
+    const sec = sectors.find(s => s && s.key === raw.sector);
+    const r = {
+      ...normalizeRoutine(raw),
+      assigneeName: (assignee && (assignee.name || assignee.email)) || '',
+      sectorLabel: (sec && sec.label) || raw.sector,
+    };
+    const occs = [];
+    const t = todayOccurrence(r, nowWall);
+    if (t && !t.done) occs.push(t);
+    occs.push(...hangingOccurrences(r, nowWall));
+    for (const occ of occs) {
+      if (reminderDue(r, occ.period, nowWall)) await deliver('lembrete', r, occ, reminderRecipients(r, directory));
+      for (const lvl of escalationLevelsReached(r, occ.period, nowWall)) {
+        await deliver(lvl, r, occ, recipients(lvl, r.sector, directory));
+      }
+    }
+  }
+
+  if (nowWall.getHours() >= PURGE_HOUR && !sent['purga|' + iso(nowWall)]) {
+    try { out.purge = await purgeEvidence(env, nowWall, io, { token, sent }); }
+    catch (e) { out.purge = { ran: false, error: String(e && e.message || e) }; }
+  }
+
+  pruneSent(sent, nowWall);
+  if (JSON.stringify(sent) !== original) await saveSent(env, io, token, sent);
+  return out;
+}
+
+// Apaga `full` (imagem completa) das evidências com mais de 90 dias; `thumb` fica.
+// Sem `ctx`, entra, lê e grava o registro sozinha; com `ctx` ({token, sent}), usa os do ciclo.
+export async function purgeEvidence(env, nowWall, io, ctx) {
+  const standalone = !ctx;
+  const token = (ctx && ctx.token) || await login(env, io);
+  let sent = ctx && ctx.sent;
+  if (!sent) {
+    const d = await getBoardDoc(env, io, token, AVISOS_DOC);
+    sent = { ...((d && d.sent) || {}) };
+  }
+  const dayKey = 'purga|' + iso(nowWall);
+  if (sent[dayKey]) return { ran: false, purged: 0, failed: 0 };
+  const cutoff = new Date(realMs(nowWall) - EVIDENCE_DAYS * DAY).toISOString();
+  const resp = await io.fetch(`${docsBase(env)}:runQuery`, {
+    method: 'POST', headers: auth(token),
+    body: JSON.stringify({
+      structuredQuery: {
+        from: [{ collectionId: 'boards' }],
+        select: { fields: [{ fieldPath: 'full' }] },
+        where: { fieldFilter: { field: { fieldPath: 'createdAt' }, op: 'LESS_THAN', value: { stringValue: cutoff } } },
+      },
+    }),
+  });
+  if (!resp.ok) throw new Error('consulta de evidências: ' + await errorCode(resp));
+  const rows = await resp.json();
+  let purged = 0, failed = 0;
+  for (const row of Array.isArray(rows) ? rows : []) {
+    const doc = row && row.document;
+    if (!doc || !doc.name) continue;
+    const id = doc.name.split('/').pop();
+    if (!id.startsWith(EV_PREFIX)) continue;
+    const full = doc.fields && doc.fields.full;
+    if (!full || 'nullValue' in full) continue;
+    const p = await io.fetch(`${docsBase(env)}/boards/${id}?updateMask.fieldPaths=full`, {
+      method: 'PATCH', headers: auth(token), body: JSON.stringify({ fields: { full: { nullValue: null } } }),
+    });
+    if (p.ok) purged++; else failed++;
+  }
+  if (!failed) {
+    sent[dayKey] = realIso(nowWall);
+    if (standalone) await saveSent(env, io, token, sent);
+  }
+  return { ran: true, purged, failed };
+}
+
+// ---------- /verifica ----------
+
+function json(status, body) {
+  return new Response(JSON.stringify(body), {
+    status, headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' },
+  });
+}
+
+export async function handleRequest(request, env, io) {
+  const url = new URL(request.url);
+  if (url.pathname.replace(/\/+$/, '') !== '/verifica') return new Response('crediffato-rotinas', { status: 404 });
+  const token = url.searchParams.get('token') || '';
+  if (!env.VERIFICA_TOKEN || token !== env.VERIFICA_TOKEN) return json(401, { erro: 'token inválido' });
+  const email = (url.searchParams.get('email') || '').trim();
+  const out = { login: false, leitura: false, teams: false, rotinas: null, erros: [] };
+  let idToken;
+  try { idToken = await login(env, io); out.login = true; }
+  catch (e) { out.erros.push(String(e.message || e)); }
+  if (out.login) {
+    try {
+      const board = await getBoardDoc(env, io, idToken, BOARD_DOC);
+      if (!board) throw new Error('leitura: boards/crediffato não encontrado');
+      out.leitura = true;
+      out.rotinas = (board.routines || []).length;
+    } catch (e) { out.erros.push(String(e.message || e)); }
+  }
+  if (out.leitura) {
+    if (!email) out.erros.push('teams: informe &email=seu-email no endereço');
+    else if (!env.TEAMS_WEBHOOK_URL) out.erros.push('teams: segredo TEAMS_WEBHOOK_URL não cadastrado');
+    else {
+      out.teams = await postTeams(env, io, email, testCard(env.BOARD_URL));
+      if (!out.teams) out.erros.push('teams: o Workflow não aceitou a mensagem');
+    }
+  }
+  return json(200, out);
+}
+
+const realIo = { fetch: (u, init) => fetch(u, init) };
+
+export default {
+  fetch(request, env) {
+    return handleRequest(request, env, realIo);
+  },
+  scheduled(event, env, ctx) {
+    ctx.waitUntil(
+      runCycle(env, wallNow(), realIo)
+        .then(r => console.log('rotinas: avisos', JSON.stringify(r)))
+        .catch(e => console.error('rotinas: falhou', e && e.message || e)),
+    );
+  },
+};

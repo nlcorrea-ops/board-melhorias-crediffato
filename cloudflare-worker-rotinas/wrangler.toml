@@ -1,0 +1,7 @@
+name = "crediffato-rotinas"
+main = "worker.js"
+compatibility_date = "2026-01-01"
+
+# Ligar só depois do /verifica responder {login:true, leitura:true, teams:true}.
+[triggers]
+crons = ["*/15 * * * *"]

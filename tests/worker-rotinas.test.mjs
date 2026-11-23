@@ -1,0 +1,327 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import {
+  runCycle, cardFor, toFs, fromFs, purgeEvidence, handleRequest,
+} from '../cloudflare-worker-rotinas/worker.js';
+import worker from '../cloudflare-worker-rotinas/worker.js';
+import * as dist from '../cloudflare-worker-rotinas/dist/worker.js';
+import { build } from '../cloudflare-worker-rotinas/build.mjs';
+
+// Os cenários do Worker só fazem sentido com o runtime em UTC (como na Cloudflare).
+const notUtc = new Date(0).getTimezoneOffset() !== 0;
+
+const PROJECT = 'board-crediffato';
+const BASE = `https://firestore.googleapis.com/v1/projects/${PROJECT}/databases/(default)/documents`;
+const HOOK = 'https://hook.example/teams';
+const env = {
+  ROBO_EMAIL: 'robo@x.com', ROBO_SENHA: 'senha', FIREBASE_API_KEY: 'k', FIREBASE_PROJECT: PROJECT,
+  TEAMS_WEBHOOK_URL: HOOK, VERIFICA_TOKEN: 'segredo', BOARD_URL: 'https://b.example/board/',
+};
+
+const directory = [
+  { uid: 'u_carla', email: 'carla@x.com', name: 'Carla Souza', role: 'operador', assignedAreas: ['ql'] },
+  { uid: 'u_pedro', email: 'pedro@x.com', name: 'Pedro Alves', role: 'supervisor', assignedAreas: ['ql'] },
+  { uid: 'u_gina', email: 'gina@x.com', name: 'Gina', role: 'gestor', assignedAreas: ['ql'] },
+  { uid: 'u_ana', email: 'ana@x.com', name: 'Ana', role: 'admin', assignedAreas: [] },
+  { uid: 'u_sam', email: 'sam@x.com', name: 'Sam', role: 'supervisor', assignedAreas: ['op'] },
+  { uid: 'u_dis', email: 'dis@x.com', name: 'Dis', role: 'supervisor', assignedAreas: ['ql'], disabled: true },
+  { uid: 'u_rui', email: 'rui@x.com', name: 'Rui', role: 'operador', assignedAreas: ['ql'] },
+];
+
+const routine = (extra = {}) => ({
+  id: 'rt_a', title: 'Auditoria de 10 atendimentos', sector: 'ql', assigneeUid: 'u_carla',
+  wholeSector: false, frequency: 'diaria', schedule: { mode: 'diaria' }, dueTime: '12:00',
+  createdAt: '2026-12-07T08:00:00.000Z', completions: [], ...extra,
+});
+
+const fields = obj => toFs(obj).mapValue.fields;
+
+// Firestore + Teams falsos. Registra todas as chamadas.
+function fakeIo({ routines = [routine()], avisos = null, hookStatus = () => 202, evDocs = [] } = {}) {
+  const store = { avisos, calls: [], posts: [], patches: [], queries: [] };
+  const json = (status, body) => new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } });
+  store.fetch = async (url, init = {}) => {
+    const method = init.method || 'GET';
+    const body = init.body ? JSON.parse(init.body) : null;
+    store.calls.push({ url, method, body, headers: init.headers || {} });
+    if (url.startsWith('https://identitytoolkit.googleapis.com/v1/accounts:signInWithPassword?key=k')) {
+      return body.email === env.ROBO_EMAIL && body.password === env.ROBO_SENHA
+        ? json(200, { idToken: 'tok' }) : json(400, { error: { message: 'INVALID_PASSWORD' } });
+    }
+    if (url === HOOK) {
+      store.posts.push(body);
+      const s = hookStatus(body);
+      return new Response('', { status: s });
+    }
+    assert.equal((init.headers || {}).Authorization, 'Bearer tok');
+    if (url === `${BASE}/boards/crediffato` && method === 'GET') {
+      return json(200, { name: 'x', fields: fields({ routines, directory, sectors: [{ key: 'ql', label: 'Qualidade' }] }) });
+    }
+    if (url === `${BASE}/boards/crediffato-rotinas-avisos` && method === 'GET') {
+      return store.avisos ? json(200, { fields: fields(store.avisos) }) : json(404, { error: { code: 404 } });
+    }
+    if (url === `${BASE}/boards/crediffato-rotinas-avisos?updateMask.fieldPaths=sent` && method === 'PATCH') {
+      store.avisos = fromFs({ mapValue: { fields: body.fields } });
+      return json(200, {});
+    }
+    if (url === `${BASE}:runQuery` && method === 'POST') {
+      store.queries.push(body);
+      const q = body.structuredQuery;
+      assert.deepEqual(q.from, [{ collectionId: 'boards' }]);
+      const f = q.where.fieldFilter;
+      assert.equal(f.field.fieldPath, 'createdAt');
+      assert.equal(f.op, 'LESS_THAN');
+      const cutoff = f.value.stringValue;
+      return json(200, evDocs.filter(d => d.createdAt < cutoff)
+        .map(d => ({ document: { name: `projects/${PROJECT}/databases/(default)/documents/boards/${d.id}`, fields: fields(d.data) } })));
+    }
+    const m = url.match(/\/boards\/(crediffato-ev-[^?]+)\?updateMask\.fieldPaths=full$/);
+    if (m && method === 'PATCH') {
+      store.patches.push({ id: m[1], body });
+      return json(200, {});
+    }
+    throw new Error('rota inesperada: ' + method + ' ' + url);
+  };
+  return store;
+}
+
+const wall = (d, h, mi) => new Date(2026, 11, d, h, mi); // dezembro/2026, relógio de parede
+
+test('ciclo às 14:20 com prazo 12:00 envia sup e gestor e grava duas chaves', { skip: notUtc }, async () => {
+  const io = fakeIo();
+  const res = await runCycle(env, wall(7, 14, 20), io);
+  assert.deepEqual(io.posts.map(p => p.email).sort(), ['gina@x.com', 'pedro@x.com']);
+  assert.deepEqual(res.sent.sort(), ['rt_a|2026-12-07|gestor', 'rt_a|2026-12-07|sup']);
+  const alertKeys = Object.keys(io.avisos.sent).filter(k => !k.startsWith('purga|')).sort();
+  assert.deepEqual(alertKeys, ['rt_a|2026-12-07|gestor', 'rt_a|2026-12-07|sup']);
+  assert.equal(io.calls.filter(c => c.method === 'PATCH').length, 1);
+  const sup = io.posts.find(p => p.email === 'pedro@x.com').card;
+  assert.equal(sup.type, 'AdaptiveCard');
+  assert.match(JSON.stringify(sup), /Em atraso/);
+});
+
+test('segundo ciclo com as chaves gravadas não envia nada', { skip: notUtc }, async () => {
+  const io = fakeIo();
+  await runCycle(env, wall(7, 14, 20), io);
+  const n = io.posts.length;
+  const res = await runCycle(env, wall(7, 14, 35), io);
+  assert.equal(io.posts.length, n);
+  assert.deepEqual(res.sent, []);
+});
+
+test('às 15:05 só o admin recebe (sup e gestor já registrados)', { skip: notUtc }, async () => {
+  const io = fakeIo();
+  await runCycle(env, wall(7, 14, 20), io);
+  io.posts.length = 0;
+  const res = await runCycle(env, wall(7, 15, 5), io);
+  assert.deepEqual(io.posts.map(p => p.email), ['ana@x.com']);
+  assert.deepEqual(res.sent, ['rt_a|2026-12-07|admin']);
+});
+
+test('rotina pausada não envia', { skip: notUtc }, async () => {
+  const io = fakeIo({ routines: [routine({ pausedFrom: '2026-12-01', pausedUntil: null })] });
+  const res = await runCycle(env, wall(7, 14, 20), io);
+  assert.equal(io.posts.length, 0);
+  assert.deepEqual(res.sent, []);
+});
+
+test('rotina concluída hoje não envia', { skip: notUtc }, async () => {
+  const io = fakeIo({ routines: [routine({ completions: [{ period: '2026-12-07', at: 'x', byUid: 'u_carla' }] })] });
+  await runCycle(env, wall(7, 14, 20), io);
+  assert.equal(io.posts.length, 0);
+});
+
+test('lembrete às 14:00 com prazo 15:00 envia um cartão ao responsável', { skip: notUtc }, async () => {
+  const io = fakeIo({ routines: [routine({ dueTime: '15:00' })] });
+  const res = await runCycle(env, wall(7, 14, 0), io);
+  assert.deepEqual(io.posts.map(p => p.email), ['carla@x.com']);
+  assert.deepEqual(res.sent, ['rt_a|2026-12-07|lembrete']);
+  assert.match(JSON.stringify(io.posts[0].card), /Vence em 1 hora/);
+});
+
+test('lembrete de rotina do setor inteiro vai a todos os ativos do setor, sem repetir', { skip: notUtc }, async () => {
+  const io = fakeIo({ routines: [routine({ dueTime: '15:00', wholeSector: true })] });
+  await runCycle(env, wall(7, 14, 0), io);
+  assert.deepEqual(io.posts.map(p => p.email).sort(),
+    ['carla@x.com', 'gina@x.com', 'pedro@x.com', 'rui@x.com']);
+});
+
+test('falha no webhook não grava a chave e tenta de novo; quem já recebeu não recebe de novo', { skip: notUtc }, async () => {
+  let fail = true;
+  const io = fakeIo({ hookStatus: b => (fail && b.email === 'gina@x.com' ? 500 : 202) });
+  const r1 = await runCycle(env, wall(7, 14, 20), io);
+  assert.deepEqual(r1.sent, ['rt_a|2026-12-07|sup']);
+  assert.equal(io.avisos.sent['rt_a|2026-12-07|gestor'], undefined);
+  fail = false;
+  io.posts.length = 0;
+  const r2 = await runCycle(env, wall(7, 14, 35), io);
+  assert.deepEqual(io.posts.map(p => p.email), ['gina@x.com']);
+  assert.deepEqual(r2.sent, ['rt_a|2026-12-07|gestor']);
+});
+
+test('nível sem destinatários grava a chave e conta em skipped', { skip: notUtc }, async () => {
+  const io = fakeIo({ routines: [routine({ sector: 'pa' })] });
+  const r1 = await runCycle(env, wall(7, 14, 20), io);
+  assert.equal(io.posts.length, 0);
+  assert.equal(r1.skipped, 2);
+  assert.ok(io.avisos.sent['rt_a|2026-12-07|sup']);
+  const r2 = await runCycle(env, wall(7, 14, 35), io);
+  assert.equal(r2.skipped, 0);
+});
+
+test('pendência de ontem escala uma vez', { skip: notUtc }, async () => {
+  const io = fakeIo({ routines: [routine({ createdAt: '2026-12-01T08:00:00.000Z', completions: [
+    { period: '2026-12-01' }, { period: '2026-12-02' }, { period: '2026-12-03' }, { period: '2026-12-04' },
+    { period: '2026-12-05' }, { period: '2026-12-06' }] })] });
+  const r1 = await runCycle(env, wall(8, 9, 0), io);
+  assert.deepEqual(io.posts.map(p => p.email).sort(), ['ana@x.com', 'gina@x.com', 'pedro@x.com']);
+  assert.deepEqual(r1.sent.sort(), ['rt_a|2026-12-07|admin', 'rt_a|2026-12-07|gestor', 'rt_a|2026-12-07|sup']);
+  assert.match(JSON.stringify(io.posts.find(p => p.email === 'ana@x.com').card), /ontem, 12:00/);
+  const n = io.posts.length;
+  await runCycle(env, wall(8, 9, 15), io);
+  assert.equal(io.posts.length, n);
+});
+
+test('chaves antigas são removidas, as recentes ficam', { skip: notUtc }, async () => {
+  const io = fakeIo({ routines: [], avisos: { sent: {
+    'rt_z|2026-09-01|sup': '2026-09-01T15:00:00.000Z',
+    'rt_z|2026-12-01|sup': '2026-12-01T15:00:00.000Z',
+  } } });
+  await runCycle(env, wall(7, 14, 20), io);
+  assert.deepEqual(Object.keys(io.avisos.sent).filter(k => !k.startsWith('purga|')), ['rt_z|2026-12-01|sup']);
+});
+
+test('fromFs(toFs(x)) devolve x', () => {
+  const x = { a: 1, b: 2.5, c: 'txt', d: true, e: false, f: null, g: [1, 'x', { h: [null, { i: -3 }] }], j: {}, k: [] };
+  assert.deepEqual(fromFs(toFs(x)), x);
+  for (const v of [0, 7, -1.25, 'a', true, null, [], [[1]]]) assert.deepEqual(fromFs(toFs(v)), v);
+  assert.deepEqual(toFs(3), { integerValue: '3' });
+  assert.equal(fromFs({ timestampValue: '2026-12-07T10:00:00Z' }), '2026-12-07T10:00:00Z');
+});
+
+const day = 864e5;
+const isoDaysAgo = (now, n) => new Date(now.getTime() + 3 * 3600e3 - n * day).toISOString();
+
+test('purgeEvidence às 03:10 apaga só o full de 91 dias e não roda de novo no mesmo dia', { skip: notUtc }, async () => {
+  const now = wall(7, 3, 10);
+  const evDocs = [
+    { id: 'crediffato-ev-velho', createdAt: isoDaysAgo(now, 91), data: { createdAt: isoDaysAgo(now, 91), full: 'data:image/webp;base64,AAA', thumb: 'T' } },
+    { id: 'crediffato-ev-novo', createdAt: isoDaysAgo(now, 89), data: { createdAt: isoDaysAgo(now, 89), full: 'data:image/webp;base64,BBB', thumb: 'T' } },
+    { id: 'crediffato-ev-jafeito', createdAt: isoDaysAgo(now, 120), data: { createdAt: isoDaysAgo(now, 120), full: null, thumb: 'T' } },
+  ];
+  const io = fakeIo({ routines: [], evDocs });
+  const r1 = await purgeEvidence(env, now, io);
+  assert.equal(r1.ran, true);
+  assert.deepEqual(io.patches.map(p => p.id), ['crediffato-ev-velho']);
+  assert.deepEqual(io.patches[0].body, { fields: { full: { nullValue: null } } });
+  assert.ok(io.avisos.sent['purga|2026-12-07']);
+  const r2 = await purgeEvidence(env, wall(7, 9, 0), io);
+  assert.equal(r2.ran, false);
+  assert.equal(io.queries.length, 1);
+});
+
+test('runCycle purga só no primeiro ciclo depois das 03:00', { skip: notUtc }, async () => {
+  const now = wall(7, 3, 10);
+  const evDocs = [{ id: 'crediffato-ev-velho', createdAt: isoDaysAgo(now, 91), data: { createdAt: isoDaysAgo(now, 91), full: 'F', thumb: 'T' } }];
+  const io = fakeIo({ routines: [], evDocs });
+  await runCycle(env, wall(7, 2, 50), io);
+  assert.equal(io.queries.length, 0);
+  await runCycle(env, now, io);
+  assert.equal(io.queries.length, 1);
+  assert.equal(io.patches.length, 1);
+  await runCycle(env, wall(7, 3, 25), io);
+  assert.equal(io.queries.length, 1);
+  assert.equal(io.calls.filter(c => c.url.includes('crediffato-rotinas-avisos?')).length, 1);
+});
+
+test('cardFor: Adaptive Card 1.4 com botão para a rotina', { skip: notUtc }, () => {
+  const r = { ...routine(), assigneeName: 'Carla Souza', sectorLabel: 'Qualidade' };
+  const occ = { period: '2026-12-07', dueAt: wall(7, 12, 0), lateMin: 20 };
+  const c = cardFor('sup', r, occ, { email: 'pedro@x.com', name: 'Pedro Alves' }, 'https://b.example/board/', wall(7, 12, 20));
+  assert.equal(c.type, 'AdaptiveCard');
+  assert.equal(c.version, '1.4');
+  assert.equal(c.$schema, 'http://adaptivecards.io/schemas/adaptive-card.json');
+  const s = JSON.stringify(c);
+  assert.match(s, /"Em atraso"/);
+  assert.match(s, /Auditoria de 10 atendimentos/);
+  assert.match(s, /Carla Souza/);
+  assert.match(s, /hoje, 12:00/);
+  assert.match(s, /Gestor às 13:30/);
+  assert.deepEqual(c.actions, [{ type: 'Action.OpenUrl', title: 'Abrir no board', url: 'https://b.example/board/#rotina=rt_a' }]);
+
+  const g = JSON.stringify(cardFor('gestor', r, { ...occ, lateMin: 90 }, {}, 'u/', wall(7, 13, 30)));
+  assert.match(g, /Em atraso há 1h30/);
+  assert.match(g, /Já avisados/);
+  assert.match(g, /Supervisor/);
+  const a = JSON.stringify(cardFor('admin', r, { ...occ, lateMin: 180 }, {}, 'u/', wall(7, 15, 0)));
+  assert.match(a, /Em atraso há 3h/);
+  assert.match(a, /Supervisor, Gestor/);
+  const l = JSON.stringify(cardFor('lembrete', { ...r, dueTime: '15:00' }, { period: '2026-12-07', dueAt: wall(7, 15, 0) }, {}, 'u/', wall(7, 14, 0)));
+  assert.match(l, /Vence em 1 hora/);
+  assert.match(l, /hoje, 15:00/);
+  const l30 = JSON.stringify(cardFor('lembrete', { ...r, remindBeforeMin: 30 }, { period: '2026-12-07', dueAt: wall(7, 15, 0) }, {}, 'u/'));
+  assert.match(l30, /Vence em 30 min/);
+});
+
+test('/verifica: token errado dá 401', async () => {
+  const io = fakeIo();
+  const res = await handleRequest(new Request('https://w.example/verifica?token=errado&email=n@x.com'), env, io);
+  assert.equal(res.status, 401);
+  assert.equal(io.calls.length, 0);
+});
+
+test('/verifica: entra, lê, manda cartão de teste e não devolve segredos', async () => {
+  const io = fakeIo({ routines: [routine(), routine({ id: 'rt_b' })] });
+  const res = await handleRequest(new Request('https://w.example/verifica?token=segredo&email=n@x.com'), env, io);
+  assert.equal(res.status, 200);
+  const body = await res.json();
+  assert.equal(body.login, true);
+  assert.equal(body.leitura, true);
+  assert.equal(body.teams, true);
+  assert.equal(body.rotinas, 2);
+  assert.deepEqual(io.posts.map(p => p.email), ['n@x.com']);
+  assert.equal(io.posts[0].card.type, 'AdaptiveCard');
+  const txt = JSON.stringify(body);
+  for (const s of ['senha', 'tok', HOOK, 'segredo']) assert.ok(!txt.includes(s), 'vazou ' + s);
+});
+
+test('/verifica: senha errada dá login false e não tenta o resto', async () => {
+  const io = fakeIo();
+  const res = await handleRequest(new Request('https://w.example/verifica?token=segredo&email=n@x.com'),
+    { ...env, ROBO_SENHA: 'outra' }, io);
+  const body = await res.json();
+  assert.equal(body.login, false);
+  assert.equal(body.leitura, false);
+  assert.equal(body.teams, false);
+  assert.equal(io.posts.length, 0);
+});
+
+test('outras rotas dão 404', async () => {
+  const res = await handleRequest(new Request('https://w.example/'), env, fakeIo());
+  assert.equal(res.status, 404);
+});
+
+test('export default tem fetch e scheduled', () => {
+  assert.equal(typeof worker.fetch, 'function');
+  assert.equal(typeof worker.scheduled, 'function');
+});
+
+test('dist/worker.js está atualizado com o build', () => {
+  const committed = readFileSync(new URL('../cloudflare-worker-rotinas/dist/worker.js', import.meta.url), 'utf8');
+  assert.equal(committed, build());
+  assert.doesNotMatch(committed, /^\s*import\s/m);
+});
+
+test('dist/worker.js: exporta {fetch, scheduled} e se comporta igual', { skip: notUtc }, async () => {
+  assert.equal(typeof dist.default.fetch, 'function');
+  assert.equal(typeof dist.default.scheduled, 'function');
+  const a = fakeIo(), b = fakeIo();
+  const ra = await runCycle(env, wall(7, 14, 20), a);
+  const rb = await dist.runCycle(env, wall(7, 14, 20), b);
+  assert.deepEqual(rb, ra);
+  assert.deepEqual(b.posts, a.posts);
+  const r = { ...routine(), assigneeName: 'Carla', sectorLabel: 'Qualidade' };
+  const occ = { period: '2026-12-07', dueAt: wall(7, 12, 0), lateMin: 90 };
+  assert.deepEqual(dist.cardFor('gestor', r, occ, {}, 'u/', wall(7, 13, 30)), cardFor('gestor', r, occ, {}, 'u/', wall(7, 13, 30)));
+});
