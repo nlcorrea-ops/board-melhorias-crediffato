@@ -1,6 +1,6 @@
 # Rotinas com prazo (SLA), escalonamento e evidência — design
 
-Data: 23/11/2026 · Pedido de: Natanael (Operações) · Mockup: https://claude.ai/artifact/BL5iC1tHDidsK4gK6895cS
+Data: 23/11/2026 · Pedido de: Natanael (Operações) · Mockup aprovado (v4, com calendário): https://claude.ai/artifact/BL5iC1tHDidsK4gK6895cS
 
 ## Por que
 As rotinas hoje não têm horário nem consequência quando atrasam: some na virada do dia e ninguém acima fica sabendo.
@@ -8,20 +8,26 @@ O objetivo é um "ritual de processo": cada rotina tem prazo, quem atrasa vê is
 hierarquia (supervisor → gestor → admin) até alguém resolver, no board e no Teams.
 
 ## Metas
-- Prazo (SLA) obrigatório em toda rotina, cadastrado pelo próprio supervisor:
-  diária até um horário (escolhe dias úteis / sábado / feriado); semanal em dia(s) + horário; mensal em dia do mês ou "Nº dia útil" + horário; anual em data + horário.
+- Prazo (SLA) obrigatório em toda rotina, cadastrado pelo próprio supervisor: "entregar até HH:MM" + **calendário** de quando acontece:
+  - Diária (opção "só dias úteis");
+  - Semanal (dias da semana);
+  - Mensal: "todo dia N" (vários dias; dia 31 vira o último dia em meses curtos), "1º dia útil", "último dia útil", "último dia do mês";
+  - Anual (datas que se repetem todo ano);
+  - Datas avulsas (clicadas no calendário).
+  Se a data cair em fim de semana ou feriado nacional: passa para o próximo dia útil (padrão), antecipa ou mantém.
+  O calendário do cadastro mostra o mês com as datas resultantes (e as que mudaram de dia) e as próximas 5 ocorrências.
 - Não concluída fica **pendurada**: cada ocorrência perdida vira uma pendência própria, no topo, em destaque
   ("Pendente de sexta, 20/11", "atrasada há 2d 23h"); a ocorrência do dia aparece normal logo abaixo, com contagem do prazo.
 - Escalonamento por rotina (padrão supervisor +0, gestor +1h30, admin +3h, contados a partir do prazo; tempos editáveis por rotina).
   Cada nível recebe **pop-up no board** e **mensagem direta no Teams**, uma vez por nível. Para ao concluir.
-- Aviso antes de vencer (X min, padrão 30) para o responsável, no board e no Teams. Liga/desliga por rotina.
-- Evidência ao concluir: obrigatória / opcional / não pede; print ou foto (comprimido no navegador, guardado no banco)
+- Aviso antes de vencer (padrão 1 hora; 30 min, 2 h ou não avisar) para o responsável, no board e no Teams. Liga/desliga por rotina.
+- Evidência ao concluir: chave "pedir evidência" (ligada = obrigatória; desligada = opcional); print ou foto (comprimido no navegador, guardado no banco)
   e/ou link do OneDrive/SharePoint.
 - Pausa por período (férias, sem operação): não gera ocorrência nem atraso.
-- Validações ganha sub-abas: "Rotinas realizadas" (informativa: quem, quando, prazo, no prazo/atrasada, evidência) e
-  "Atrasos em aberto" (com quem está e próximo aviso). A lista atual de demandas para validar fica igual.
+- Validações ganha sub-abas: "Pendentes" (a lista atual, igual) e "Rotinas realizadas" (informativa: quem, quando,
+  prazo, no prazo/atrasada, miniatura da evidência; filtros Hoje/7/30 dias e No prazo/Com atraso).
 - Board: prazo passa a ser obrigatório ao criar demanda. Demandas antigas sem prazo continuam e mostram "sem prazo".
-- Visual da aba Rotinas conforme o mockup (grupos Hoje / Esta semana / Este mês, concluir pelo círculo, relógio de prazo).
+- Visual da aba Rotinas conforme o mockup aprovado (v4): bloco "Ficou pendente", chips de prazo, escalonamento, painel "Prazos de hoje".
 
 ## Fora do escopo
 - Checklist de passos dentro da rotina (o Natanael descartou).
@@ -53,8 +59,9 @@ O pop-up no board é calculado no navegador de quem está logado em qualquer abo
 ## Para quem for construir decidir
 - Estrutura exata dos documentos novos (ocorrências, evidências, avisos) dentro de boards/* e índices de leitura,
   respeitando os limites de leitura/gravação.
-- Feriados: lista simples editável pelo admin (sugestão: nacionais pré-carregados).
-- Migração das rotinas existentes sem horário (sugestão: entram como diária até 18:00 e o supervisor ajusta).
+- Feriados: só os nacionais, calculados (fixos + Carnaval, Sexta-feira Santa, Corpus Christi). Lista editável fica para depois.
+- Rotinas existentes: continuam no calendário equivalente (diária/semanal/mensal/anual) com prazo 18:00 até o supervisor ajustar;
+  pendências só contam a partir do dia em que a função for ao ar (nada retroativo).
 
 ## Antes de construir (verificações)
 1. O Worker consegue entrar com o usuário-robô e ler boards/* pela API REST do Firestore.
