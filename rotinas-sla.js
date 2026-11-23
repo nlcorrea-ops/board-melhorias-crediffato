@@ -1,6 +1,13 @@
 // Prazo das rotinas: estado de cada ocorrência, pendências, lembrete e escalonamento.
 // Funções puras, sem DOM nem Date.now(): `now` entra sempre como parâmetro.
 // O mesmo arquivo é importado pelo board e pelo Worker.
+//
+// Relógio de parede: todas as datas são lidas com getters locais (getDate, getHours...)
+// e comparadas em "hora de Brasília de parede".
+// - Navegador: NÃO chame setWallClockOffset; o fuso local já é Brasília e `now = new Date()`.
+// - Worker (runtime em UTC): chame setWallClockOffset(-180) uma vez e passe
+//   `now = new Date(Date.now() - 3*3600e3)`. Os instantes ISO gravados (createdAt, que vem de
+//   toISOString() e termina em Z) passam por toWall(), que aplica o mesmo deslocamento.
 import { iso, parseIso, addDays, occurrences, occursOn } from './rotinas-agenda.js';
 
 // Data em que a função vai ao ar. Antes dela, nada conta (preenchida na Task 10).
@@ -10,6 +17,20 @@ const LEVELS = ['sup', 'gestor', 'admin'];
 const ROLE = { sup: 'supervisor', gestor: 'gestor', admin: 'admin' };
 const MIN = 60000;
 const LOOKBACK_DAYS = 60;
+const DEFAULT_ESCALATION = { sup: 0, gestor: 90, admin: 180 };
+
+let wallOffsetMin = null;
+
+// null (padrão): instantes lidos como estão. Número: minutos somados a cada instante ISO lido.
+export function setWallClockOffset(minutes) {
+  wallOffsetMin = typeof minutes === 'number' ? minutes : null;
+}
+
+// Instante ISO gravado -> Date no mesmo referencial de parede que `now`.
+function toWall(s) {
+  if (wallOffsetMin === null) return new Date(s);
+  return new Date(Date.parse(s) + wallOffsetMin * MIN);
+}
 
 function legacySchedule(r) {
   switch (r.frequency) {
@@ -32,7 +53,10 @@ export function normalizeRoutine(r) {
   if (!has(r, 'schedule') || r.schedule === null) n.schedule = legacySchedule(r);
   if (!has(r, 'dueTime') || !r.dueTime) n.dueTime = '18:00';
   if (!has(r, 'remindBeforeMin') || r.remindBeforeMin === null) n.remindBeforeMin = 60;
-  if (!has(r, 'escalation') || !r.escalation) n.escalation = { sup: 0, gestor: 90, admin: 180 };
+  n.escalation = { ...DEFAULT_ESCALATION };
+  if (r.escalation && typeof r.escalation === 'object') {
+    for (const l of LEVELS) if (r.escalation[l] !== undefined) n.escalation[l] = r.escalation[l];
+  }
   if (!has(r, 'requireEvidence')) n.requireEvidence = false;
   if (!has(r, 'pausedFrom')) n.pausedFrom = null;
   if (!has(r, 'pausedUntil')) n.pausedUntil = null;
@@ -62,7 +86,7 @@ function completionFor(r, period) {
 // Rotina criada no próprio dia da ocorrência, já depois do prazo: essa ocorrência não cobra.
 function createdAfterDue(r, period, due) {
   if (!r.createdAt) return false;
-  const c = new Date(r.createdAt);
+  const c = toWall(r.createdAt);
   if (isNaN(c)) return false;
   return iso(c) === period && c > due;
 }
@@ -97,7 +121,7 @@ export function hangingOccurrences(r, now) {
   let start = iso(addDays(today, -LOOKBACK_DAYS));
   if (SLA_START > start) start = SLA_START;
   if (n.createdAt) {
-    const c = new Date(n.createdAt);
+    const c = toWall(n.createdAt);
     if (!isNaN(c) && iso(c) > start) start = iso(c);
   }
   const end = addDays(today, -1);

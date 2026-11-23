@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { iso, parseIso, addDays } from '../rotinas-agenda.js';
 import {
   SLA_START, normalizeRoutine, dueAt, isPaused, occurrenceState, hangingOccurrences,
-  todayOccurrence, escalationLevelsReached, reminderDue, recipients, alertKey,
+  todayOccurrence, escalationLevelsReached, reminderDue, recipients, alertKey, setWallClockOffset,
 } from '../rotinas-sla.js';
 
 const now = new Date(2026, 11, 7, 14, 20); // seg 07/12/2026 14:20
@@ -163,4 +163,42 @@ test('janela de 60 dias', () => {
   assert.equal(ps[0], iso(addDays(parseIso('2027-03-01'), -60)));
   assert.equal(ps[ps.length - 1], '2027-02-28');
   assert.equal(ps.length, 60);
+});
+
+test('normalizeRoutine mescla escalation com os padrões', () => {
+  assert.deepEqual(normalizeRoutine(base({ escalation: { sup: 0 } })).escalation, { sup: 0, gestor: 90, admin: 180 });
+  assert.deepEqual(normalizeRoutine(base({ escalation: { gestor: 30 } })).escalation, { sup: 0, gestor: 30, admin: 180 });
+});
+
+// Referencial do Worker: runtime em UTC, now = parede de Brasília (Date.now() - 3h),
+// createdAt gravado com toISOString() (termina em Z). Só faz sentido com TZ=UTC.
+const notUtc = new Date(0).getTimezoneOffset() !== 0;
+const workerNow = utcMs => new Date(utcMs - 180 * 60000);
+
+test('Worker: criada 11:00 Brasília (14:00Z) com prazo 12:00 escala às 14:20', { skip: notUtc }, () => {
+  setWallClockOffset(-180);
+  try {
+    const r = base({ schedule: { mode: 'diaria' }, dueTime: '12:00', createdAt: '2026-12-07T14:00:00.000Z' });
+    const n = workerNow(Date.UTC(2026, 11, 7, 17, 20)); // 14:20 Brasília
+    assert.deepEqual(escalationLevelsReached(r, '2026-12-07', n), ['sup', 'gestor']);
+    assert.equal(todayOccurrence(r, n).state, 'late');
+  } finally { setWallClockOffset(null); }
+});
+
+test('Worker: janela de pendências começa na data de Brasília do createdAt', { skip: notUtc }, () => {
+  setWallClockOffset(-180);
+  try {
+    // 06/12 22:30 Brasília = 07/12 01:30Z, antes do prazo das 23:00: 06/12 e 07/12 penduram.
+    // Sem o deslocamento, a janela começaria em 07/12 (data UTC) e 06/12 sumiria.
+    const r = base({ schedule: { mode: 'diaria' }, dueTime: '23:00', createdAt: '2026-12-07T01:30:00.000Z' });
+    const n = workerNow(Date.UTC(2026, 11, 8, 12, 0)); // 08/12 09:00 Brasília
+    assert.deepEqual(hangingOccurrences(r, n).map(x => x.period), ['2026-12-06', '2026-12-07']);
+  } finally { setWallClockOffset(null); }
+});
+
+test('setWallClockOffset(null) volta a ler instantes como estão', () => {
+  setWallClockOffset(-180);
+  setWallClockOffset(null);
+  const r = base({ schedule: { mode: 'diaria' }, dueTime: '12:00', createdAt: '2026-12-07T15:00:00' });
+  assert.equal(todayOccurrence(r, new Date(2026, 11, 7, 16, 0)).state, 'ok');
 });
