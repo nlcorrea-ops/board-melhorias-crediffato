@@ -1,0 +1,153 @@
+// Prazo das rotinas: estado de cada ocorrência, pendências, lembrete e escalonamento.
+// Funções puras, sem DOM nem Date.now(): `now` entra sempre como parâmetro.
+// O mesmo arquivo é importado pelo board e pelo Worker.
+import { iso, parseIso, addDays, occurrences, occursOn } from './rotinas-agenda.js';
+
+// Data em que a função vai ao ar. Antes dela, nada conta (preenchida na Task 10).
+export const SLA_START = '2026-11-23';
+
+const LEVELS = ['sup', 'gestor', 'admin'];
+const ROLE = { sup: 'supervisor', gestor: 'gestor', admin: 'admin' };
+const MIN = 60000;
+const LOOKBACK_DAYS = 60;
+
+function legacySchedule(r) {
+  switch (r.frequency) {
+    case 'diaria': return { mode: 'diaria' };
+    case 'semanal': {
+      const days = Array.isArray(r.scheduledDays) && r.scheduledDays.length ? r.scheduledDays.slice() : [5];
+      return { mode: 'semanal', weekdays: days };
+    }
+    case 'mensal': return { mode: 'mensal', monthDays: ['uu'] };
+    case 'anual': return { mode: 'anual', yearDates: ['12-31'], shift: 'antes' };
+  }
+  return { mode: 'diaria' };
+}
+
+const has = (r, k) => r[k] !== undefined;
+
+// Completa os campos novos sem gravar nem mutar a rotina original.
+export function normalizeRoutine(r) {
+  const n = { ...r };
+  if (!has(r, 'schedule') || r.schedule === null) n.schedule = legacySchedule(r);
+  if (!has(r, 'dueTime') || !r.dueTime) n.dueTime = '18:00';
+  if (!has(r, 'remindBeforeMin') || r.remindBeforeMin === null) n.remindBeforeMin = 60;
+  if (!has(r, 'escalation') || !r.escalation) n.escalation = { sup: 0, gestor: 90, admin: 180 };
+  if (!has(r, 'requireEvidence')) n.requireEvidence = false;
+  if (!has(r, 'pausedFrom')) n.pausedFrom = null;
+  if (!has(r, 'pausedUntil')) n.pausedUntil = null;
+  if (!Array.isArray(n.completions)) n.completions = [];
+  return n;
+}
+
+// Data da ocorrência + dueTime ("HH:MM", hora local).
+export function dueAt(r, period) {
+  const n = normalizeRoutine(r);
+  const [h, m] = n.dueTime.split(':').map(Number);
+  const d = parseIso(period);
+  return new Date(d.getFullYear(), d.getMonth(), d.getDate(), h || 0, m || 0);
+}
+
+// pausedFrom <= period <= pausedUntil; sem pausedUntil a pausa é indefinida.
+export function isPaused(r, period) {
+  if (!r.pausedFrom) return false;
+  if (period < r.pausedFrom) return false;
+  return !r.pausedUntil || period <= r.pausedUntil;
+}
+
+function completionFor(r, period) {
+  return (r.completions || []).find(c => c && c.period === period) || null;
+}
+
+// Rotina criada no próprio dia da ocorrência, já depois do prazo: essa ocorrência não cobra.
+function createdAfterDue(r, period, due) {
+  if (!r.createdAt) return false;
+  const c = new Date(r.createdAt);
+  if (isNaN(c)) return false;
+  return iso(c) === period && c > due;
+}
+
+// A ocorrência conta para atraso/escalonamento/lembrete?
+function counts(r, period, due) {
+  return period >= SLA_START && !isPaused(r, period) && !createdAfterDue(r, period, due);
+}
+
+export function occurrenceState(r, period, now) {
+  const n = normalizeRoutine(r);
+  const due = dueAt(n, period);
+  const completion = completionFor(n, period);
+  const done = !!completion;
+  const diff = due - now;
+  let leftMin = diff > 0 ? Math.ceil(diff / MIN) : 0;
+  let lateMin = diff <= 0 ? Math.floor(-diff / MIN) : 0;
+  let state;
+  if (done) state = 'done';
+  else if (isPaused(n, period)) state = 'paused';
+  else if (!counts(n, period, due)) { state = 'ok'; lateMin = 0; }
+  else if (diff > 0) state = leftMin <= n.remindBeforeMin ? 'warn' : 'ok';
+  else state = 'late';
+  return { period, dueAt: due, done, completion, state, leftMin, lateMin };
+}
+
+// Ocorrências anteriores a hoje, não concluídas, dentro da janela
+// [max(SLA_START, data de createdAt, hoje - 60 dias), ontem].
+export function hangingOccurrences(r, now) {
+  const n = normalizeRoutine(r);
+  const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  let start = iso(addDays(today, -LOOKBACK_DAYS));
+  if (SLA_START > start) start = SLA_START;
+  if (n.createdAt) {
+    const c = new Date(n.createdAt);
+    if (!isNaN(c) && iso(c) > start) start = iso(c);
+  }
+  const end = addDays(today, -1);
+  const from = parseIso(start);
+  if (from > end) return [];
+  const out = [];
+  for (const o of occurrences(n.schedule, from, end)) {
+    const period = iso(o.date);
+    const due = dueAt(n, period);
+    if (completionFor(n, period) || !counts(n, period, due)) continue;
+    out.push({ period, dueAt: due, lateMin: Math.max(0, Math.floor((now - due) / MIN)) });
+  }
+  return out;
+}
+
+export function todayOccurrence(r, now) {
+  const n = normalizeRoutine(r);
+  const o = occursOn(n.schedule, now);
+  return o ? occurrenceState(n, iso(o.date), now) : null;
+}
+
+export function escalationLevelsReached(r, period, now) {
+  const n = normalizeRoutine(r);
+  const due = dueAt(n, period);
+  if (completionFor(n, period) || !counts(n, period, due)) return [];
+  return LEVELS.filter(l => {
+    const m = n.escalation[l];
+    return typeof m === 'number' && due.getTime() + m * MIN <= now.getTime();
+  });
+}
+
+export function reminderDue(r, period, now) {
+  const n = normalizeRoutine(r);
+  if (!(n.remindBeforeMin > 0)) return false;
+  const due = dueAt(n, period);
+  if (completionFor(n, period) || !counts(n, period, due)) return false;
+  return due.getTime() - n.remindBeforeMin * MIN <= now.getTime() && now < due;
+}
+
+// Quem recebe um nível: papel certo, ativo e com o setor (admin vale para qualquer setor).
+export function recipients(level, sector, directory) {
+  const role = ROLE[level];
+  if (!role) return [];
+  return (directory || [])
+    .filter(u => u && !u.disabled && u.role === role &&
+      (level === 'admin' || (u.assignedAreas || []).indexOf(sector) >= 0))
+    .map(u => ({ uid: u.uid, email: u.email, name: u.name }));
+}
+
+// kind: 'lembrete' | 'sup' | 'gestor' | 'admin'
+export function alertKey(routineId, period, kind) {
+  return routineId + '|' + period + '|' + kind;
+}
