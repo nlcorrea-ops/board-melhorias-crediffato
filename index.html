@@ -1147,8 +1147,8 @@
   }
   @media (prefers-reduced-motion: reduce){ .rt-fp.on, .rt-cal-g .d.on{animation:none;} }
 
-  .routines-layout{display:flex; justify-content:space-between; gap:26px; align-items:flex-start; flex-wrap:wrap;}
-  .routines-layout .routines-scope{flex:0 1 660px;}
+  .routines-layout{display:flex; justify-content:space-between; gap:26px; align-items:flex-start; flex-wrap:nowrap;}
+  .routines-layout .routines-scope{flex:1 1 auto; min-width:0; max-width:900px;}
   .routine-side-panel{
     flex:0 0 300px; margin-left:auto; background:var(--ink-1); border:1px solid var(--hairline); border-radius:var(--radius);
     padding:22px 20px 20px; margin-top:16px; display:flex; flex-direction:column; align-items:center; text-align:center; gap:10px;
@@ -1223,7 +1223,7 @@
     .strip-day .sdnum{font-size:12px;}
   }
 
-  @media (max-width:900px){ .routine-side-panel{display:none;} }
+  @media (max-width:900px){ .routine-side-panel{display:none;} .routines-layout{flex-wrap:wrap;} }
   @media (prefers-reduced-motion:reduce){
     .routine-side-panel{animation:none;}
     .rf-ring-fill{transition:none;}
@@ -1239,7 +1239,7 @@
     background:var(--ink-1); border:1px solid var(--hairline); border-radius:12px; padding:2px 16px;
   }
   .routine-check-row{
-    display:flex; align-items:center; gap:14px; padding:13px 0; border-bottom:1px solid var(--hairline);
+    display:flex; align-items:center; gap:14px; padding:10px 0; border-bottom:1px solid var(--hairline);
   }
   .routine-check-row:last-child{border-bottom:none;}
   .routine-check-dot{
@@ -1258,7 +1258,7 @@
     font-family:var(--font-mono); font-size:11px; color:var(--text-low); margin-top:3px;
     overflow:hidden; text-overflow:ellipsis; white-space:nowrap;
   }
-  .routine-check-desc{font-size:11.5px; color:var(--text-low); margin-top:3px; max-width:60ch;}
+  .routine-check-desc{font-size:11.5px; color:var(--text-low); margin-top:3px; max-width:60ch; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
   .routine-check-action{
     font-family:var(--font-mono); font-size:11px; font-weight:600; border-radius:999px; padding:7px 14px;
     cursor:pointer; white-space:nowrap; flex-shrink:0;
@@ -7766,7 +7766,7 @@ function routineCardHTML(r, viewDate){
   const metaParts = [
     sector ? escapeHtml(sector.label) : escapeHtml(r.sector),
     freqLabel,
-    `Responsável: ${escapeHtml(assigneeUser ? (assigneeUser.name || assigneeUser.email) : "—")}`,
+    escapeHtml(assigneeUser ? (assigneeUser.name || assigneeUser.email) : "—"),
   ];
   if(showCompletedBy) metaParts.push(`concluído por ${escapeHtml(completion.byName || "—")}`);
   if(sla && done && completion && completion.at) metaParts.push(`concluída às ${rtHM(new Date(completion.at))}`);
@@ -7786,7 +7786,7 @@ function routineCardHTML(r, viewDate){
         ${escapeHtml(r.title)}${r.wholeSector ? `<span class="whole-sector-icon" title="Envolve o setor inteiro">${ICON_WHOLE_SECTOR}</span>` : ""}
       </div>
       <div class="routine-check-meta">${metaParts.join(" · ")}${done ? rtEvHTML(completion) : ""}</div>
-      ${r.description ? `<div class="routine-check-desc">${escapeHtml(r.description)}</div>` : ""}
+      ${r.description ? `<div class="routine-check-desc" title="${escapeHtml(r.description)}">${escapeHtml(r.description)}</div>` : ""}
       ${sla ? sla.esc : ""}
     </div>
     ${sla ? sla.html : ""}
@@ -7855,10 +7855,24 @@ function rtDeadlinesHTML(scoped, now){
   const today = scoped.map(r => ({ r, t: todayOccurrence(r, now) }))
     .filter(x => x.t && x.t.state !== "paused")
     .sort((a, b) => a.t.dueAt - b.t.dueAt || (a.r.title || "").localeCompare(b.r.title || ""));
-  const li = ({ r, t }) => `<li class="${t.state === "done" ? "done" : t.state === "late" ? "late" : t.state === "warn" ? "warn" : ""}"><time>${escapeHtml(r.dueTime)}</time><i></i><span>${escapeHtml(r.title)}</span></li>`;
+  // Agrupa por horário: várias rotinas no mesmo prazo viram uma linha só ("18:00 · 12 rotinas · 3 feitas").
+  const groups = [];
+  today.forEach(x => {
+    const g = groups[groups.length - 1];
+    if(g && g.time === x.r.dueTime) g.items.push(x); else groups.push({ time: x.r.dueTime, dueAt: x.t.dueAt, items: [x] });
+  });
+  const li = g => {
+    const st = g.items.map(x => x.t.state);
+    const cls = st.includes("late") ? "late" : st.includes("warn") ? "warn" : st.every(v => v === "done") ? "done" : "";
+    const nDone = st.filter(v => v === "done").length;
+    const label = g.items.length === 1 ? escapeHtml(g.items[0].r.title)
+      : `${g.items.length} rotinas${nDone ? ` · ${nDone} feita${nDone > 1 ? "s" : ""}` : ""}`;
+    const tip = g.items.length > 1 ? ` title="${escapeHtml(g.items.map(x => x.r.title).join(", "))}"` : "";
+    return `<li class="${cls}"${tip}><time>${escapeHtml(g.time)}</time><i></i><span>${label}</span></li>`;
+  };
   const nowLi = `<li class="now"><time>${rtLive("now", now, now)}</time><i></i><span>agora</span></li>`;
-  const cut = today.findIndex(x => x.t.dueAt > now);
-  const before = cut < 0 ? today : today.slice(0, cut), after = cut < 0 ? [] : today.slice(cut);
+  const cut = groups.findIndex(g => g.dueAt > now);
+  const before = cut < 0 ? groups : groups.slice(0, cut), after = cut < 0 ? [] : groups.slice(cut);
   const tl = today.length
     ? `<ul class="rt-tl">${before.map(li).join("")}${nowLi}${after.map(li).join("")}</ul>`
     : `<div class="rp-activity-empty">Nenhum prazo hoje.</div>`;
