@@ -389,10 +389,13 @@ async function getBoardDoc(env, io, token, id) {
   return fromFs({ mapValue: { fields: j.fields || {} } });
 }
 
-// PATCH cria o documento se ele não existir.
-async function saveSent(env, io, token, sent) {
-  const resp = await io.fetch(`${docsBase(env)}/boards/${AVISOS_DOC}?updateMask.fieldPaths=sent`, {
-    method: 'PATCH', headers: auth(token), body: JSON.stringify({ fields: { sent: toFs(sent) } }),
+// PATCH cria o documento se ele não existir. Grava `sent` e o cursor da purga (`purgaAte`).
+async function saveAvisos(env, io, token, sent, purgaAte) {
+  const fields = { sent: toFs(sent) };
+  let mask = 'updateMask.fieldPaths=sent';
+  if (purgaAte) { fields.purgaAte = toFs(purgaAte); mask += '&updateMask.fieldPaths=purgaAte'; }
+  const resp = await io.fetch(`${docsBase(env)}/boards/${AVISOS_DOC}?${mask}`, {
+    method: 'PATCH', headers: auth(token), body: JSON.stringify({ fields }),
   });
   if (!resp.ok) throw new Error('gravação dos avisos: ' + await errorCode(resp));
 }
@@ -543,18 +546,35 @@ function pruneSent(sent, nowWall) {
 
 // ---------- ciclo ----------
 
-export async function runCycle(env, nowWall, io) {
+// Plano grátis da Cloudflare: 50 subrequisições (fetch) por execução. O ciclo para de enviar perto
+// de 40 e sempre guarda uma para a gravação final; o que não coube sai no ciclo seguinte.
+const MAX_SUBREQUESTS = 40;
+const PURGE_LIMIT = 50;
+
+function budgeted(io, max) {
+  const b = {
+    used: 0, max,
+    // Cabe mais `n` chamadas e ainda sobra uma para a gravação final?
+    can(n = 1) { return b.used + n + 1 <= b.max; },
+    fetch(u, init) { b.used++; return io.fetch(u, init); },
+  };
+  return b;
+}
+
+export async function runCycle(env, nowWall, rawIo, opts = {}) {
+  const io = budgeted(rawIo, opts.maxSubrequests || MAX_SUBREQUESTS);
   const token = await login(env, io);
   const board = await getBoardDoc(env, io, token, BOARD_DOC);
   if (!board) throw new Error('boards/crediffato não encontrado');
-  const avisos = await getBoardDoc(env, io, token, AVISOS_DOC);
-  const sent = { ...((avisos && avisos.sent) || {}) };
-  const original = JSON.stringify(sent);
+  const avisos = (await getBoardDoc(env, io, token, AVISOS_DOC)) || {};
+  const sent = { ...(avisos.sent || {}) };
+  const cursor = { purgaAte: avisos.purgaAte || null };
+  const original = JSON.stringify([sent, cursor]);
   const stamp = realIso(nowWall);
   const boardUrl = env.BOARD_URL || DEFAULT_BOARD_URL;
   const directory = board.directory || [];
   const sectors = board.sectors || [];
-  const out = { sent: [], skipped: 0, failed: 0 };
+  const out = { sent: [], skipped: 0, failed: 0, deferred: 0, subrequests: 0 };
 
   async function deliver(kind, r, occ, list) {
     const key = alertKey(r.id, occ.period, kind);
@@ -564,7 +584,8 @@ export async function runCycle(env, nowWall, io) {
     let allOk = true;
     for (const p of people) {
       const partial = key + '|' + p.email;
-      if (sent[partial]) continue; // já recebeu numa tentativa anterior em que outro falhou
+      if (sent[partial]) continue; // já recebeu numa tentativa anterior
+      if (!io.can()) { allOk = false; out.deferred++; continue; } // sem orçamento: fica para o próximo ciclo
       if (await postTeams(env, io, p.email, cardFor(kind, r, occ, p, boardUrl, nowWall))) sent[partial] = stamp;
       else { allOk = false; out.failed++; }
     }
@@ -574,80 +595,102 @@ export async function runCycle(env, nowWall, io) {
     out.sent.push(key);
   }
 
-  for (const raw of board.routines || []) {
-    if (!raw || !raw.id) continue;
-    const assignee = directory.find(u => u && u.uid === raw.assigneeUid);
-    const sec = sectors.find(s => s && s.key === raw.sector);
-    const r = {
-      ...normalizeRoutine(raw),
-      assigneeName: (assignee && (assignee.name || assignee.email)) || '',
-      sectorLabel: (sec && sec.label) || raw.sector,
-    };
-    const occs = [];
-    const t = todayOccurrence(r, nowWall);
-    if (t && !t.done) occs.push(t);
-    occs.push(...hangingOccurrences(r, nowWall));
-    for (const occ of occs) {
-      if (reminderDue(r, occ.period, nowWall)) await deliver('lembrete', r, occ, reminderRecipients(r, directory));
-      for (const lvl of escalationLevelsReached(r, occ.period, nowWall)) {
-        await deliver(lvl, r, occ, recipients(lvl, r.sector, directory));
+  let error = null;
+  try {
+    for (const raw of board.routines || []) {
+      if (!raw || !raw.id) continue;
+      const assignee = directory.find(u => u && u.uid === raw.assigneeUid);
+      const sec = sectors.find(s => s && s.key === raw.sector);
+      const r = {
+        ...normalizeRoutine(raw),
+        assigneeName: (assignee && (assignee.name || assignee.email)) || '',
+        sectorLabel: (sec && sec.label) || raw.sector,
+      };
+      const occs = [];
+      const t = todayOccurrence(r, nowWall);
+      if (t && !t.done) occs.push(t);
+      occs.push(...hangingOccurrences(r, nowWall));
+      for (const occ of occs) {
+        if (reminderDue(r, occ.period, nowWall)) await deliver('lembrete', r, occ, reminderRecipients(r, directory));
+        for (const lvl of escalationLevelsReached(r, occ.period, nowWall)) {
+          await deliver(lvl, r, occ, recipients(lvl, r.sector, directory));
+        }
       }
     }
-  }
 
-  if (nowWall.getHours() >= PURGE_HOUR && !sent['purga|' + iso(nowWall)]) {
-    try { out.purge = await purgeEvidence(env, nowWall, io, { token, sent }); }
-    catch (e) { out.purge = { ran: false, error: String(e && e.message || e) }; }
+    if (nowWall.getHours() >= PURGE_HOUR && !sent['purga|' + iso(nowWall)] && io.can(2)) {
+      try { out.purge = await purgeEvidence(env, nowWall, io, { token, sent, cursor, budget: io }); }
+      catch (e) { out.purge = { ran: false, error: String(e && e.message || e) }; }
+    }
+  } catch (e) {
+    error = e; // grava o que já foi enviado antes de repassar o erro
   }
 
   pruneSent(sent, nowWall);
-  if (JSON.stringify(sent) !== original) await saveSent(env, io, token, sent);
+  out.subrequests = io.used;
+  if (JSON.stringify([sent, cursor]) !== original) {
+    await saveAvisos(env, io, token, sent, cursor.purgaAte);
+    out.subrequests = io.used;
+  }
+  if (error) throw error;
   return out;
 }
 
 // Apaga `full` (imagem completa) das evidências com mais de 90 dias; `thumb` fica.
-// Sem `ctx`, entra, lê e grava o registro sozinha; com `ctx` ({token, sent}), usa os do ciclo.
+// Consulta em páginas de 50, em ordem de createdAt, a partir do cursor `purgaAte` (o createdAt do
+// último documento já tratado), para não reler para sempre os mesmos documentos já purgados.
+// Sem `ctx`, entra, lê e grava o registro sozinha; com `ctx` ({token, sent, cursor, budget}), usa os do ciclo.
 export async function purgeEvidence(env, nowWall, io, ctx) {
   const standalone = !ctx;
   const token = (ctx && ctx.token) || await login(env, io);
   let sent = ctx && ctx.sent;
+  let cursor = ctx && ctx.cursor;
   if (!sent) {
-    const d = await getBoardDoc(env, io, token, AVISOS_DOC);
-    sent = { ...((d && d.sent) || {}) };
+    const d = (await getBoardDoc(env, io, token, AVISOS_DOC)) || {};
+    sent = { ...(d.sent || {}) };
+    cursor = { purgaAte: d.purgaAte || null };
   }
+  const budget = ctx && ctx.budget;
   const dayKey = 'purga|' + iso(nowWall);
   if (sent[dayKey]) return { ran: false, purged: 0, failed: 0 };
   const cutoff = new Date(realMs(nowWall) - EVIDENCE_DAYS * DAY).toISOString();
+  const range = f => ({ fieldFilter: { field: { fieldPath: 'createdAt' }, ...f } });
+  const filters = [range({ op: 'LESS_THAN', value: { stringValue: cutoff } })];
+  if (cursor.purgaAte) filters.push(range({ op: 'GREATER_THAN_OR_EQUAL', value: { stringValue: cursor.purgaAte } }));
   const resp = await io.fetch(`${docsBase(env)}:runQuery`, {
     method: 'POST', headers: auth(token),
     body: JSON.stringify({
       structuredQuery: {
         from: [{ collectionId: 'boards' }],
-        select: { fields: [{ fieldPath: 'full' }] },
-        where: { fieldFilter: { field: { fieldPath: 'createdAt' }, op: 'LESS_THAN', value: { stringValue: cutoff } } },
+        select: { fields: [{ fieldPath: 'full' }, { fieldPath: 'createdAt' }] },
+        where: filters.length === 1 ? filters[0] : { compositeFilter: { op: 'AND', filters } },
+        orderBy: [{ field: { fieldPath: 'createdAt' }, direction: 'ASCENDING' }],
+        limit: PURGE_LIMIT,
       },
     }),
   });
   if (!resp.ok) throw new Error('consulta de evidências: ' + await errorCode(resp));
-  const rows = await resp.json();
-  let purged = 0, failed = 0;
-  for (const row of Array.isArray(rows) ? rows : []) {
-    const doc = row && row.document;
-    if (!doc || !doc.name) continue;
+  const rows = (await resp.json() || []).filter(row => row && row.document && row.document.name);
+  let purged = 0, failed = 0, stopped = false;
+  for (const { document: doc } of rows) {
     const id = doc.name.split('/').pop();
-    if (!id.startsWith(EV_PREFIX)) continue;
-    const full = doc.fields && doc.fields.full;
-    if (!full || 'nullValue' in full) continue;
-    const p = await io.fetch(`${docsBase(env)}/boards/${id}?updateMask.fieldPaths=full`, {
-      method: 'PATCH', headers: auth(token), body: JSON.stringify({ fields: { full: { nullValue: null } } }),
-    });
-    if (p.ok) purged++; else failed++;
+    const f = doc.fields || {};
+    const full = f.full;
+    if (id.startsWith(EV_PREFIX) && full && !('nullValue' in full)) {
+      if (budget && !budget.can()) { stopped = true; break; }
+      const p = await io.fetch(`${docsBase(env)}/boards/${id}?updateMask.fieldPaths=full`, {
+        method: 'PATCH', headers: auth(token), body: JSON.stringify({ fields: { full: { nullValue: null } } }),
+      });
+      if (p.ok) purged++;
+      else { failed++; break; } // o cursor não passa de um documento que falhou
+    }
+    const c = fromFs(f.createdAt);
+    if (typeof c === 'string') cursor.purgaAte = c;
   }
-  if (!failed) {
-    sent[dayKey] = realIso(nowWall);
-    if (standalone) await saveSent(env, io, token, sent);
-  }
-  return { ran: true, purged, failed };
+  const done = !failed && !stopped && rows.length < PURGE_LIMIT;
+  if (done) sent[dayKey] = realIso(nowWall);
+  if (standalone) await saveAvisos(env, io, token, sent, cursor.purgaAte);
+  return { ran: true, purged, failed, done };
 }
 
 // ---------- /verifica ----------
@@ -658,23 +701,43 @@ function json(status, body) {
   });
 }
 
+const msg = e => String((e && e.message) || e);
+
 export async function handleRequest(request, env, io) {
   const url = new URL(request.url);
   if (url.pathname.replace(/\/+$/, '') !== '/verifica') return new Response('crediffato-rotinas', { status: 404 });
   const token = url.searchParams.get('token') || '';
   if (!env.VERIFICA_TOKEN || token !== env.VERIFICA_TOKEN) return json(401, { erro: 'token inválido' });
   const email = (url.searchParams.get('email') || '').trim();
-  const out = { login: false, leitura: false, teams: false, rotinas: null, erros: [] };
+  const out = { login: false, leitura: false, gravacao: false, consulta: false, teams: false, rotinas: null, erros: [] };
   let idToken;
   try { idToken = await login(env, io); out.login = true; }
-  catch (e) { out.erros.push(String(e.message || e)); }
+  catch (e) { out.erros.push(msg(e)); }
   if (out.login) {
     try {
       const board = await getBoardDoc(env, io, idToken, BOARD_DOC);
       if (!board) throw new Error('leitura: boards/crediffato não encontrado');
       out.leitura = true;
       out.rotinas = (board.routines || []).length;
-    } catch (e) { out.erros.push(String(e.message || e)); }
+    } catch (e) { out.erros.push(msg(e)); }
+    // Gravação: só o campo verificadoEm do documento de avisos (não mexe em `sent`).
+    try {
+      const resp = await io.fetch(`${docsBase(env)}/boards/${AVISOS_DOC}?updateMask.fieldPaths=verificadoEm`, {
+        method: 'PATCH', headers: auth(idToken),
+        body: JSON.stringify({ fields: { verificadoEm: { stringValue: new Date().toISOString() } } }),
+      });
+      if (!resp.ok) throw new Error('gravação: ' + await errorCode(resp));
+      out.gravacao = true;
+    } catch (e) { out.erros.push(msg(e)); }
+    // Consulta: a mesma listagem de boards que a purga usa.
+    try {
+      const resp = await io.fetch(`${docsBase(env)}:runQuery`, {
+        method: 'POST', headers: auth(idToken),
+        body: JSON.stringify({ structuredQuery: { from: [{ collectionId: 'boards' }], select: { fields: [{ fieldPath: '__name__' }] }, limit: 1 } }),
+      });
+      if (!resp.ok) throw new Error('consulta: ' + await errorCode(resp));
+      out.consulta = true;
+    } catch (e) { out.erros.push(msg(e)); }
   }
   if (out.leitura) {
     if (!email) out.erros.push('teams: informe &email=seu-email no endereço');

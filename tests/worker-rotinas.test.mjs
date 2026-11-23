@@ -38,7 +38,7 @@ const routine = (extra = {}) => ({
 const fields = obj => toFs(obj).mapValue.fields;
 
 // Firestore + Teams falsos. Registra todas as chamadas.
-function fakeIo({ routines = [routine()], avisos = null, hookStatus = () => 202, evDocs = [] } = {}) {
+function fakeIo({ routines = [routine()], avisos = null, hookStatus = () => 202, evDocs = [], writeStatus = 200, queryStatus = 200, dir = directory } = {}) {
   const store = { avisos, calls: [], posts: [], patches: [], queries: [] };
   const json = (status, body) => new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } });
   store.fetch = async (url, init = {}) => {
@@ -56,29 +56,46 @@ function fakeIo({ routines = [routine()], avisos = null, hookStatus = () => 202,
     }
     assert.equal((init.headers || {}).Authorization, 'Bearer tok');
     if (url === `${BASE}/boards/crediffato` && method === 'GET') {
-      return json(200, { name: 'x', fields: fields({ routines, directory, sectors: [{ key: 'ql', label: 'Qualidade' }] }) });
+      return json(200, { name: 'x', fields: fields({ routines, directory: dir, sectors: [{ key: 'ql', label: 'Qualidade' }] }) });
     }
     if (url === `${BASE}/boards/crediffato-rotinas-avisos` && method === 'GET') {
       return store.avisos ? json(200, { fields: fields(store.avisos) }) : json(404, { error: { code: 404 } });
     }
-    if (url === `${BASE}/boards/crediffato-rotinas-avisos?updateMask.fieldPaths=sent` && method === 'PATCH') {
-      store.avisos = fromFs({ mapValue: { fields: body.fields } });
+    if (url.startsWith(`${BASE}/boards/crediffato-rotinas-avisos?updateMask.fieldPaths=sent`) && method === 'PATCH') {
+      store.avisoPatches = (store.avisoPatches || 0) + 1;
+      if (writeStatus !== 200) return json(writeStatus, { error: { message: 'PERMISSION_DENIED' } });
+      store.avisos = { ...(store.avisos || {}), ...fromFs({ mapValue: { fields: body.fields } }) };
+      return json(200, {});
+    }
+    if (url === `${BASE}/boards/crediffato-rotinas-avisos?updateMask.fieldPaths=verificadoEm` && method === 'PATCH') {
+      if (writeStatus !== 200) return json(writeStatus, { error: { message: 'PERMISSION_DENIED' } });
+      assert.deepEqual(Object.keys(body.fields), ['verificadoEm']);
+      store.avisos = { ...(store.avisos || {}), verificadoEm: body.fields.verificadoEm.stringValue };
       return json(200, {});
     }
     if (url === `${BASE}:runQuery` && method === 'POST') {
       store.queries.push(body);
       const q = body.structuredQuery;
       assert.deepEqual(q.from, [{ collectionId: 'boards' }]);
-      const f = q.where.fieldFilter;
-      assert.equal(f.field.fieldPath, 'createdAt');
-      assert.equal(f.op, 'LESS_THAN');
-      const cutoff = f.value.stringValue;
-      return json(200, evDocs.filter(d => d.createdAt < cutoff)
-        .map(d => ({ document: { name: `projects/${PROJECT}/databases/(default)/documents/boards/${d.id}`, fields: fields(d.data) } })));
+      if (!q.where) { // consulta do /verifica
+        assert.equal(q.limit, 1);
+        return json(queryStatus, queryStatus === 200 ? [{ readTime: 'x' }] : { error: { message: 'PERMISSION_DENIED' } });
+      }
+      const filters = q.where.compositeFilter ? q.where.compositeFilter.filters : [q.where];
+      const ops = { LESS_THAN: (a, b) => a < b, GREATER_THAN_OR_EQUAL: (a, b) => a >= b };
+      for (const f of filters) assert.equal(f.fieldFilter.field.fieldPath, 'createdAt');
+      assert.deepEqual(q.orderBy, [{ field: { fieldPath: 'createdAt' }, direction: 'ASCENDING' }]);
+      assert.equal(q.limit, 50);
+      const rows = evDocs
+        .filter(d => filters.every(f => ops[f.fieldFilter.op](d.createdAt, f.fieldFilter.value.stringValue)))
+        .sort((a, b) => (a.createdAt < b.createdAt ? -1 : 1)).slice(0, q.limit);
+      return json(200, rows.map(d => ({ document: { name: `projects/${PROJECT}/databases/(default)/documents/boards/${d.id}`, fields: fields(d.data) } })));
     }
     const m = url.match(/\/boards\/(crediffato-ev-[^?]+)\?updateMask\.fieldPaths=full$/);
     if (m && method === 'PATCH') {
       store.patches.push({ id: m[1], body });
+      const d = evDocs.find(x => x.id === m[1]);
+      if (d) d.data.full = null;
       return json(200, {});
     }
     throw new Error('rota inesperada: ' + method + ' ' + url);
@@ -232,7 +249,7 @@ test('runCycle purga só no primeiro ciclo depois das 03:00', { skip: notUtc }, 
   assert.equal(io.patches.length, 1);
   await runCycle(env, wall(7, 3, 25), io);
   assert.equal(io.queries.length, 1);
-  assert.equal(io.calls.filter(c => c.url.includes('crediffato-rotinas-avisos?')).length, 1);
+  assert.equal(io.avisoPatches, 1);
 });
 
 test('cardFor: Adaptive Card 1.4 com botão para a rotina', { skip: notUtc }, () => {
@@ -324,4 +341,78 @@ test('dist/worker.js: exporta {fetch, scheduled} e se comporta igual', { skip: n
   const r = { ...routine(), assigneeName: 'Carla', sectorLabel: 'Qualidade' };
   const occ = { period: '2026-12-07', dueAt: wall(7, 12, 0), lateMin: 90 };
   assert.deepEqual(dist.cardFor('gestor', r, occ, {}, 'u/', wall(7, 13, 30)), cardFor('gestor', r, occ, {}, 'u/', wall(7, 13, 30)));
+});
+
+test('/verifica testa gravação (só verificadoEm) e consulta', async () => {
+  const io = fakeIo({ avisos: { sent: { 'rt_x|2026-12-01|sup': '2026-12-01T15:00:00.000Z' } } });
+  const res = await handleRequest(new Request('https://w.example/verifica?token=segredo&email=n@x.com'), env, io);
+  const body = await res.json();
+  assert.equal(body.gravacao, true);
+  assert.equal(body.consulta, true);
+  assert.deepEqual(io.avisos.sent, { 'rt_x|2026-12-01|sup': '2026-12-01T15:00:00.000Z' });
+  assert.ok(io.avisos.verificadoEm);
+});
+
+test('/verifica acusa gravação e consulta negadas', async () => {
+  const io = fakeIo({ writeStatus: 403, queryStatus: 403 });
+  const body = await (await handleRequest(new Request('https://w.example/verifica?token=segredo&email=n@x.com'), env, io)).json();
+  assert.equal(body.login, true);
+  assert.equal(body.leitura, true);
+  assert.equal(body.gravacao, false);
+  assert.equal(body.consulta, false);
+  assert.equal(body.teams, true);
+  assert.ok(body.erros.some(e => /PERMISSION_DENIED/.test(e)));
+});
+
+test('erro no meio do ciclo ainda grava o que já foi enviado', { skip: notUtc }, async () => {
+  const io = fakeIo({ routines: [routine(), routine({ id: 'rt_bad', dueTime: 5 })] });
+  await assert.rejects(runCycle(env, wall(7, 14, 20), io));
+  assert.deepEqual(Object.keys(io.avisos.sent).filter(k => k.startsWith('rt_a|')).sort(),
+    ['rt_a|2026-12-07|gestor', 'rt_a|2026-12-07|sup']);
+  io.posts.length = 0;
+  await assert.rejects(runCycle(env, wall(7, 14, 35), io));
+  assert.equal(io.posts.length, 0);
+});
+
+test('orçamento de subrequisições: mais de 50 destinatários saem em dois ciclos, sem repetir', { skip: notUtc }, async () => {
+  const many = Array.from({ length: 60 }, (_, i) => ({ uid: 'u' + i, email: `p${i}@x.com`, name: 'P' + i, role: 'operador', assignedAreas: ['ql'] }));
+  const io = fakeIo({ routines: [routine({ dueTime: '15:00', wholeSector: true, assigneeUid: 'u0' })], dir: many });
+  const r1 = await runCycle(env, wall(7, 14, 0), io);
+  assert.ok(io.calls.length <= 40, 'chamadas no 1º ciclo: ' + io.calls.length);
+  assert.equal(r1.subrequests, io.calls.length);
+  assert.equal(io.posts.length, 40 - 4); // login + 2 leituras + gravação final
+  assert.ok(r1.deferred > 0);
+  assert.deepEqual(r1.sent, []);
+  assert.equal(io.avisoPatches, 1);
+  assert.equal(io.queries.length, 0); // sem orçamento, nada de purga
+  const first = io.calls.length;
+  const r2 = await runCycle(env, wall(7, 14, 15), io);
+  assert.ok(io.calls.length - first <= 40);
+  const emails = io.posts.map(p => p.email);
+  assert.equal(emails.length, 60);
+  assert.equal(new Set(emails).size, 60);
+  assert.deepEqual(r2.sent, ['rt_a|2026-12-07|lembrete']);
+  assert.deepEqual(Object.keys(io.avisos.sent).filter(k => k.startsWith('rt_a|')), ['rt_a|2026-12-07|lembrete']);
+  await runCycle(env, wall(7, 14, 30), io);
+  assert.equal(io.posts.length, 60);
+});
+
+test('purga em páginas de 50: só marca o dia quando a página vem incompleta', { skip: notUtc }, async () => {
+  const now = wall(7, 3, 10);
+  const evDocs = Array.from({ length: 60 }, (_, i) => {
+    const c = isoDaysAgo(now, 100 + i);
+    return { id: 'crediffato-ev-' + i, createdAt: c, data: { createdAt: c, full: 'F', thumb: 'T' } };
+  });
+  const io = fakeIo({ routines: [], evDocs });
+  const r1 = await purgeEvidence(env, now, io);
+  assert.equal(r1.purged, 50);
+  assert.equal(r1.done, false);
+  assert.equal(io.avisos.sent['purga|2026-12-07'], undefined);
+  assert.ok(io.avisos.purgaAte);
+  const r2 = await purgeEvidence(env, wall(7, 3, 25), io);
+  assert.equal(r2.purged, 10);
+  assert.equal(r2.done, true);
+  assert.ok(io.avisos.sent['purga|2026-12-07']);
+  assert.equal(new Set(io.patches.map(p => p.id)).size, 60);
+  assert.equal(io.patches.length, 60);
 });

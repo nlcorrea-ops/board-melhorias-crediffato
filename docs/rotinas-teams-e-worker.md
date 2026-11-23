@@ -31,7 +31,7 @@ Uma vez por dia, depois das 03:00, o Worker também apaga a foto em tamanho gran
 
 ## 1. Criar o usuário-robô no Firebase
 
-O robô é um login só para o Worker. Ele não precisa estar em "Acessos" no board.
+O robô é um login só para o Worker. Normalmente ele não precisa estar em "Acessos" no board. Se o `/verifica` (passo 5) acusar `PERMISSION_DENIED`, me avise.
 
 1. Abra <https://console.firebase.google.com> e entre no projeto **board-crediffato**.
 2. No menu da esquerda, clique em **Authentication** (Autenticação).
@@ -112,11 +112,13 @@ Os segredos ficam guardados na Cloudflare e nunca aparecem no site.
 
 ## 5. Abrir o `/verifica`
 
-O `/verifica` testa tudo na hora, sem esperar o agendamento. Ele faz três coisas:
+O `/verifica` testa tudo na hora, sem esperar o agendamento. Ele faz cinco coisas:
 
-- entra com o robô;
-- lê o board (devolve só quantas rotinas existem);
-- manda um cartão de teste para o seu Teams.
+- entra com o robô (`login`);
+- lê o board e devolve só quantas rotinas existem (`leitura`);
+- grava um campo de teste, `verificadoEm`, no documento de avisos (`gravacao`). Os avisos já registrados não são tocados;
+- faz uma consulta na lista de documentos do board, a mesma que a limpeza das evidências usa (`consulta`);
+- manda um cartão de teste para o seu Teams (`teams`).
 
 1. Monte este endereço, trocando as três partes entre `< >`:
 
@@ -130,7 +132,7 @@ O `/verifica` testa tudo na hora, sem esperar o agendamento. Ele faz três coisa
 3. A página mostra uma linha de texto assim:
 
    ```
-   {"login":true,"leitura":true,"teams":true,"rotinas":12,"erros":[]}
+   {"login":true,"leitura":true,"gravacao":true,"consulta":true,"teams":true,"rotinas":12,"erros":[]}
    ```
 
 4. Confira no Teams: em alguns segundos chega uma mensagem do **Bot de fluxo** com o cartão "Teste do aviso de rotinas" e o botão **Abrir no board**.
@@ -140,6 +142,8 @@ O `/verifica` testa tudo na hora, sem esperar o agendamento. Ele faz três coisa
 - **"token inválido"**: o `token=` do endereço não é igual ao segredo `VERIFICA_TOKEN`. Confira se copiou tudo.
 - **`"login":false`**: o robô não entrou. Confira `ROBO_EMAIL`, `ROBO_SENHA` e `FIREBASE_API_KEY`. Em `erros` aparece o motivo que o Firebase deu, por exemplo `INVALID_LOGIN_CREDENTIALS`.
 - **`"leitura":false`**: o robô entrou, mas não conseguiu ler o board. Confira `FIREBASE_PROJECT`. Se `erros` mostrar `PERMISSION_DENIED`, as regras de segurança do Firestore estão barrando o robô. Nesse caso, pare e me avise.
+- **`"gravacao":false`**: o robô lê, mas não consegue gravar o registro de avisos. Sem isso, o Worker reenviaria os mesmos avisos a cada 15 minutos. Se `erros` mostrar `PERMISSION_DENIED`, pare e me avise: é preciso ajustar as regras de segurança do Firestore.
+- **`"consulta":false`**: o robô não consegue listar os documentos do board, e a limpeza das evidências antigas não funcionaria. Se `erros` mostrar `PERMISSION_DENIED`, pare e me avise.
 - **`"teams":false`**: o Workflow recusou a mensagem. Confira `TEAMS_WEBHOOK_URL` e se o fluxo está **ativado** no Teams. Na página do fluxo, o **Histórico de execuções** mostra o erro.
 - **`"teams":true`, mas a mensagem não chegou**: abra o fluxo no Teams e veja a última execução. Se o Teams não entrega mensagem direta pelo Bot de fluxo na sua conta, **pare e me avise**. A alternativa é postar num canal, e isso muda o Workflow.
 
@@ -147,7 +151,7 @@ O `/verifica` testa tudo na hora, sem esperar o agendamento. Ele faz três coisa
 
 ## 6. Ligar o agendamento (cron)
 
-> **Só faça isso depois que o `/verifica` mostrar `login`, `leitura` e `teams` como `true` e a mensagem de teste chegar no seu Teams.**
+> **Só faça isso depois que o `/verifica` mostrar `login`, `leitura`, `gravacao`, `consulta` e `teams`, os cinco, como `true`, e a mensagem de teste chegar no seu Teams.**
 
 1. Na página do Worker, abra **Configurações** (Settings) → **Gatilhos** (Triggers).
 2. Em **Eventos Cron** (Cron Triggers), clique em **+ Adicionar** (Add).
@@ -160,6 +164,6 @@ O `/verifica` testa tudo na hora, sem esperar o agendamento. Ele faz três coisa
    *Isso quer dizer "a cada 15 minutos". O horário da Cloudflare é UTC, mas o Worker já converte para o horário de Brasília sozinho.*
 4. Clique em **Adicionar** (Add) ou **Salvar**.
 
-Para conferir se está rodando, abra **Logs** (Observability) na página do Worker. A cada 15 minutos aparece uma linha `rotinas: avisos {...}` com os avisos enviados (`sent`). Também aparece `skipped`, que conta os níveis sem ninguém cadastrado para receber, e `failed`, que conta as mensagens que o Teams recusou e que serão tentadas de novo no próximo ciclo.
+Para conferir se está rodando, abra **Logs** (Observability) na página do Worker. A cada 15 minutos aparece uma linha `rotinas: avisos {...}` com os avisos enviados (`sent`). Também aparece `skipped`, que conta os níveis sem ninguém cadastrado para receber, `failed`, que conta as mensagens que o Teams recusou, e `deferred`, que conta as mensagens que ficaram para o ciclo seguinte. O plano grátis da Cloudflare limita cada execução a 50 chamadas, então o Worker manda no máximo umas 36 mensagens por ciclo e deixa o resto para 15 minutos depois. As mensagens de `failed` e de `deferred` saem no próximo ciclo, sem repetir para quem já recebeu.
 
 Para desligar os avisos, apague o Cron Trigger. O board continua funcionando normalmente.
