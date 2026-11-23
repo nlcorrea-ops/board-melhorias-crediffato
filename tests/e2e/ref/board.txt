@@ -12,6 +12,7 @@ Operações
 2
 1.1
 OPERAÇÕES
+sem prazo
 ALTA
 → Backlog
 Protocolo de Atendimento (Smart NX)
@@ -27,6 +28,7 @@ Problema: Protocolo às vezes gerado no sistema, mas não comunicado ao cliente;
 VER DETALHES
 1.7
 OPERAÇÕES
+sem prazo
 MÉDIA
 → Backlog
 Filas e TMA
@@ -44,6 +46,7 @@ Qualidade
 4
 1.4
 QUALIDADE
+sem prazo
 MÉDIA
 → Backlog
 Amostragem por Operador
@@ -60,6 +63,7 @@ Problema: Parte dos operadores ainda não acumulou as 5 monitorias recomendadas 
 VER DETALHES
 1.5
 QUALIDADE
+sem prazo
 ALTA
 → Backlog
 Loop de Fechamento dos Planos de Ação
@@ -76,6 +80,7 @@ Problema: Cada ciclo gera um plano de ação novo, sem verificação sistemátic
 VER DETALHES
 1.6
 QUALIDADE
+sem prazo
 ALTA
 → Backlog
 Treinamento Direcionado por Ciclo+ Operações
@@ -92,6 +97,7 @@ Problema: O treinamento mensal já existe, mas nem sempre está vinculado à sin
 VER DETALHES
 1.8
 QUALIDADE
+sem prazo
 MÉDIA
 → Backlog
 Critérios Pendentes de Validação Formal
@@ -110,6 +116,7 @@ PA Digital
 1
 1.3
 PA DIGITAL
+sem prazo
 ALTA
 → Backlog
 Encerramento por Timeout
@@ -162,6 +169,7 @@ div.card-top
 span
 span.tag
 span.area-tag
+span.rt-nodue
 span
 span.alta.sev
 span.bars
@@ -189,6 +197,7 @@ div.card-top
 span
 span.tag
 span.area-tag
+span.rt-nodue
 span
 span.media.sev
 span.bars
@@ -222,6 +231,7 @@ div.card-top
 span
 span.tag
 span.area-tag
+span.rt-nodue
 span
 span.media.sev
 span.bars
@@ -250,6 +260,7 @@ div.card-top
 span
 span.tag
 span.area-tag
+span.rt-nodue
 span
 span.alta.sev
 span.bars
@@ -278,6 +289,7 @@ div.card-top
 span
 span.tag
 span.area-tag
+span.rt-nodue
 span
 span.alta.sev
 span.bars
@@ -307,6 +319,7 @@ div.card-top
 span
 span.tag
 span.area-tag
+span.rt-nodue
 span
 span.media.sev
 span.bars
@@ -341,6 +354,7 @@ div.card-top
 span
 span.tag
 span.area-tag
+span.rt-nodue
 span
 span.alta.sev
 span.bars

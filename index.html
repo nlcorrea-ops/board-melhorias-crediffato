@@ -1367,6 +1367,13 @@
   @keyframes rtBusy{from{transform:translateX(-20%);} to{transform:translateX(220%);}}
   #routine-done-overlay .btn-primary:disabled{opacity:.45; cursor:not-allowed;}
   #routine-done-overlay .btn-primary:disabled:active{transform:none;}
+  .rt-due-quick{display:flex; gap:6px; flex-wrap:wrap; margin:-4px 0 14px;}
+  .rt-due-quick button{border:1px solid var(--hairline); background:var(--ink-2); color:var(--text-mid); font-family:inherit; font-size:11.5px; font-weight:500; line-height:1; padding:7px 11px; border-radius:999px; cursor:pointer;}
+  .rt-due-quick button.on{border-color:var(--tc); color:var(--text-hi); background:color-mix(in srgb, var(--tc) 16%, transparent);}
+  .field.rt-err input{border-color:var(--sev-critica)!important; box-shadow:0 0 0 3px color-mix(in srgb, var(--sev-critica) 20%, transparent);}
+  .rt-err-msg{font-size:11.5px; color:var(--sev-critica); margin:-8px 0 14px; display:flex; gap:6px; align-items:center;}
+  .rt-err-msg[hidden]{display:none;}
+  .rt-nodue{font-family:var(--font-mono); font-size:10px; color:var(--text-low); letter-spacing:.02em;}
   .rt-subtabs{display:flex; gap:22px; border-bottom:1px solid var(--hairline); margin:6px 0 18px;}
   .rt-subtabs[hidden]{display:none;}
   .rt-subtabs button{position:relative; border:0; background:transparent; color:var(--text-mid); font-family:inherit; font-size:13px; font-weight:500; line-height:1; padding:10px 0 12px; cursor:pointer;}
@@ -3400,9 +3407,13 @@
             <select id="f-assignee"><option value="">Sem responsável</option></select>
           </label>
           <label class="field">
-            <span class="field-label">Prazo (opcional)</span>
-            <input type="date" id="f-due" />
+            <span class="field-label">Prazo *</span>
+            <input type="date" id="f-due" required />
           </label>
+        </div>
+        <div class="rt-err-msg" id="f-due-err" role="alert" hidden><svg width="12" height="12" viewBox="0 0 16 16" fill="none" aria-hidden="true"><circle cx="8" cy="8" r="6.5" stroke="currentColor" stroke-width="1.5"/><path d="M8 4.8v3.6M8 10.8v.3" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>Defina o prazo para salvar.</div>
+        <div class="rt-due-quick" id="f-due-quick">
+          <button type="button" data-due-quick="hoje">Hoje</button><button type="button" data-due-quick="amanha">Amanhã</button><button type="button" data-due-quick="sexta">Sexta</button><button type="button" data-due-quick="7d">Em 7 dias</button><button type="button" data-due-quick="fim">Fim do mês</button>
         </div>
         <label class="field">
           <span class="field-label">Descrição do problema *</span>
@@ -5290,6 +5301,7 @@ function cardHTML(item, index){
         <span style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
           <span class="tag">${item.id}</span>
           <span class="area-tag">${sectorLabel(item.area)}</span>
+          ${(!due.value && item.status !== "concluido") ? `<span class="rt-nodue">sem prazo</span>` : ""}
           ${due.state === "atrasado" ? `<span class="overdue-badge">${ICON_WARNING} Atrasado</span>` : ""}
           ${(ATTACHMENTS_ENABLED && item.attachments && item.attachments.length) ? `<span class="attachment-count-badge">📎 ${item.attachments.length}</span>` : ""}
         </span>
@@ -10052,7 +10064,35 @@ function openModal(){
 function closeModal(){
   document.getElementById("modal-overlay").classList.remove("open");
   document.getElementById("add-form").reset();
+  dueErrorShow(false);
 }
+// Prazo obrigatório na demanda nova: mensagem e destaque no campo; atalhos preenchem a data.
+function dueErrorShow(on){
+  const inp = document.getElementById("f-due");
+  document.getElementById("f-due-err").hidden = !on;
+  inp.closest(".field").classList.toggle("rt-err", on);
+  if(!on) document.querySelectorAll("#f-due-quick button").forEach(b => b.classList.remove("on"));
+}
+function dueQuickDate(kind){
+  const d = new Date(); d.setHours(0, 0, 0, 0);
+  if(kind === "amanha") d.setDate(d.getDate() + 1);
+  else if(kind === "sexta") d.setDate(d.getDate() + ((5 - d.getDay() + 7) % 7));
+  else if(kind === "7d") d.setDate(d.getDate() + 7);
+  else if(kind === "fim") d.setMonth(d.getMonth() + 1, 0);
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+}
+document.getElementById("f-due-quick").addEventListener("click", e => {
+  const b = e.target.closest("button[data-due-quick]");
+  if(!b) return;
+  document.getElementById("f-due").value = dueQuickDate(b.dataset.dueQuick);
+  dueErrorShow(false);
+  b.classList.add("on");
+});
+document.getElementById("f-due").addEventListener("invalid", e => { e.preventDefault(); dueErrorShow(true); });
+document.getElementById("f-due").addEventListener("input", () => {
+  if(document.getElementById("f-due").value) dueErrorShow(false);
+  else document.querySelectorAll("#f-due-quick button").forEach(b => b.classList.remove("on"));
+});
 
 document.getElementById("open-add-modal").addEventListener("click", openModal);
 document.getElementById("open-add-modal-backlog").addEventListener("click", openModal);
@@ -10170,6 +10210,7 @@ document.getElementById("add-form").addEventListener("submit", withSubmitGuard(a
   const obs = document.getElementById("f-obs").value;
   const assignee = document.getElementById("f-assignee").value;
   const due = document.getElementById("f-due").value;
+  if(!due){ dueErrorShow(true); document.getElementById("f-due").focus(); return; }
   const attInput = document.getElementById("f-attachment");
   const file = attInput && attInput.files && attInput.files[0];
   const newId = await addNewItem({title, area, sev, hoje, sugestao, obs, assignee, due});
