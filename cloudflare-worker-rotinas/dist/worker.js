@@ -289,6 +289,7 @@ const __sla = (() => {
 //   5. uma vez por dia, depois das 03:00, apaga a imagem completa das evidências com mais de 90 dias
 //      (a miniatura fica).
 // GET /verifica?token=...&email=... testa login, leitura e Teams sem esperar o cron.
+// O mesmo código roda no GitHub Actions por acao.mjs (ciclo e verifica), sem a Cloudflare.
 //
 // As regras de data e prazo vêm dos mesmos arquivos que o board usa (rotinas-agenda.js e rotinas-sla.js).
 // Para publicar colando no painel da Cloudflare, use dist/worker.js (gerado por build.mjs, sem imports).
@@ -494,8 +495,8 @@ export function cardFor(kind, routine, occ, recipient, boardUrl, now) {
 
 function testCard(boardUrl) {
   return adaptiveCard({
-    label: 'Teste do aviso de rotinas', warn: true, title: 'O Worker consegue falar com você no Teams',
-    facts: [{ title: 'O que é', value: 'Mensagem de teste aberta pelo /verifica. Pode ignorar.' }],
+    label: 'Teste do aviso de rotinas', warn: true, title: 'O robô dos avisos consegue falar com você no Teams',
+    facts: [{ title: 'O que é', value: 'Mensagem de teste da verificação. Pode ignorar.' }],
     url: boardUrl || DEFAULT_BOARD_URL,
   });
 }
@@ -548,6 +549,7 @@ function pruneSent(sent, nowWall) {
 
 // Plano grátis da Cloudflare: 50 subrequisições (fetch) por execução. O ciclo para de enviar perto
 // de 40 e sempre guarda uma para a gravação final; o que não coube sai no ciclo seguinte.
+// Fora da Cloudflare (acao.mjs, GitHub Actions) não há esse limite: passe opts.maxSubrequests maior.
 const MAX_SUBREQUESTS = 40;
 const PURGE_LIMIT = 50;
 
@@ -703,12 +705,10 @@ function json(status, body) {
 
 const msg = e => String((e && e.message) || e);
 
-export async function handleRequest(request, env, io) {
-  const url = new URL(request.url);
-  if (url.pathname.replace(/\/+$/, '') !== '/verifica') return new Response('crediffato-rotinas', { status: 404 });
-  const token = url.searchParams.get('token') || '';
-  if (!env.VERIFICA_TOKEN || token !== env.VERIFICA_TOKEN) return json(401, { erro: 'token inválido' });
-  const email = (url.searchParams.get('email') || '').trim();
+// Testa login, leitura, gravação (só `verificadoEm`), consulta e Teams (cartão de teste para `email`).
+// Usada pelo GET /verifica do Worker e pelo `acao.mjs verifica` do GitHub Actions. Não devolve segredos.
+export async function verifica(env, io, email) {
+  email = String(email || '').trim();
   const out = { login: false, leitura: false, gravacao: false, consulta: false, teams: false, rotinas: null, erros: [] };
   let idToken;
   try { idToken = await login(env, io); out.login = true; }
@@ -740,14 +740,22 @@ export async function handleRequest(request, env, io) {
     } catch (e) { out.erros.push(msg(e)); }
   }
   if (out.leitura) {
-    if (!email) out.erros.push('teams: informe &email=seu-email no endereço');
+    if (!email) out.erros.push('teams: informe o e-mail de quem recebe o cartão de teste');
     else if (!env.TEAMS_WEBHOOK_URL) out.erros.push('teams: segredo TEAMS_WEBHOOK_URL não cadastrado');
     else {
       out.teams = await postTeams(env, io, email, testCard(env.BOARD_URL));
       if (!out.teams) out.erros.push('teams: o Workflow não aceitou a mensagem');
     }
   }
-  return json(200, out);
+  return out;
+}
+
+export async function handleRequest(request, env, io) {
+  const url = new URL(request.url);
+  if (url.pathname.replace(/\/+$/, '') !== '/verifica') return new Response('crediffato-rotinas', { status: 404 });
+  const token = url.searchParams.get('token') || '';
+  if (!env.VERIFICA_TOKEN || token !== env.VERIFICA_TOKEN) return json(401, { erro: 'token inválido' });
+  return json(200, await verifica(env, io, url.searchParams.get('email')));
 }
 
 const realIo = { fetch: (u, init) => fetch(u, init) };

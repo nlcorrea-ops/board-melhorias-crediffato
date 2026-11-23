@@ -1,18 +1,20 @@
 # Avisos de rotina no Teams: como ligar
 
-Este guia liga os avisos de prazo das rotinas no Teams. São cinco partes, nesta ordem:
+Este guia liga os avisos de prazo das rotinas no Teams. Os avisos rodam no **GitHub Actions**, no mesmo GitHub onde o board já está. Não precisa de conta na Cloudflare.
 
-1. Criar o usuário-robô no Firebase.
-2. Criar o Workflow no Teams.
-3. Publicar o Worker na Cloudflare.
-4. Cadastrar os segredos do Worker.
-5. Abrir o `/verifica` e conferir. Só depois disso, ligar o agendamento (cron).
+São cinco partes, nesta ordem:
 
-Leva uns 30 minutos. Nada aqui mexe no board que já está no ar.
+1. Criar o usuário-robô no Firebase. *(já feito)*
+2. Criar o Workflow no Teams. *(já feito)*
+3. Cadastrar os segredos no GitHub.
+4. Testar pelo GitHub (modo `verifica`).
+5. Ligar o agendamento. *(o Claude faz no dia da publicação)*
+
+Leva uns 15 minutos. Nada aqui mexe no board que já está no ar.
 
 ## Como funciona
 
-A cada 15 minutos, um programa pequeno na Cloudflare (o "Worker" `crediffato-rotinas`) faz isto:
+A cada 15 minutos, o GitHub roda um programa pequeno (o workflow **Avisos de rotinas (Teams)**) que faz isto:
 
 - entra no banco do board com um usuário próprio (o "robô");
 - confere os prazos das rotinas;
@@ -23,147 +25,139 @@ As mensagens são estas:
 - **Lembrete**, antes do prazo, para o responsável. Se a rotina é do setor inteiro, vai também para todo mundo do setor.
 - **Em atraso**, para o supervisor do setor. Depois vai para o gestor e, por último, para o admin, nos tempos configurados em cada rotina.
 
-Cada pessoa recebe cada aviso uma vez só. O Worker guarda o que já avisou no documento `boards/crediffato-rotinas-avisos`.
+Cada pessoa recebe cada aviso uma vez só. O programa guarda o que já avisou no documento `boards/crediffato-rotinas-avisos`.
 
-Uma vez por dia, depois das 03:00, o Worker também apaga a foto em tamanho grande das evidências com mais de 90 dias. A miniatura continua aparecendo no board.
+Uma vez por dia, depois das 03:00, ele também apaga a foto em tamanho grande das evidências com mais de 90 dias. A miniatura continua aparecendo no board.
 
----
-
-## 1. Criar o usuário-robô no Firebase
-
-O robô é um login só para o Worker. Normalmente ele não precisa estar em "Acessos" no board. Se o `/verifica` (passo 5) acusar `PERMISSION_DENIED`, me avise.
-
-1. Abra <https://console.firebase.google.com> e entre no projeto **board-crediffato**.
-2. No menu da esquerda, clique em **Authentication** (Autenticação).
-   *Na tela aparece a lista de usuários que já entram no board.*
-3. Na aba **Users** (Usuários), clique no botão azul **Add user** (Adicionar usuário), no canto direito.
-   *Abre uma janelinha com dois campos: e-mail e senha.*
-4. Preencha:
-   - **E-mail:** `robo-rotinas@crediffato.com.br`. Não precisa ser uma caixa de e-mail que exista.
-   - **Senha:** uma senha forte, com 20 caracteres ou mais, misturando letras, números e símbolos. Gere num gerenciador de senhas, se tiver um.
-5. Clique em **Add user**.
-   *O robô aparece na lista.*
-6. Guarde o e-mail e a senha. Eles vão virar os segredos `ROBO_EMAIL` e `ROBO_SENHA` no passo 4.
+> O GitHub nem sempre roda o agendamento no minuto exato. Em horários cheios, a execução pode atrasar alguns minutos. Nenhum aviso se perde: o que atrasou sai na execução seguinte.
 
 ---
 
-## 2. Criar o Workflow no Teams
+## 1. Usuário-robô no Firebase *(já feito)*
 
-O Workflow recebe o pedido do Worker e posta o cartão no chat da pessoa, em nome do "Bot de fluxo".
+O robô é um login só para os avisos, criado em <https://console.firebase.google.com>, projeto **board-crediffato**, em **Authentication** → **Users** → **Add user**. Por exemplo:
 
-1. No Teams, clique nos três pontinhos (**…**) da barra da esquerda e abra **Workflows** (Fluxos de trabalho).
-2. Clique em **Novo fluxo** (ou **+ Criar**) e escolha **Criar do zero** (fluxo em branco).
-3. **Gatilho.** Procure e escolha **Quando uma solicitação de webhook do Teams for recebida** ("When a Teams webhook request is received").
-   - Em **Quem pode disparar o fluxo**, escolha **Qualquer pessoa** ("Anyone"). O endereço do webhook é secreto, e só o Worker vai conhecer.
-4. **Ação.** Clique em **+ Nova etapa**. Procure e escolha **Postar cartão em um chat ou canal** ("Post card in a chat or channel"). Preencha:
-   - **Postar como:** `Bot de fluxo` ("Flow bot").
-   - **Postar em:** `Chat com o bot de fluxo` ("Chat with Flow bot").
-   - **Destinatário:** clique no campo, abra a aba **Expressão** (o ícone *fx*), cole `triggerBody()?['email']` e clique em **OK**.
-   - **Cartão adaptável:** do mesmo jeito, pela aba **Expressão**, cole `triggerBody()?['card']` e clique em **OK**.
-   *Os dois campos ficam com uma "etiqueta" roxa ou rosa, e não com o texto digitado. É assim que tem que ficar.*
-5. Dê um nome ao fluxo, por exemplo **Avisos de rotina do board**, e clique em **Salvar**.
-6. Volte no gatilho (a primeira caixa) e copie o endereço em **URL de HTTP POST**. Ele só aparece depois de salvar.
-   *É um endereço comprido, que começa com `https://` e tem `workflows` ou `logic.azure.com` no meio.*
-7. Guarde esse endereço. Ele vai virar o segredo `TEAMS_WEBHOOK_URL`. Não mande esse endereço para ninguém: quem tiver o endereço consegue mandar mensagem como o bot.
+- **E-mail:** `robo-rotinas@crediffato.com.br` (não precisa ser uma caixa de e-mail que exista);
+- **Senha:** uma senha forte, com 20 caracteres ou mais.
+
+O e-mail e a senha viram os segredos `ROBO_EMAIL` e `ROBO_SENHA` no passo 3.
 
 ---
 
-## 3. Publicar o Worker na Cloudflare
+## 2. Workflow no Teams *(já feito)*
 
-É o mesmo caminho que foi usado no Worker do "Agora Eu Sei".
+O Workflow recebe o pedido do GitHub e posta o cartão no chat da pessoa, em nome do Bot do Flow. Ele foi criado em <https://make.powerautomate.com>, porque o editor simplificado dentro do Teams só oferece postar em **Canal** ou **Chat em grupo**.
 
-1. Abra <https://dash.cloudflare.com> e entre na conta.
-2. No menu da esquerda, abra **Workers e Pages** (Compute → Workers & Pages).
-3. Clique em **Criar** (Create) → **Criar Worker** (Create Worker).
-4. No nome, escreva `crediffato-rotinas` e clique em **Implantar** (Deploy).
-   *A Cloudflare publica um "Hello World" de exemplo. Vamos trocar esse código agora.*
-5. Clique em **Editar código** (Edit code).
-   *Abre um editor com um arquivo `worker.js` à esquerda.*
-6. No GitHub do board, abra o arquivo **`cloudflare-worker-rotinas/dist/worker.js`**. Clique em **Raw** e copie **tudo** (Ctrl+A, Ctrl+C).
-   - Atenção: é o arquivo dentro de **`dist`**. O `worker.js` de fora da pasta `dist` não funciona colado no painel.
-7. No editor da Cloudflare, apague todo o código de exemplo e cole o que você copiou.
-8. Clique em **Implantar** (Deploy), no canto superior direito.
-9. Anote o endereço do Worker. Ele aparece no topo da página do Worker, algo como `https://crediffato-rotinas.<sua-conta>.workers.dev`.
+Para conferir, ou refazer se precisar:
 
-Toda vez que o código mudar no GitHub, repita os passos 5 a 8 com o `dist/worker.js` novo.
+- **Gatilho:** **Quando uma solicitação de webhook do Teams é recebida**, com **Quem pode disparar o fluxo?** = **Alguém**. O endereço do webhook é secreto, e só o GitHub vai conhecer.
+- **Ação:** **Postar cartão em um chat ou canal**:
+  - **Postar como:** **Bot do Flow**;
+  - **Postar em:** **Conversar com o bot do Flow**;
+  - **Recipient:** pela aba **Expressão** (*fx*), `triggerBody()?['email']`;
+  - **Cartão Adaptável:** pela aba **Expressão** (*fx*), `triggerBody()?['card']`.
+- O endereço em **URL de HTTP POST** do gatilho (aparece depois de salvar) vira o segredo `TEAMS_WEBHOOK_URL`. Não mande esse endereço para ninguém: quem tiver o endereço consegue mandar mensagem como o bot.
 
 ---
 
-## 4. Cadastrar os segredos
+## 3. Cadastrar os segredos no GitHub
 
-Os segredos ficam guardados na Cloudflare e nunca aparecem no site.
+Os segredos ficam guardados no GitHub, escondidos. Nem quem abre o repositório consegue ver o valor depois de salvo, e o GitHub apaga o valor dos registros (logs) se ele aparecer lá.
 
-1. Na página do Worker `crediffato-rotinas`, abra **Configurações** (Settings) → **Variáveis e segredos** (Variables and Secrets).
-2. Para cada linha da tabela abaixo, clique em **+ Adicionar** (Add), escolha o tipo **Segredo** (Secret), preencha o nome **exatamente** como está na tabela (maiúsculas e sublinhado) e cole o valor:
+1. Abra <https://github.com/nlcorrea-ops/board-melhorias-crediffato>.
+2. Clique em **Settings** (Configurações), na barra de abas do topo do repositório.
+   *Se não aparece "Settings", você não está logado com a conta dona do repositório.*
+3. No menu da esquerda, abra **Secrets and variables** → **Actions**.
+4. Clique no botão verde **New repository secret**.
+   *Abre uma página com dois campos: **Name** e **Secret**.*
+5. Em **Name**, escreva o nome **exatamente** como está na tabela abaixo (maiúsculas e sublinhado). Em **Secret**, cole o valor. Clique em **Add secret**.
+6. Repita os passos 4 e 5 para cada uma das seis linhas:
 
-| Nome | Valor |
+| Name | Secret (valor) |
 |---|---|
 | `ROBO_EMAIL` | o e-mail do robô do passo 1 (ex.: `robo-rotinas@crediffato.com.br`) |
 | `ROBO_SENHA` | a senha do robô do passo 1 |
 | `FIREBASE_API_KEY` | `AIzaSyBt7bmMF1R8LPCudnU0Qfh5mR4TXAH79lg` (é a chave pública do board, a mesma que está no `index.html`) |
 | `FIREBASE_PROJECT` | `board-crediffato` |
-| `TEAMS_WEBHOOK_URL` | o endereço do Workflow do passo 2 |
-| `VERIFICA_TOKEN` | uma senha inventada só para abrir o `/verifica`, por exemplo 30 letras e números aleatórios |
+| `TEAMS_WEBHOOK_URL` | o endereço do Workflow do passo 2 (**URL de HTTP POST**) |
 | `BOARD_URL` | `https://nlcorrea-ops.github.io/board-melhorias-crediffato/` |
 
-3. Clique em **Implantar** (Deploy) ou **Salvar** (Save), se o painel pedir.
+*No fim, a lista **Repository secrets** mostra os seis nomes. Os valores não aparecem, é normal.*
+
+Para trocar um valor depois (por exemplo, se mudar a senha do robô), clique no lápis ao lado do nome e cole o valor novo.
 
 ---
 
-## 5. Abrir o `/verifica`
+## 4. Testar pelo GitHub (modo `verifica`)
 
-O `/verifica` testa tudo na hora, sem esperar o agendamento. Ele faz cinco coisas:
+> O workflow só aparece na aba **Actions** depois que o arquivo dele (`.github/workflows/rotinas-avisos.yml`) estiver na branch **main**. Se não encontrar, me avise.
+
+O modo `verifica` testa tudo na hora, sem esperar o agendamento. Ele faz cinco coisas:
 
 - entra com o robô (`login`);
-- lê o board e devolve só quantas rotinas existem (`leitura`);
+- lê o board e conta quantas rotinas existem (`leitura`);
 - grava um campo de teste, `verificadoEm`, no documento de avisos (`gravacao`). Os avisos já registrados não são tocados;
 - faz uma consulta na lista de documentos do board, a mesma que a limpeza das evidências usa (`consulta`);
 - manda um cartão de teste para o seu Teams (`teams`).
 
-1. Monte este endereço, trocando as três partes entre `< >`:
-
-   ```
-   https://crediffato-rotinas.<sua-conta>.workers.dev/verifica?token=<VERIFICA_TOKEN>&email=<seu e-mail do Teams>
-   ```
-
-   Exemplo: `https://crediffato-rotinas.minhaconta.workers.dev/verifica?token=Xk29...&email=natanael@crediffato.com.br`
-
-2. Cole o endereço no navegador e aperte Enter.
-3. A página mostra uma linha de texto assim:
+1. Abra <https://github.com/nlcorrea-ops/board-melhorias-crediffato> e clique na aba **Actions**.
+2. Na lista da esquerda, clique em **Avisos de rotinas (Teams)**.
+3. À direita aparece uma faixa com o botão **Run workflow**. Clique nele.
+   *Abre uma caixinha com as opções.*
+4. Preencha:
+   - **Use workflow from:** deixe `Branch: main`;
+   - **modo:** `verifica`;
+   - **email:** o seu e-mail do Teams (ex.: `natanael@crediffato.com.br`).
+5. Clique no botão verde **Run workflow**.
+   *Em alguns segundos aparece uma linha nova na lista, com uma bolinha amarela girando.*
+6. Quando a bolinha virar um ✓ verde (ou um ✗ vermelho), clique na linha, depois em **avisos** e abra a etapa **Rodar**.
+   *Ali aparece uma linha de texto assim:*
 
    ```
    {"login":true,"leitura":true,"gravacao":true,"consulta":true,"teams":true,"rotinas":12,"erros":[]}
    ```
 
-4. Confira no Teams: em alguns segundos chega uma mensagem do **Bot de fluxo** com o cartão "Teste do aviso de rotinas" e o botão **Abrir no board**.
+7. Confira no Teams: em alguns segundos chega uma mensagem do **Bot do Flow** com o cartão "Teste do aviso de rotinas" e o botão **Abrir no board**.
+
+O resultado está certo quando os cinco (`login`, `leitura`, `gravacao`, `consulta` e `teams`) aparecem como `true`, a execução fica com ✓ verde e o cartão chega no Teams. Se qualquer um for `false`, a execução fica com ✗ vermelho e a última linha diz qual falhou.
 
 ### Se der errado
 
-- **"token inválido"**: o `token=` do endereço não é igual ao segredo `VERIFICA_TOKEN`. Confira se copiou tudo.
+- **`segredo(s) não cadastrado(s) no GitHub: ...`**: falta cadastrar os segredos com esses nomes no passo 3. Confira se o nome está escrito igual (maiúsculas e sublinhado).
 - **`"login":false`**: o robô não entrou. Confira `ROBO_EMAIL`, `ROBO_SENHA` e `FIREBASE_API_KEY`. Em `erros` aparece o motivo que o Firebase deu, por exemplo `INVALID_LOGIN_CREDENTIALS`.
 - **`"leitura":false`**: o robô entrou, mas não conseguiu ler o board. Confira `FIREBASE_PROJECT`. Se `erros` mostrar `PERMISSION_DENIED`, as regras de segurança do Firestore estão barrando o robô. Nesse caso, pare e me avise.
-- **`"gravacao":false`**: o robô lê, mas não consegue gravar o registro de avisos. Sem isso, o Worker reenviaria os mesmos avisos a cada 15 minutos. Se `erros` mostrar `PERMISSION_DENIED`, pare e me avise: é preciso ajustar as regras de segurança do Firestore.
+- **`"gravacao":false`**: o robô lê, mas não consegue gravar o registro de avisos. Sem isso, os mesmos avisos seriam reenviados a cada 15 minutos. Se `erros` mostrar `PERMISSION_DENIED`, pare e me avise: é preciso ajustar as regras de segurança do Firestore.
 - **`"consulta":false`**: o robô não consegue listar os documentos do board, e a limpeza das evidências antigas não funcionaria. Se `erros` mostrar `PERMISSION_DENIED`, pare e me avise.
-- **`"teams":false`**: o Workflow recusou a mensagem. Confira `TEAMS_WEBHOOK_URL` e se o fluxo está **ativado** no Teams. Na página do fluxo, o **Histórico de execuções** mostra o erro.
-- **`"teams":true`, mas a mensagem não chegou**: abra o fluxo no Teams e veja a última execução. Se o Teams não entrega mensagem direta pelo Bot de fluxo na sua conta, **pare e me avise**. A alternativa é postar num canal, e isso muda o Workflow.
+- **`"teams":false`**: o Workflow recusou a mensagem, ou o campo **email** ficou vazio. Confira o e-mail digitado, o segredo `TEAMS_WEBHOOK_URL` e se o fluxo está **ativado** em <https://make.powerautomate.com>. Na página do fluxo, o **Histórico de execuções** mostra o erro.
+- **`"teams":true`, mas a mensagem não chegou**: abra o fluxo em <https://make.powerautomate.com> e veja a última execução. Se o Teams não entrega mensagem direta pelo Bot do Flow na sua conta, **pare e me avise**. A alternativa é postar num canal, e isso muda o Workflow.
 
 ---
 
-## 6. Ligar o agendamento (cron)
+## 5. Ligar o agendamento *(o Claude faz no dia da publicação)*
 
-> **Só faça isso depois que o `/verifica` mostrar `login`, `leitura`, `gravacao`, `consulta` e `teams`, os cinco, como `true`, e a mensagem de teste chegar no seu Teams.**
+Não precisa fazer nada aqui. No dia em que o board novo for publicado, o Claude liga o agendamento de 15 em 15 minutos no arquivo do workflow. Ele fica desligado até lá de propósito: se ligasse antes, o robô mandaria avisos sobre as rotinas antigas, que ainda não usam os prazos novos.
 
-1. Na página do Worker, abra **Configurações** (Settings) → **Gatilhos** (Triggers).
-2. Em **Eventos Cron** (Cron Triggers), clique em **+ Adicionar** (Add).
-3. Escolha a opção de escrever a expressão e cole:
+Depois de ligado, para conferir se está rodando, abra **Actions** → **Avisos de rotinas (Teams)**. A cada 15 minutos (às vezes com alguns minutos de atraso) aparece uma execução nova. Dentro da etapa **Rodar** aparece uma linha com:
 
-   ```
-   */15 * * * *
-   ```
+- `sent`: os avisos enviados;
+- `skipped`: os níveis sem ninguém cadastrado para receber;
+- `failed`: as mensagens que o Teams recusou. Saem de novo no ciclo seguinte, sem repetir para quem já recebeu;
+- `deferred`: as mensagens que ficaram para o ciclo seguinte (no GitHub isso quase nunca acontece).
 
-   *Isso quer dizer "a cada 15 minutos". O horário da Cloudflare é UTC, mas o Worker já converte para o horário de Brasília sozinho.*
-4. Clique em **Adicionar** (Add) ou **Salvar**.
+Para desligar os avisos em uma emergência: **Actions** → **Avisos de rotinas (Teams)** → botão **…** no canto direito → **Disable workflow**. O board continua funcionando normalmente. Para religar, o mesmo caminho, **Enable workflow**.
 
-Para conferir se está rodando, abra **Logs** (Observability) na página do Worker. A cada 15 minutos aparece uma linha `rotinas: avisos {...}` com os avisos enviados (`sent`). Também aparece `skipped`, que conta os níveis sem ninguém cadastrado para receber, `failed`, que conta as mensagens que o Teams recusou, e `deferred`, que conta as mensagens que ficaram para o ciclo seguinte. O plano grátis da Cloudflare limita cada execução a 50 chamadas, então o Worker manda no máximo umas 36 mensagens por ciclo e deixa o resto para 15 minutos depois. As mensagens de `failed` e de `deferred` saem no próximo ciclo, sem repetir para quem já recebeu.
+Também dá para rodar um ciclo na hora, sem esperar: **Run workflow** com **modo** = `ciclo` (o campo email pode ficar vazio).
 
-Para desligar os avisos, apague o Cron Trigger. O board continua funcionando normalmente.
+---
+
+## Alternativa: Cloudflare
+
+O mesmo código também roda como Worker na Cloudflare (`crediffato-rotinas`), caso um dia isso seja preferível ao GitHub. Resumo:
+
+1. Em <https://dash.cloudflare.com> → **Workers e Pages** → **Criar** → **Criar Worker**, nome `crediffato-rotinas`, **Implantar**.
+2. **Editar código**: apague o exemplo e cole todo o conteúdo de **`cloudflare-worker-rotinas/dist/worker.js`** (o arquivo dentro de `dist`). **Implantar**.
+3. **Configurações** → **Variáveis e segredos**: os mesmos seis segredos do passo 3, mais `VERIFICA_TOKEN` (uma senha inventada só para o teste).
+4. Teste abrindo `https://crediffato-rotinas.<sua-conta>.workers.dev/verifica?token=<VERIFICA_TOKEN>&email=<seu e-mail do Teams>`. A resposta é a mesma linha do passo 4.
+5. Só com os cinco `true`: **Configurações** → **Gatilhos** → **Eventos Cron** → `*/15 * * * *`.
+
+No plano grátis da Cloudflare cada execução pode fazer só 50 chamadas, então o Worker manda no máximo umas 36 mensagens por ciclo e deixa o resto para 15 minutos depois. **Não ligue os dois agendamentos (GitHub e Cloudflare) ao mesmo tempo.**

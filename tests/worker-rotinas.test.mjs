@@ -2,8 +2,9 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import {
-  runCycle, cardFor, toFs, fromFs, purgeEvidence, handleRequest,
+  runCycle, cardFor, toFs, fromFs, purgeEvidence, handleRequest, verifica,
 } from '../cloudflare-worker-rotinas/worker.js';
+import { main as acao } from '../cloudflare-worker-rotinas/acao.mjs';
 import worker from '../cloudflare-worker-rotinas/worker.js';
 import * as dist from '../cloudflare-worker-rotinas/dist/worker.js';
 import { build } from '../cloudflare-worker-rotinas/build.mjs';
@@ -415,4 +416,90 @@ test('purga em páginas de 50: só marca o dia quando a página vem incompleta',
   assert.ok(io.avisos.sent['purga|2026-12-07']);
   assert.equal(new Set(io.patches.map(p => p.id)).size, 60);
   assert.equal(io.patches.length, 60);
+});
+
+// ---------- verifica() e acao.mjs (GitHub Actions) ----------
+
+test('verifica() exportada devolve o mesmo que o /verifica', async () => {
+  const a = fakeIo({ routines: [routine(), routine({ id: 'rt_b' })] });
+  const b = fakeIo({ routines: [routine(), routine({ id: 'rt_b' })] });
+  const direto = await verifica(env, a, 'n@x.com');
+  const http = await (await handleRequest(new Request('https://w.example/verifica?token=segredo&email=n@x.com'), env, b)).json();
+  assert.deepEqual(direto, http);
+  assert.equal(direto.rotinas, 2);
+  for (const k of ['login', 'leitura', 'gravacao', 'consulta', 'teams']) assert.equal(direto[k], true, k);
+  assert.deepEqual(a.posts.map(p => p.email), ['n@x.com']);
+});
+
+test('verifica() sem e-mail acusa teams false', async () => {
+  const out = await verifica(env, fakeIo(), '  ');
+  assert.equal(out.leitura, true);
+  assert.equal(out.teams, false);
+  assert.ok(out.erros.some(e => /^teams:/.test(e)));
+});
+
+function capture() {
+  const lines = [];
+  return { lines, log: (...a) => lines.push(a.join(' ')), text: () => lines.join('\n') };
+}
+
+test('acao verifica: imprime o JSON, sai 0 com tudo true e não imprime segredos', async () => {
+  const io = fakeIo();
+  const out = capture();
+  const code = await acao(['verifica', 'n@x.com'], env, io, { log: out.log, error: out.log, tzOffset: 0 });
+  assert.equal(code, 0);
+  const body = JSON.parse(out.lines.find(l => l.trim().startsWith('{')));
+  assert.equal(body.teams, true);
+  for (const s of ['senha', 'tok', HOOK, 'robo@x.com']) assert.ok(!out.text().includes(s), 'vazou ' + s);
+});
+
+test('acao verifica: sai 1 se alguma checagem falhar', async () => {
+  const out = capture();
+  const code = await acao(['verifica', 'n@x.com'], env, fakeIo({ writeStatus: 403 }), { log: out.log, error: out.log, tzOffset: 0 });
+  assert.equal(code, 1);
+  assert.match(out.text(), /"gravacao":false/);
+});
+
+test('acao: segredo faltando sai 1 e diz o nome, sem chamar a rede', async () => {
+  const io = fakeIo();
+  const out = capture();
+  const code = await acao(['verifica', 'n@x.com'], { ...env, ROBO_SENHA: '' }, io, { log: out.log, error: out.log, tzOffset: 0 });
+  assert.equal(code, 1);
+  assert.match(out.text(), /ROBO_SENHA/);
+  assert.equal(io.calls.length, 0);
+});
+
+test('acao: fuso diferente de UTC sai 1 sem chamar a rede', async () => {
+  const io = fakeIo();
+  const out = capture();
+  const code = await acao(['ciclo'], env, io, { log: out.log, error: out.log, tzOffset: 180 });
+  assert.equal(code, 1);
+  assert.match(out.text(), /TZ=UTC/);
+  assert.equal(io.calls.length, 0);
+});
+
+test('acao: modo desconhecido sai 1', async () => {
+  const out = capture();
+  assert.equal(await acao(['xyz'], env, fakeIo(), { log: out.log, error: out.log, tzOffset: 0 }), 1);
+});
+
+test('acao ciclo: orçamento maior que o do Worker manda os 60 avisos de uma vez', { skip: notUtc }, async () => {
+  const many = Array.from({ length: 60 }, (_, i) => ({ uid: 'u' + i, email: `p${i}@x.com`, name: 'P' + i, role: 'operador', assignedAreas: ['ql'] }));
+  const io = fakeIo({ routines: [routine({ dueTime: '15:00', wholeSector: true, assigneeUid: 'u0' })], dir: many });
+  const out = capture();
+  const code = await acao(['ciclo'], env, io, { log: out.log, error: out.log, tzOffset: 0, now: wall(7, 14, 0) });
+  assert.equal(code, 0);
+  assert.equal(io.posts.length, 60);
+  const res = JSON.parse(out.lines.find(l => l.trim().startsWith('{')));
+  assert.equal(res.deferred, 0);
+  assert.deepEqual(res.sent, ['rt_a|2026-12-07|lembrete']);
+  assert.ok(res.subrequests > 40);
+});
+
+test('acao ciclo: erro no ciclo sai 1', { skip: notUtc }, async () => {
+  const out = capture();
+  const code = await acao(['ciclo'], { ...env, ROBO_SENHA: 'outra' }, fakeIo(), { log: out.log, error: out.log, tzOffset: 0, now: wall(7, 14, 0) });
+  assert.equal(code, 1);
+  assert.match(out.text(), /INVALID_PASSWORD/);
+  assert.ok(!out.text().includes('outra'));
 });

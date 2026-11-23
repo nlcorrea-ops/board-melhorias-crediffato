@@ -1,0 +1,55 @@
+name: Avisos de rotinas (Teams)
+
+# Roda os avisos de prazo das rotinas no Teams com o mesmo código do Worker
+# (cloudflare-worker-rotinas/worker.js), chamado por cloudflare-worker-rotinas/acao.mjs.
+#   modo verifica: testa login, leitura, gravação, consulta e manda um cartão de teste para `email`.
+#   modo ciclo:    roda um ciclo de avisos (o que o agendamento fará a cada 15 minutos).
+# Guia: docs/rotinas-teams-e-worker.md. Segredos em Settings -> Secrets and variables -> Actions.
+
+on:
+  workflow_dispatch:
+    inputs:
+      modo:
+        description: "verifica (teste) ou ciclo (rodar os avisos agora)"
+        type: choice
+        options: [verifica, ciclo]
+        default: verifica
+      email:
+        description: "Seu e-mail do Teams (obrigatório no modo verifica)"
+        type: string
+        required: false
+  # Ligar só no dia da publicação (Task 10): */15 * * * *
+  # Antes disso, o agendamento avisaria sobre rotinas antigas que ainda não usam os prazos novos.
+  # schedule:
+  #   - cron: "*/15 * * * *"
+
+concurrency:
+  group: rotinas-avisos
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  avisos:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      TZ: UTC
+      ROBO_EMAIL: ${{ secrets.ROBO_EMAIL }}
+      ROBO_SENHA: ${{ secrets.ROBO_SENHA }}
+      FIREBASE_API_KEY: ${{ secrets.FIREBASE_API_KEY }}
+      FIREBASE_PROJECT: ${{ secrets.FIREBASE_PROJECT }}
+      TEAMS_WEBHOOK_URL: ${{ secrets.TEAMS_WEBHOOK_URL }}
+      BOARD_URL: ${{ secrets.BOARD_URL }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Rodar
+        env:
+          # No agendamento não há inputs: o modo cai para "ciclo".
+          MODO: ${{ inputs.modo || 'ciclo' }}
+          EMAIL: ${{ inputs.email }}
+        run: node cloudflare-worker-rotinas/acao.mjs "$MODO" "$EMAIL"
