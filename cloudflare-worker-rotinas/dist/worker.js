@@ -484,19 +484,52 @@ function ahead(min) {
   return duration(min);
 }
 
-function adaptiveCard({ label, warn, title, facts, url }) {
+function adaptiveCard({ label, warn, title, facts, url, subtitle, trail, why, boardUrl }) {
+  const tone = warn ? 'Warning' : 'Attention';
+  const base = (boardUrl || DEFAULT_BOARD_URL).replace(/#.*$/, '');
+  const body = [
+    {
+      type: 'Container', style: 'emphasis', bleed: true,
+      items: [{
+        type: 'ColumnSet', columns: [
+          { type: 'Column', width: 'auto', verticalContentAlignment: 'Center',
+            items: [{ type: 'Image', url: base + 'logo.png', width: '28px', altText: 'Crediffato' }] },
+          { type: 'Column', width: 'stretch', verticalContentAlignment: 'Center',
+            items: [{ type: 'TextBlock', text: 'Crediffato · Rotinas', size: 'Small', weight: 'Bolder', isSubtle: true, wrap: true }] },
+          { type: 'Column', width: 'auto', verticalContentAlignment: 'Center',
+            items: [{ type: 'TextBlock', text: label, weight: 'Bolder', color: tone, wrap: true }] },
+        ],
+      }],
+    },
+    {
+      type: 'Container', style: warn ? 'warning' : 'attention', bleed: true, spacing: 'None',
+      items: [
+        { type: 'TextBlock', text: title, weight: 'Bolder', size: 'Large', wrap: true },
+        ...(subtitle ? [{ type: 'TextBlock', text: subtitle, color: tone, spacing: 'Small', wrap: true }] : []),
+      ],
+    },
+    { type: 'FactSet', facts, spacing: 'Medium' },
+  ];
+  if (trail && trail.length) {
+    body.push({ type: 'TextBlock', text: 'Quem já sabe', size: 'Small', weight: 'Bolder', isSubtle: true, spacing: 'Medium', separator: true });
+    body.push({
+      type: 'ColumnSet', spacing: 'Small',
+      columns: trail.map(t => ({
+        type: 'Column', width: 'stretch',
+        items: [
+          { type: 'TextBlock', text: t.name, weight: 'Bolder', size: 'Small', wrap: true },
+          { type: 'TextBlock', text: t.status, size: 'Small', spacing: 'None', wrap: true,
+            color: t.state === 'done' ? 'Attention' : t.state === 'you' ? 'Accent' : 'Default', isSubtle: t.state === 'next' },
+        ],
+      })),
+    });
+  }
+  if (why) body.push({ type: 'TextBlock', text: why, size: 'Small', isSubtle: true, wrap: true, spacing: 'Medium' });
   return {
     type: 'AdaptiveCard',
     $schema: 'http://adaptivecards.io/schemas/adaptive-card.json',
     version: '1.4',
-    body: [
-      {
-        type: 'Container', style: warn ? 'warning' : 'attention', bleed: true,
-        items: [{ type: 'TextBlock', text: label, weight: 'Bolder', color: warn ? 'Warning' : 'Attention', wrap: true }],
-      },
-      { type: 'TextBlock', text: title, weight: 'Bolder', size: 'Medium', wrap: true },
-      { type: 'FactSet', facts },
-    ],
+    body,
     actions: [{ type: 'Action.OpenUrl', title: 'Abrir no board', url }],
   };
 }
@@ -510,14 +543,21 @@ export function cardFor(kind, routine, occ, recipient, boardUrl, now) {
   const facts = [];
   const add = (title, value) => { if (value) facts.push({ title, value: String(value) }); };
   const sector = r.sectorLabel || r.sector;
-  let label;
+  let label, subtitle, why;
+  const trail = [];
   if (kind === 'lembrete') {
+    subtitle = `Entregar até ${prazo}`;
+    why = recipient && recipient.uid && recipient.uid !== r.assigneeUid
+      ? 'Você recebe porque a rotina é do setor inteiro.'
+      : 'Você recebe porque é o responsável por esta rotina.';
     label = 'Vence em ' + ahead(r.remindBeforeMin);
     if (!recipient || !recipient.uid || recipient.uid !== r.assigneeUid) add('Responsável', r.assigneeName);
     add('Setor', sector);
     add('Prazo', prazo);
   } else {
     label = kind === 'sup' ? 'Em atraso' : 'Em atraso há ' + duration(occ.lateMin);
+    subtitle = `Prazo era ${prazo} e ainda não foi concluída`;
+    why = `Você recebe porque é ${LEVEL_NAME[kind].toLowerCase()}${kind === 'admin' ? '' : ' do setor ' + sector}.`;
     add('Responsável', r.assigneeName);
     add('Setor', sector);
     add('Prazo', prazo);
@@ -531,18 +571,34 @@ export function cardFor(kind, routine, occ, recipient, boardUrl, now) {
       const when = iso(at) === iso(due) ? `às ${hm(at)}` : `em ${ddmm(at)} às ${hm(at)}`;
       add('Próximo aviso', `${LEVEL_NAME[next]} ${when}`);
     }
+    LEVELS.filter(enabled).forEach((l, j) => {
+      const at = new Date(due.getTime() + r.escalation[l] * MIN);
+      const idx = LEVELS.indexOf(l);
+      if (l === kind) trail.push({ name: LEVEL_NAME[l], status: 'você, agora', state: 'you' });
+      else if (idx < i) trail.push({ name: LEVEL_NAME[l], status: 'avisado às ' + hm(at), state: 'done' });
+      else trail.push({ name: LEVEL_NAME[l], status: 'às ' + hm(at), state: 'next' });
+    });
   }
   return adaptiveCard({
-    label, warn: kind === 'lembrete', title: r.title || '(rotina sem título)', facts,
+    label, warn: kind === 'lembrete', title: r.title || '(rotina sem título)', facts, subtitle, trail, why, boardUrl,
     url: `${boardUrl || DEFAULT_BOARD_URL}#rotina=${encodeURIComponent(r.id)}`,
   });
+}
+
+export function exampleCard(boardUrl, now) {
+  const due = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 12, 0);
+  const r = { id: 'exemplo', title: 'Exemplo: Auditoria de 10 atendimentos', sector: 'ql', sectorLabel: 'Qualidade',
+    assigneeName: 'Carla Souza', frequency: 'semanal', schedule: { mode: 'semanal', weekdays: [1, 3] }, dueTime: '12:00' };
+  return cardFor('gestor', r, { period: iso(due), dueAt: due, lateMin: 90 }, {}, boardUrl, now);
 }
 
 function testCard(boardUrl) {
   return adaptiveCard({
     label: 'Teste do aviso de rotinas', warn: true, title: 'O robô dos avisos consegue falar com você no Teams',
     facts: [{ title: 'O que é', value: 'Mensagem de teste da verificação. Pode ignorar.' }],
-    url: boardUrl || DEFAULT_BOARD_URL,
+    subtitle: 'Se você está lendo isto, os avisos de prazo vão chegar aqui.',
+    why: 'Os avisos chegam neste chat: lembrete antes do prazo e alerta de atraso por nível.',
+    url: boardUrl || DEFAULT_BOARD_URL, boardUrl,
   });
 }
 
@@ -789,6 +845,8 @@ export async function verifica(env, io, email) {
     else if (!env.TEAMS_WEBHOOK_URL) out.erros.push('teams: segredo TEAMS_WEBHOOK_URL não cadastrado');
     else {
       out.teams = await postTeams(env, io, email, testCard(env.BOARD_URL));
+      // Junto com o teste, um exemplo de como chega um aviso de atraso (marcado como exemplo).
+      if (out.teams) await postTeams(env, io, email, exampleCard(env.BOARD_URL, wallNow()));
       if (!out.teams) out.erros.push('teams: o Workflow não aceitou a mensagem');
     }
   }
