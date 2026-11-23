@@ -1382,27 +1382,27 @@
   .rt-subtabs button.on::after{content:""; position:absolute; left:0; right:0; bottom:-1px; height:2px; background:var(--tc); box-shadow:0 0 12px var(--tc); border-radius:2px;}
   .rt-subtabs button.on .c{background:var(--tc); color:#fff;}
   .rt-done-list{border:1px solid var(--hairline); border-radius:16px; overflow:hidden; background:color-mix(in srgb, var(--ink-1) 70%, transparent);}
-  .rt-done{display:grid; grid-template-columns:64px 1fr auto; gap:14px; align-items:center; padding:12px 16px; border-bottom:1px solid var(--hairline);}
-  .rt-done:last-child{border-bottom:0;}
-  .rt-done:hover{background:var(--ink-2);}
-  .rt-done .th{width:64px; height:44px; border-radius:8px; overflow:hidden; position:relative; background:#121a28; border:1px solid var(--hairline); padding:0; display:block;}
-  .rt-done .th img{width:100%; height:100%; object-fit:cover; display:block;}
+  .rt-done-row{display:grid; grid-template-columns:64px 1fr auto; gap:14px; align-items:center; padding:12px 16px; border-bottom:1px solid var(--hairline);}
+  .rt-done-row:last-child{border-bottom:0;}
+  .rt-done-row:hover{background:var(--ink-2);}
+  .rt-done-row .th{width:64px; height:44px; border-radius:8px; overflow:hidden; position:relative; background:#121a28; border:1px solid var(--hairline); padding:0; display:block;}
+  .rt-done-row .th img{width:100%; height:100%; object-fit:cover; display:block;}
   button.th{cursor:pointer;}
-  .rt-done .rt-ev{margin:0; gap:0;}
-  .rt-done .rt-ev .th{width:100%; height:100%; border:0; border-radius:0;}
-  .rt-done .rt-ev img{width:100%; height:100%; border:0; border-radius:0;}
-  .rt-done .th.none{display:grid; place-items:center; background:transparent; border-style:dashed; color:var(--text-low); font-size:10px;}
-  .rt-done .t{font-size:13.5px; color:var(--text-hi); font-weight:500;}
-  .rt-done .m{font-family:var(--font-mono); font-size:11px; color:var(--text-low); margin-top:4px;}
-  .rt-done .r{display:flex; flex-direction:column; align-items:flex-end; gap:6px;}
-  .rt-done .r small{font-family:var(--font-mono); font-size:10.5px; color:var(--text-low);}
+  .rt-done-row .rt-ev{margin:0; gap:0;}
+  .rt-done-row .rt-ev .th{width:100%; height:100%; border:0; border-radius:0;}
+  .rt-done-row .rt-ev img{width:100%; height:100%; border:0; border-radius:0;}
+  .rt-done-row .th.none{display:grid; place-items:center; background:transparent; border-style:dashed; color:var(--text-low); font-size:10px;}
+  .rt-done-row .t{font-size:13.5px; color:var(--text-hi); font-weight:500;}
+  .rt-done-row .m{font-family:var(--font-mono); font-size:11px; color:var(--text-low); margin-top:4px;}
+  .rt-done-row .r{display:flex; flex-direction:column; align-items:flex-end; gap:6px;}
+  .rt-done-row .r small{font-family:var(--font-mono); font-size:10.5px; color:var(--text-low);}
   .rt-day{font-family:var(--font-mono); font-size:10.5px; letter-spacing:.1em; text-transform:uppercase; color:var(--text-low); padding:12px 16px 8px; background:var(--ink-2); border-bottom:1px solid var(--hairline);}
   .rt-filters{display:flex; gap:8px; flex-wrap:wrap; margin-bottom:14px;}
   #rt-ev-overlay .rt-ev-box{max-width:min(1100px,94vw); max-height:90vh; overflow:auto; text-align:center; color:var(--text-mid); font-size:13px;}
   #rt-ev-overlay img{max-width:100%; max-height:86vh; border-radius:10px; display:block; margin:0 auto;}
   @media (max-width:640px){
-    .rt-done{grid-template-columns:48px 1fr;} .rt-done .r{grid-column:1 / -1; flex-direction:row; align-items:center;}
-    .rt-done .th{width:48px; height:36px;}
+    .rt-done-row{grid-template-columns:48px 1fr;} .rt-done-row .r{grid-column:1 / -1; flex-direction:row; align-items:center;}
+    .rt-done-row .th{width:48px; height:36px;}
   }
   .rt-ev{display:inline-flex; align-items:center; gap:5px; font-size:11px; color:var(--text-mid); margin-left:4px; vertical-align:middle;}
   .rt-ev img, .rt-ev .th{width:22px; height:16px; border-radius:4px; object-fit:cover; border:1px solid var(--hairline);}
@@ -3660,7 +3660,7 @@ import { SLA_START, normalizeRoutine, recipients, isPaused, occurrenceState, han
 // que a comparação ">"/"<" abaixo saiba qual versão é mais nova) — é a única forma de o mecanismo
 // perceber que existe uma versão nova. Só funciona pra quem está conectado ao Firestore (modo de
 // contingência sem Firebase não tem sincronização em tempo real de nada, essa checagem incluída).
-const APP_VERSION = "2026-11-19T02:10:00Z";
+const APP_VERSION = "2026-11-23T19:00:00Z";
 
 // Desloga e recarrega — usado tanto pela verificação de versão nova quanto pelos sinais de
 // desconexão manual (shutdown geral ou alguém sendo desconectado individualmente).
@@ -5680,7 +5680,7 @@ function rtDoneRowHTML(e){
   const hasEv = !!c.evidenceId, hasLink = c.link && /^https:\/\//i.test(c.link);
   const th = hasEv ? `<button type="button" class="th rt-ev" data-ev="${escapeHtml(c.evidenceId)}" data-open-ev="${escapeHtml(c.evidenceId)}" aria-label="Abrir evidência"><span class="th"></span></button>` : `<div class="th none">sem</div>`;
   const what = hasEv ? (hasLink ? "imagem + link" : "imagem") : (hasLink ? `<a href="${escapeHtml(c.link)}" target="_blank" rel="noopener noreferrer">link</a>` : "sem evidência");
-  return `<div class="rt-done" data-done-row="${escapeHtml(r.id)}">${th}<div><div class="t">${escapeHtml(r.title)}</div><div class="m">${escapeHtml(sectorLabel(r.sector))} · ${escapeHtml(c.byName || "")} · ${rtPad(at.getHours())}:${rtPad(at.getMinutes())}${r.dueTime ? " · prazo " + escapeHtml(r.dueTime) : ""}</div></div>`
+  return `<div class="rt-done-row" data-done-row="${escapeHtml(r.id)}">${th}<div><div class="t">${escapeHtml(r.title)}</div><div class="m">${escapeHtml(sectorLabel(r.sector))} · ${escapeHtml(c.byName || "")} · ${rtPad(at.getHours())}:${rtPad(at.getMinutes())}${r.dueTime ? " · prazo " + escapeHtml(r.dueTime) : ""}</div></div>`
     + `<div class="r">${late > 0 ? `<span class="sla warn"><i></i>${rtDur(late)} de atraso</span>` : `<span class="sla ok"><i></i>no prazo</span>`}<small>${what}</small></div></div>`;
 }
 function rtDoneDayLabel(d){

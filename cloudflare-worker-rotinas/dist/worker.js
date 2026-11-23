@@ -110,7 +110,7 @@ const __sla = (() => {
   const { iso, parseIso, addDays, occurrences, occursOn } = __agenda;
 
   // Data em que a função vai ao ar. Antes dela, nada conta (preenchida na Task 10).
-  const SLA_START = '2026-11-23';
+  const SLA_START = '2026-11-25';
 
   const LEVELS = ['sup', 'gestor', 'admin'];
   const ROLE = { sup: 'supervisor', gestor: 'gestor', admin: 'admin' };

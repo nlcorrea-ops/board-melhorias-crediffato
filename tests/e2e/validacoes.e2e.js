@@ -45,18 +45,18 @@ const text = (page, sel) => page.$eval(sel, e => e.textContent.replace(/\s+/g, '
   });
   await step('Rotinas realizadas lista as conclusões de hoje; 7 dias mostra mais', async () => {
     await page.click('[data-val-sub="realizadas"]');
-    assert.strictEqual(await page.$$eval('#validations-done .rt-done', e => e.length), 2);
+    assert.strictEqual(await page.$$eval('#validations-done .rt-done-row', e => e.length), 2);
     assert.ok((await text(page, '#validations-done .rt-day')).startsWith('Hoje'));
     await page.click('[data-val-period="7d"]');
-    assert.strictEqual(await page.$$eval('#validations-done .rt-done', e => e.length), 3);
+    assert.strictEqual(await page.$$eval('#validations-done .rt-done-row', e => e.length), 3);
     assert.ok(/Ontem|Qui/.test(await text(page, '#validations-done')) );
   });
   await step('filtro Com atraso deixa 1; No prazo deixa 2', async () => {
     await page.click('[data-val-sla="atraso"]');
-    assert.strictEqual(await page.$$eval('#validations-done .rt-done', e => e.length), 1);
-    assert.ok((await text(page, '#validations-done .rt-done')).includes('1h12 de atraso'));
+    assert.strictEqual(await page.$$eval('#validations-done .rt-done-row', e => e.length), 1);
+    assert.ok((await text(page, '#validations-done .rt-done-row')).includes('1h12 de atraso'));
     await page.click('[data-val-sla="prazo"]');
-    assert.strictEqual(await page.$$eval('#validations-done .rt-done', e => e.length), 2);
+    assert.strictEqual(await page.$$eval('#validations-done .rt-done-row', e => e.length), 2);
     await page.click('[data-val-sla="todas"]');
   });
   await step('miniatura carrega sob demanda; clique abre a imagem completa', async () => {

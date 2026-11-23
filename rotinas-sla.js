@@ -11,7 +11,7 @@
 import { iso, parseIso, addDays, occurrences, occursOn } from './rotinas-agenda.js';
 
 // Data em que a função vai ao ar. Antes dela, nada conta (preenchida na Task 10).
-export const SLA_START = '2026-11-23';
+export const SLA_START = '2026-11-25';
 
 const LEVELS = ['sup', 'gestor', 'admin'];
 const ROLE = { sup: 'supervisor', gestor: 'gestor', admin: 'admin' };

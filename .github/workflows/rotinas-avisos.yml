@@ -18,10 +18,9 @@ on:
         description: "Seu e-mail do Teams (obrigatório no modo verifica)"
         type: string
         required: false
-  # Ligar só no dia da publicação (Task 10): */15 * * * *
-  # Antes disso, o agendamento avisaria sobre rotinas antigas que ainda não usam os prazos novos.
-  # schedule:
-  #   - cron: "*/15 * * * *"
+  # A cada 15 minutos (horário UTC; o robô converte para Brasília).
+  schedule:
+    - cron: "*/15 * * * *"
 
 concurrency:
   group: rotinas-avisos
