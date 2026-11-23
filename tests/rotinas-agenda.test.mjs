@@ -53,3 +53,12 @@ test('movedFrom e occursOn', () => {
   assert.equal(iso(o.movedFrom), '2026-12-25');
   assert.equal(occursOn(s, parseIso('2026-12-25')), null);
 });
+test('shift ausente = depois', () => {
+  assert.deepEqual(ds({ mode: 'datas', dates: ['2026-12-25'] }, '2026-12-01', '2026-12-31'), ['2026-12-28']);
+  assert.deepEqual(ds({ mode: 'semanal', weekdays: [5] }, '2026-11-16', '2026-11-24'), ['2026-11-23']);
+  assert.deepEqual(ds({ mode: 'datas', dates: ['2026-12-25'], shift: 'manter' }, '2026-12-01', '2026-12-31'), ['2026-12-25']);
+});
+test('mensal uu e ul em fev/2027', () => {
+  assert.deepEqual(ds({ mode: 'mensal', monthDays: ['uu'], shift: 'manter' }, '2027-02-01', '2027-02-28'), ['2027-02-26']);
+  assert.deepEqual(ds({ mode: 'mensal', monthDays: ['ul'], shift: 'manter' }, '2027-02-01', '2027-02-28'), ['2027-02-28']);
+});

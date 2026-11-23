@@ -64,8 +64,8 @@ function rawMatch(s, d) {
 
 // Onde a ocorrência cai de verdade: {date, movedFrom|null}. Diária não move (os dias úteis já filtram).
 function place(s, d) {
-  if (s.mode === 'diaria' || !s.shift || s.shift === 'manter' || isBusinessDay(d)) return { date: d, movedFrom: null };
-  const step = s.shift === 'antes' ? -1 : 1;
+  if (s.mode === 'diaria' || s.shift === 'manter' || isBusinessDay(d)) return { date: d, movedFrom: null };
+  const step = s.shift === 'antes' ? -1 : 1; // sem shift = 'depois'
   let x = d;
   do { x = addDays(x, step); } while (!isBusinessDay(x));
   return { date: x, movedFrom: d };
