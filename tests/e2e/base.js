@@ -42,7 +42,9 @@ function seed() {
   return s;
 }
 
-async function open({ theme = 'escuro', seedData = seed(), viewport = { width: 1440, height: 900 }, locale, hash = '', timezoneId, now = NOW } = {}) {
+// user: quem entra (padrão USER). keepModals: não fecha as janelas abertas ao entrar (pop-up de rotinas).
+// clock 'install': relógio falso que anda e aceita page.clock.fastForward (padrão: hora fixa).
+async function open({ theme = 'escuro', seedData = seed(), viewport = { width: 1440, height: 900 }, locale, hash = '', timezoneId, now = NOW, user = USER, keepModals = false, clock = 'fixed' } = {}) {
   fs.mkdirSync(OUT, { recursive: true });
   const browser = await chromium.launch();
   const ctx = await browser.newContext({ viewport, ...(locale ? { locale } : {}), ...(timezoneId ? { timezoneId } : {}) });
@@ -51,7 +53,7 @@ async function open({ theme = 'escuro', seedData = seed(), viewport = { width: 1
     window.__FAKE_USER = ua;
     if (!localStorage.getItem('__fakefs')) localStorage.setItem('__fakefs', JSON.stringify(sd));
     localStorage.setItem('theme', tema); localStorage.setItem('appLoginVersion', V);
-  }, [seedData, VER, USER, theme]);
+  }, [seedData, VER, user, theme]);
   await ctx.route('**/*', r => {
     const u = new URL(r.request().url());
     if (u.host === 'board.test') {
@@ -67,11 +69,12 @@ async function open({ theme = 'escuro', seedData = seed(), viewport = { width: 1
   const page = await ctx.newPage();
   const errs = [];
   page.on('pageerror', e => errs.push(e.message));
-  await page.clock.setFixedTime(new Date(now));
+  if (clock === 'install') await page.clock.install({ time: new Date(now) });
+  else await page.clock.setFixedTime(new Date(now));
   await page.goto('http://board.test/index.html' + hash);
-  await page.waitForFunction(() => (document.getElementById('user-email') || {}).textContent === 'Natanael Correa', null, { timeout: 20000 });
+  await page.waitForFunction(n => (document.getElementById('user-email') || {}).textContent === n, user.name, { timeout: 20000 });
   await page.waitForTimeout(1200);
-  await closeModals(page);
+  if (!keepModals) await closeModals(page);
   return { browser, ctx, page, errs };
 }
 

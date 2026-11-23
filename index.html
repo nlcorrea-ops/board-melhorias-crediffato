@@ -1374,6 +1374,35 @@
   .rt-ev a:hover{color:var(--text-hi);}
   @media (prefers-reduced-motion: reduce){ .rt-bar-p i{animation:none;} }
 
+  /* Pop-up de rotina em atraso (nível de escalonamento do usuário) e lembretes no canto */
+  #rt-alert-overlay{z-index:9996;}
+  .rt-alert{position:relative; width:100%; max-width:440px; border-radius:18px; padding:2px; overflow:hidden; isolation:isolate; animation:modalPopIn .35s cubic-bezier(.2,.9,.3,1.2);}
+  .rt-alert::before{content:""; position:absolute; inset:-60%; z-index:-1; background:conic-gradient(from 0deg, transparent 0 50%, var(--sev-critica) 68%, #ffb199 74%, transparent 84%); animation:rtSpin 3.2s linear infinite;}
+  .rt-alert-in{border-radius:16px; background:var(--ink-1); padding:22px 22px 18px; max-height:calc(100vh - 44px); overflow-y:auto;}
+  .rt-alert .ic{width:44px; height:44px; border-radius:14px; display:grid; place-items:center; background:color-mix(in srgb, var(--sev-critica) 18%, transparent); color:var(--sev-critica); margin-bottom:14px; animation:rtPulse 1.8s ease-out infinite;}
+  .rt-alert h3{margin:0 0 4px; font-size:17px; color:var(--text-hi);}
+  .rt-alert p{margin:0; font-size:12.5px; color:var(--text-mid);}
+  .rt-alert .card{margin:16px 0; border:1px solid var(--hairline); border-radius:12px; padding:12px 14px; background:var(--ink-2);}
+  .rt-alert .card .t{font-weight:600; color:var(--text-hi); font-size:13.5px;}
+  .rt-alert .card .m{font-family:var(--font-mono); font-size:11px; color:var(--text-low); margin-top:4px;}
+  .rt-alert .card .m .late{color:var(--sev-critica);}
+  .rt-alert .more{display:block; margin:-6px 0 14px; padding:0; border:0; background:transparent; font-family:var(--font-mono); font-size:11px; color:var(--text-mid); cursor:pointer; text-decoration:underline; text-underline-offset:3px;}
+  .rt-alert .more:hover{color:var(--text-hi);}
+  .rt-alert .acts{display:flex; gap:10px; justify-content:flex-end; flex-wrap:wrap;}
+  .rt-toast{display:grid; grid-template-columns:30px 1fr; gap:10px; padding:12px 14px; border-radius:14px; background:color-mix(in srgb, var(--ink-1) 90%, transparent); backdrop-filter:blur(10px); border:1px solid var(--hairline); box-shadow:0 14px 40px -14px #000c; animation:rtToastIn .5s cubic-bezier(.2,.9,.3,1.2) both; cursor:pointer;}
+  .rt-toast.leaving{animation:toastOut .25s ease forwards;}
+  @keyframes rtToastIn{from{opacity:0; transform:translateX(30px);}}
+  .rt-toast .ic{width:30px; height:30px; border-radius:10px; display:grid; place-items:center; background:color-mix(in srgb, var(--sev-alta) 18%, transparent); color:var(--sev-alta);}
+  .rt-toast b{display:block; font-size:12.5px; color:var(--text-hi);}
+  .rt-toast span:not(.ic){font-size:11.5px; color:var(--text-mid);}
+  :root[data-theme="claro"] .rt-toast{box-shadow:0 14px 40px -14px rgba(20,20,40,.3);}
+  @media (max-width:480px){
+    #rt-alert-overlay{padding:12px;}
+    .rt-alert-in{padding:18px 16px 16px;}
+    .rt-alert .acts button{flex:1; white-space:nowrap; padding-left:10px; padding-right:10px;}
+  }
+  @media (prefers-reduced-motion: reduce){ .rt-alert, .rt-alert::before, .rt-alert .ic, .rt-toast{animation:none;} }
+
   .rt-kpi{display:grid; grid-template-columns:1fr 1fr; gap:10px; margin:2px 0 4px; width:100%; text-align:left;}
   .rt-kpi div{border:1px solid var(--hairline); background:var(--ink-2); border-radius:12px; padding:11px 12px;}
   .rt-kpi b{display:block; font:600 22px/1 var(--font-mono); color:var(--text-hi); font-variant-numeric:tabular-nums;}
@@ -3388,6 +3417,10 @@
 
   <div class="toast-stack" id="alerts-toast-stack" aria-live="polite"></div>
 
+  <div class="modal-overlay" id="rt-alert-overlay">
+    <div class="rt-alert" role="alertdialog" aria-modal="true" aria-labelledby="rt-alert-title"><div class="rt-alert-in" id="rt-alert-in"></div></div>
+  </div>
+
   <div class="modal-overlay" id="edit-access-modal-overlay">
     <div class="modal" role="dialog" aria-modal="true" aria-labelledby="edit-access-modal-title">
       <div class="modal-head">
@@ -3567,7 +3600,7 @@
 <script type="module">
 // Regras de calendário e prazo das rotinas (os mesmos arquivos que o Worker usa).
 import { occurrences, occursOn, iso as agendaIso, parseIso as agendaParseIso, isHoliday, addDays } from "./rotinas-agenda.js";
-import { SLA_START, normalizeRoutine, recipients, isPaused, occurrenceState, hangingOccurrences, todayOccurrence, escalationLevelsReached, alertKey, dueAt, pruneCompletions } from "./rotinas-sla.js";
+import { SLA_START, normalizeRoutine, recipients, isPaused, occurrenceState, hangingOccurrences, todayOccurrence, escalationLevelsReached, alertKey, dueAt, pruneCompletions, alertsForUser } from "./rotinas-sla.js";
 
 // ---------- Verificação de versão publicada ----------
 // Quem já está com a aba aberta continua rodando o código antigo em memória até fechar/recarregar
@@ -4653,6 +4686,158 @@ function startAlertsInterval(){
   // mesmo que a aba fique aberta o dia inteiro, sem depender de um timer gigante e impreciso.
   setInterval(maybeShowAlerts, 15 * 60 * 1000);
 }
+
+// ---------- Rotinas: pop-up de atraso (nível de escalonamento do usuário) e lembretes ----------
+// Mesmas regras do robô do Teams (rotinas-sla.js). "Visto" e "Lembrar em 30 min" ficam no
+// localStorage deste navegador (rtSeen:/rtSnooze:<alertKey>). Confere ao entrar e a cada 5 min.
+const RT_ALERT_EVERY_MS = 5 * 60 * 1000;
+const RT_SNOOZE_MS = 30 * 60 * 1000;
+const RT_TOAST_MS = 8000;
+const RT_LEVEL_ORDER = ["sup", "gestor", "admin"];
+let rtAlertTimer = null;
+let rtAlertShown = []; // alertKeys do pop-up aberto (o principal e os "+N")
+const ICON_RT_ALERT = '<svg width="22" height="22" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M8 1.8 14.6 13.5H1.4Z" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/><path d="M8 6.2v3.3M8 11.4v.3" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>';
+const ICON_RT_CLOCK = '<svg width="15" height="15" viewBox="0 0 16 16" fill="none" aria-hidden="true"><circle cx="8" cy="8" r="6" stroke="currentColor" stroke-width="1.5"/><path d="M8 4.8V8l2.2 1.4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>';
+
+function rtStoreGet(k){ try{ return localStorage.getItem(k); }catch(e){ return null; } }
+function rtStoreSet(k, v){ try{ localStorage.setItem(k, v); }catch(e){} }
+const rtAlertKeyOf = a => alertKey(a.routine.id, a.occ.period, a.kind);
+function rtAlertPending(a, now){
+  const k = rtAlertKeyOf(a);
+  if(rtStoreGet("rtSeen:" + k)) return false;
+  const until = Number(rtStoreGet("rtSnooze:" + k)) || 0;
+  return until <= now.getTime();
+}
+
+function routineAlertsForUser(user, routines, now){
+  return alertsForUser(user, routines, DIRECTORY, now);
+}
+
+// Um alerta por ocorrência: o nível mais alto do usuário; se ele já foi visto/adiado, a ocorrência fica de fora.
+function rtPopupAlerts(alerts, now){
+  const top = new Map();
+  alerts.filter(a => a.kind !== "lembrete").forEach(a => {
+    const k = a.routine.id + "|" + a.occ.period, cur = top.get(k);
+    if(!cur || RT_LEVEL_ORDER.indexOf(a.kind) > RT_LEVEL_ORDER.indexOf(cur.kind)) top.set(k, a);
+  });
+  return [...top.values()].filter(a => rtAlertPending(a, now)).sort((a, b) => b.occ.lateMin - a.occ.lateMin);
+}
+
+function rtAlertEscHTML(a, now){
+  const r = a.routine, due = a.occ.dueAt;
+  const reached = escalationLevelsReached(r, a.occ.period, now);
+  const levels = RT_LEVEL_ORDER.filter(l => typeof r.escalation[l] === "number");
+  let nextGiven = false;
+  return `<div class="esc">${levels.map((l, i) => {
+    const isDone = reached.includes(l);
+    const at = new Date(due.getTime() + r.escalation[l] * 60000);
+    let cls = "st", label = l === a.kind ? "Você" : RT_LEVEL[l][1];
+    if(isDone) cls += " done";
+    else if(!nextGiven){ nextGiven = true; cls += " next"; label = `${RT_LEVEL[l][1]} às ${rtHM(at)}`; }
+    else label = `${RT_LEVEL[l][1]} · ${rtHM(at)}`;
+    return `${i ? `<span class="ln${isDone ? " done" : ""}"></span>` : ""}<span class="${cls}"><b>${RT_LEVEL[l][0]}</b>${escapeHtml(label)}</span>`;
+  }).join("")}</div>`;
+}
+
+function rtAlertHTML(a, more, now){
+  const r = a.routine;
+  const sector = SECTORS.find(x => x.key === r.sector);
+  const who = DIRECTORY.find(u => u.uid === r.assigneeUid);
+  const mins = r.escalation[a.kind] || 0;
+  const why = mins > 0
+    ? `Você está recebendo porque passou ${rtDur(mins)} do prazo e ainda não foi concluída.`
+    : "Você está recebendo porque a rotina passou do prazo e ainda não foi concluída.";
+  const prazo = a.occ.period === agendaIso(now) ? `prazo ${rtHM(a.occ.dueAt)}` : `prazo ${rtDayLabel(a.occ.period)} ${rtHM(a.occ.dueAt)}`;
+  const meta = [sector ? sector.label : r.sector, who ? (who.name || who.email) : "", prazo].filter(Boolean).map(escapeHtml).join(" · ");
+  return `
+    <div class="ic">${ICON_RT_ALERT}</div>
+    <h3 id="rt-alert-title">Rotina em atraso no seu time</h3>
+    <p class="why">${why}</p>
+    <div class="card">
+      <div class="t">${escapeHtml(r.title)}</div>
+      <div class="m">${meta} · <span class="late">atrasada ${rtDur(a.occ.lateMin)}</span></div>
+      ${rtAlertEscHTML(a, now)}
+    </div>
+    ${more ? `<button type="button" class="more" data-rt-alert="more">Mais ${more} rotina${more === 1 ? "" : "s"} em atraso</button>` : ""}
+    <div class="acts">
+      <button type="button" class="btn-secondary" data-rt-alert="snooze">Lembrar em 30 min</button>
+      <button type="button" class="btn-primary" data-rt-alert="go" data-rt-id="${escapeHtml(r.id)}">Ver rotina</button>
+    </div>`;
+}
+
+function rtAlertOpen(){
+  const ov = document.getElementById("rt-alert-overlay");
+  return !!(ov && ov.classList.contains("open"));
+}
+
+// how: "seen" (fechar, Ver rotina, Mais N) ou "snooze" (Lembrar em 30 min)
+function closeRtAlert(how){
+  const ov = document.getElementById("rt-alert-overlay");
+  if(!ov) return;
+  const stamp = String(Date.now() + (how === "snooze" ? RT_SNOOZE_MS : 0));
+  rtAlertShown.forEach(k => rtStoreSet((how === "snooze" ? "rtSnooze:" : "rtSeen:") + k, stamp));
+  rtAlertShown = [];
+  ov.classList.remove("open");
+}
+
+function showRtToast(a){
+  const stack = document.getElementById("alerts-toast-stack");
+  if(!stack) return;
+  const who = DIRECTORY.find(u => u.uid === a.routine.assigneeUid);
+  const el = document.createElement("div");
+  el.className = "rt-toast";
+  el.setAttribute("role", "status");
+  el.innerHTML = `<span class="ic">${ICON_RT_CLOCK}</span><div><b>${escapeHtml(a.routine.title)} vence às ${rtHM(a.occ.dueAt)}</b><span>Faltam ${rtDur(a.occ.leftMin)}${who ? " · " + escapeHtml(who.name || who.email) : ""}</span></div>`;
+  const remove = () => {
+    if(!el.isConnected) return;
+    if(prefersReducedMotion()){ el.remove(); return; }
+    el.classList.add("leaving");
+    el.addEventListener("animationend", () => el.remove(), { once: true });
+  };
+  el.addEventListener("click", remove);
+  stack.appendChild(el);
+  setTimeout(remove, RT_TOAST_MS);
+}
+
+function checkRoutineAlerts(){
+  if(!currentUser) return;
+  const now = new Date();
+  let alerts;
+  try{ alerts = routineAlertsForUser(currentUser, ROUTINES, now); }
+  catch(e){ console.error("Falha ao calcular os avisos das rotinas:", e); return; }
+  alerts.filter(a => a.kind === "lembrete" && rtAlertPending(a, now)).forEach(a => {
+    rtStoreSet("rtSeen:" + rtAlertKeyOf(a), String(now.getTime()));
+    showRtToast(a);
+  });
+  if(rtAlertOpen()) return;
+  const list = rtPopupAlerts(alerts, now);
+  if(!list.length) return;
+  rtAlertShown = list.map(rtAlertKeyOf);
+  document.getElementById("rt-alert-in").innerHTML = rtAlertHTML(list[0], list.length - 1, now);
+  document.getElementById("rt-alert-overlay").classList.add("open");
+}
+
+function startRoutineAlerts(){
+  checkRoutineAlerts();
+  if(rtAlertTimer) return;
+  rtAlertTimer = setInterval(checkRoutineAlerts, RT_ALERT_EVERY_MS);
+}
+
+(function wireRtAlert(){
+  const ov = document.getElementById("rt-alert-overlay");
+  if(!ov) return;
+  ov.addEventListener("mousedown", e => { if(e.target === ov) closeRtAlert("seen"); });
+  ov.addEventListener("click", e => {
+    const b = e.target.closest("[data-rt-alert]");
+    if(!b) return;
+    const act = b.dataset.rtAlert;
+    if(act === "snooze"){ closeRtAlert("snooze"); return; }
+    closeRtAlert("seen");
+    if(act === "go") location.hash = "rotina=" + encodeURIComponent(b.dataset.rtId);
+    else if(act === "more"){ state.tab = "routines"; state.routinesView = "agenda"; state.agendaDay = null; renderTabs(); }
+  });
+  document.addEventListener("keydown", e => { if(e.key === "Escape" && rtAlertOpen()) closeRtAlert("seen"); });
+})();
 
 const STATUSES = [
   {key:"aberto", label:"Em aberto", cls:"st-aberto-col"},
@@ -10374,6 +10559,7 @@ async function handleAuthedUser(fbUser){
       note.textContent = "";
       note.style.display = "none";
       startAlertsInterval();
+      startRoutineAlerts();
     }catch(e){
       console.error("Firebase indisponível, usando armazenamento local como reserva:", e);
       storageMode = hasClaudeStorage ? "shared" : (hasLocalStorage ? "local" : "none");
@@ -10382,6 +10568,7 @@ async function handleAuthedUser(fbUser){
       await loadObservacoes();
       await loadStatuses();
       startAlertsInterval();
+      startRoutineAlerts();
     }
   }catch(e){
     console.error("Falha ao carregar permissões do usuário:", e);

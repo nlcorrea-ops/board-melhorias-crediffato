@@ -4,7 +4,7 @@ import { iso, parseIso, addDays } from '../rotinas-agenda.js';
 import {
   SLA_START, normalizeRoutine, dueAt, isPaused, occurrenceState, hangingOccurrences,
   todayOccurrence, escalationLevelsReached, reminderDue, recipients, alertKey, setWallClockOffset,
-  pruneCompletions,
+  pruneCompletions, alertsForUser,
 } from '../rotinas-sla.js';
 
 const now = new Date(2026, 11, 7, 14, 20); // seg 07/12/2026 14:20
@@ -220,4 +220,45 @@ test('pruneCompletions mantém os últimos 180 dias pelo `at`', () => {
   assert.equal(JSON.stringify(cs), snap, 'não muta');
   assert.deepEqual(pruneCompletions(undefined, ref), []);
   assert.deepEqual(pruneCompletions([null, { period: 'x', at: day(1) }], ref).map(c => c.period), ['x']);
+});
+
+test('alertsForUser: só os níveis em que o usuário é destinatário, mais o lembrete do responsável', () => {
+  const dir = [
+    { uid: 'g', email: 'g@x', role: 'gestor', assignedAreas: ['ql'] },
+    { uid: 's', email: 's@x', role: 'supervisor', assignedAreas: ['ql'] },
+    { uid: 'a', email: 'a@x', role: 'admin', assignedAreas: [] },
+    { uid: 'o', email: 'o@x', role: 'operador', assignedAreas: ['op'] },
+    { uid: 'q', email: 'q@x', role: 'operador', assignedAreas: ['ql'] },
+  ];
+  const t = new Date(2026, 11, 7, 13, 31);
+  const late = base({ id: 'L', schedule: { mode: 'diaria' }, dueTime: '12:00', createdAt: '2026-12-07T08:00:00', assigneeUid: 'q' });
+  const soon = base({ id: 'S', schedule: { mode: 'diaria' }, dueTime: '14:00', createdAt: '2026-12-07T08:00:00', assigneeUid: 'q' });
+  const all = [late, soon];
+  const pick = u => alertsForUser(u, all, dir, t).map(a => a.kind + ':' + a.routine.id + ':' + a.occ.period);
+  assert.deepEqual(pick(dir[0]), ['gestor:L:2026-12-07']);
+  assert.deepEqual(pick(dir[1]), ['sup:L:2026-12-07']);
+  assert.deepEqual(pick(dir[2]), []); // admin só às 15:00
+  assert.deepEqual(pick(dir[3]), []); // operador de outro setor
+  assert.deepEqual(pick(dir[4]), ['lembrete:S:2026-12-07']); // responsável
+  // por e-mail também vale (diretório sem uid igual)
+  assert.deepEqual(pick({ uid: 'zz', email: 'g@x' }), ['gestor:L:2026-12-07']);
+  const occ = alertsForUser(dir[0], all, dir, t)[0].occ;
+  assert.equal(occ.lateMin, 91);
+  assert.equal(occ.dueAt.getTime(), new Date(2026, 11, 7, 12, 0).getTime());
+  assert.equal(alertsForUser(dir[4], all, dir, t)[0].occ.leftMin, 29);
+});
+
+test('alertsForUser: setor inteiro recebe o lembrete; pendente de ontem entra; concluída não', () => {
+  const dir = [{ uid: 'g', email: 'g@x', role: 'gestor', assignedAreas: ['ql'] }];
+  const t = new Date(2026, 11, 7, 13, 31);
+  const ws = base({ id: 'W', schedule: { mode: 'diaria' }, dueTime: '14:00', createdAt: '2026-12-07T08:00:00', assigneeUid: 'x', wholeSector: true });
+  const op = { uid: 'q', email: 'q@x', role: 'operador', assignedAreas: ['ql'] };
+  assert.deepEqual(alertsForUser(op, [ws], dir, t).map(a => a.kind), ['lembrete']);
+  assert.deepEqual(alertsForUser({ ...op, assignedAreas: ['op'] }, [ws], dir, t), []);
+  const y = base({ id: 'Y', schedule: { mode: 'diaria' }, dueTime: '18:00', createdAt: '2026-12-06T08:00:00',
+    completions: [{ period: '2026-12-07', at: '2026-12-07T09:00:00' }] });
+  const got = alertsForUser(dir[0], [y], dir, t);
+  assert.deepEqual(got.map(a => a.kind + ':' + a.occ.period), ['gestor:2026-12-06']);
+  assert.equal(got[0].occ.lateMin, 1171);
+  assert.deepEqual(alertsForUser(null, [y], dir, t), []);
 });
