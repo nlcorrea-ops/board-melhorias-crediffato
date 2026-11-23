@@ -1367,6 +1367,36 @@
   @keyframes rtBusy{from{transform:translateX(-20%);} to{transform:translateX(220%);}}
   #routine-done-overlay .btn-primary:disabled{opacity:.45; cursor:not-allowed;}
   #routine-done-overlay .btn-primary:disabled:active{transform:none;}
+  .rt-subtabs{display:flex; gap:22px; border-bottom:1px solid var(--hairline); margin:6px 0 18px;}
+  .rt-subtabs[hidden]{display:none;}
+  .rt-subtabs button{position:relative; border:0; background:transparent; color:var(--text-mid); font-family:inherit; font-size:13px; font-weight:500; line-height:1; padding:10px 0 12px; cursor:pointer;}
+  .rt-subtabs button .c{font-family:var(--font-mono); font-size:10.5px; color:var(--text-low); margin-left:6px; padding:2px 6px; border-radius:999px; background:var(--ink-2);}
+  .rt-subtabs button.on{color:var(--text-hi);}
+  .rt-subtabs button.on::after{content:""; position:absolute; left:0; right:0; bottom:-1px; height:2px; background:var(--tc); box-shadow:0 0 12px var(--tc); border-radius:2px;}
+  .rt-subtabs button.on .c{background:var(--tc); color:#fff;}
+  .rt-done-list{border:1px solid var(--hairline); border-radius:16px; overflow:hidden; background:color-mix(in srgb, var(--ink-1) 70%, transparent);}
+  .rt-done{display:grid; grid-template-columns:64px 1fr auto; gap:14px; align-items:center; padding:12px 16px; border-bottom:1px solid var(--hairline);}
+  .rt-done:last-child{border-bottom:0;}
+  .rt-done:hover{background:var(--ink-2);}
+  .rt-done .th{width:64px; height:44px; border-radius:8px; overflow:hidden; position:relative; background:#121a28; border:1px solid var(--hairline); padding:0; display:block;}
+  .rt-done .th img{width:100%; height:100%; object-fit:cover; display:block;}
+  button.th{cursor:pointer;}
+  .rt-done .rt-ev{margin:0; gap:0;}
+  .rt-done .rt-ev .th{width:100%; height:100%; border:0; border-radius:0;}
+  .rt-done .rt-ev img{width:100%; height:100%; border:0; border-radius:0;}
+  .rt-done .th.none{display:grid; place-items:center; background:transparent; border-style:dashed; color:var(--text-low); font-size:10px;}
+  .rt-done .t{font-size:13.5px; color:var(--text-hi); font-weight:500;}
+  .rt-done .m{font-family:var(--font-mono); font-size:11px; color:var(--text-low); margin-top:4px;}
+  .rt-done .r{display:flex; flex-direction:column; align-items:flex-end; gap:6px;}
+  .rt-done .r small{font-family:var(--font-mono); font-size:10.5px; color:var(--text-low);}
+  .rt-day{font-family:var(--font-mono); font-size:10.5px; letter-spacing:.1em; text-transform:uppercase; color:var(--text-low); padding:12px 16px 8px; background:var(--ink-2); border-bottom:1px solid var(--hairline);}
+  .rt-filters{display:flex; gap:8px; flex-wrap:wrap; margin-bottom:14px;}
+  #rt-ev-overlay .rt-ev-box{max-width:min(1100px,94vw); max-height:90vh; overflow:auto; text-align:center; color:var(--text-mid); font-size:13px;}
+  #rt-ev-overlay img{max-width:100%; max-height:86vh; border-radius:10px; display:block; margin:0 auto;}
+  @media (max-width:640px){
+    .rt-done{grid-template-columns:48px 1fr;} .rt-done .r{grid-column:1 / -1; flex-direction:row; align-items:center;}
+    .rt-done .th{width:48px; height:36px;}
+  }
   .rt-ev{display:inline-flex; align-items:center; gap:5px; font-size:11px; color:var(--text-mid); margin-left:4px; vertical-align:middle;}
   .rt-ev img, .rt-ev .th{width:22px; height:16px; border-radius:4px; object-fit:cover; border:1px solid var(--hairline);}
   .rt-ev .th{background:linear-gradient(135deg, #2b3b55, #1a2233); display:inline-block;}
@@ -3058,10 +3088,14 @@
 
   <div class="tab-panel" id="validations-tab" style="display:none;">
     <div class="tab-panel-head">
-      <h2>Validações pendentes</h2>
+      <h2>Validações</h2>
     </div>
-    <p class="sub" style="margin-bottom:18px;">Concluídas esperando sua confirmação. Validadas vão para o Arquivo.</p>
-    <div class="backlog-list" id="validations-list"></div>
+    <div class="rt-subtabs" id="validations-subtabs" hidden></div>
+    <div id="validations-pending">
+      <p class="sub" style="margin-bottom:18px;">Concluídas esperando sua confirmação. Validadas vão para o Arquivo.</p>
+      <div class="backlog-list" id="validations-list"></div>
+    </div>
+    <div id="validations-done" hidden></div>
   </div>
 
   <div class="tab-panel" id="archive-tab" style="display:none;">
@@ -5611,9 +5645,125 @@ function renderBacklog(){
   if(addBtn) addBtn.style.display = canManage() ? "" : "none";
 }
 
+// ---------- Validações: sub-abas Pendentes / Rotinas realizadas ----------
+let valSub = "pendentes", valPeriod = "hoje", valSla = "todas";
+const VAL_DAYS = { hoje: 1, "7d": 7, "30d": 30 };
+const rtPad = n => String(n).padStart(2, "0");
+function rtDoneEntries(){
+  const out = [];
+  visibleRoutines().forEach(r => (r.completions || []).forEach(c => {
+    const at = new Date(c.at);
+    if(!c.at || isNaN(at)) return;
+    out.push({ r, c, at });
+  }));
+  return out.sort((a, b) => b.at - a.at);
+}
+function rtDoneFiltered(){
+  const start = new Date(); start.setHours(0, 0, 0, 0); start.setDate(start.getDate() - (VAL_DAYS[valPeriod] - 1));
+  return rtDoneEntries().filter(e => e.at >= start && (valSla === "todas" || (valSla === "atraso") === ((e.c.lateMin || 0) > 0)));
+}
+function rtDoneRowHTML(e){
+  const { r, c, at } = e;
+  const late = c.lateMin || 0;
+  const hasEv = !!c.evidenceId, hasLink = c.link && /^https:\/\//i.test(c.link);
+  const th = hasEv ? `<button type="button" class="th rt-ev" data-ev="${escapeHtml(c.evidenceId)}" data-open-ev="${escapeHtml(c.evidenceId)}" aria-label="Abrir evidência"><span class="th"></span></button>` : `<div class="th none">sem</div>`;
+  const what = hasEv ? (hasLink ? "imagem + link" : "imagem") : (hasLink ? `<a href="${escapeHtml(c.link)}" target="_blank" rel="noopener noreferrer">link</a>` : "sem evidência");
+  return `<div class="rt-done" data-done-row="${escapeHtml(r.id)}">${th}<div><div class="t">${escapeHtml(r.title)}</div><div class="m">${escapeHtml(sectorLabel(r.sector))} · ${escapeHtml(c.byName || "")} · ${rtPad(at.getHours())}:${rtPad(at.getMinutes())}${r.dueTime ? " · prazo " + escapeHtml(r.dueTime) : ""}</div></div>`
+    + `<div class="r">${late > 0 ? `<span class="sla warn"><i></i>${rtDur(late)} de atraso</span>` : `<span class="sla ok"><i></i>no prazo</span>`}<small>${what}</small></div></div>`;
+}
+function rtDoneDayLabel(d){
+  const t0 = new Date(); t0.setHours(0, 0, 0, 0);
+  const diff = Math.round((t0 - new Date(d.getFullYear(), d.getMonth(), d.getDate())) / 864e5);
+  const wd = ["dom", "seg", "ter", "qua", "qui", "sex", "sáb"][d.getDay()];
+  const dm = `${rtPad(d.getDate())}/${rtPad(d.getMonth() + 1)}`;
+  return diff === 0 ? `Hoje · ${wd} ${dm}` : diff === 1 ? `Ontem · ${wd} ${dm}` : `${wd[0].toUpperCase() + wd.slice(1)} · ${dm}`;
+}
+function renderValidationsDone(box){
+  const items = rtDoneFiltered();
+  const btn = (grp, key, label, cur) => `<button type="button" class="filter-btn${cur === key ? " active" : ""}" data-val-${grp}="${key}">${label}</button>`;
+  let html = `<p class="sub" style="margin:0 0 16px;">Só para acompanhar, não precisa validar. Clique na miniatura para abrir a evidência.</p>`
+    + `<div class="filter-group filter-group-minimal rt-filters"><span class="fg-label">Período:</span>${btn("period", "hoje", "Hoje", valPeriod)}${btn("period", "7d", "7 dias", valPeriod)}${btn("period", "30d", "30 dias", valPeriod)}`
+    + `<span class="fg-label" style="margin-left:14px;">Status:</span>${btn("sla", "todas", "Todas", valSla)}${btn("sla", "prazo", "No prazo", valSla)}${btn("sla", "atraso", "Com atraso", valSla)}</div>`;
+  if(!items.length) html += emptyStateHTML("Nada por aqui", "Nenhuma rotina concluída neste período.");
+  else{
+    let day = "";
+    html += `<div class="rt-done-list" id="rt-done-list">` + items.map(e => {
+      const k = e.at.toDateString();
+      const head = k !== day ? `<div class="rt-day">${escapeHtml(rtDoneDayLabel(e.at))}</div>` : "";
+      day = k;
+      return head + rtDoneRowHTML(e);
+    }).join("") + `</div>`;
+  }
+  box.innerHTML = html;
+  const list = box.querySelector("#rt-done-list");
+  if(list) rtObserveEvidence(list);
+}
+// Miniatura só quando a linha fica visível.
+function rtObserveEvidence(container){
+  const els = [...container.querySelectorAll(".rt-ev[data-ev]")];
+  const load = el => rtLoadEvidence(el.dataset.ev).then(d => {
+    const ph = el.querySelector(".th");
+    if(!ph) return;
+    if(d && d.thumb){ const img = new Image(); img.alt = ""; img.src = d.thumb; ph.replaceWith(img); }
+    else el.title = "Evidência indisponível";
+  });
+  if(!window.IntersectionObserver){ els.forEach(load); return; }
+  const io = new IntersectionObserver(es => es.forEach(en => { if(en.isIntersecting){ io.unobserve(en.target); load(en.target); } }), { rootMargin: "120px" });
+  els.forEach(el => io.observe(el));
+}
+async function rtOpenEvidence(id){
+  let ov = document.getElementById("rt-ev-overlay");
+  if(!ov){
+    ov = document.createElement("div");
+    ov.className = "modal-overlay"; ov.id = "rt-ev-overlay";
+    ov.innerHTML = `<div class="modal rt-ev-box" role="dialog" aria-label="Evidência"></div>`;
+    ov.addEventListener("click", e => { if(e.target === ov) ov.classList.remove("open"); });
+    document.addEventListener("keydown", e => { if(e.key === "Escape") ov.classList.remove("open"); });
+    document.body.appendChild(ov);
+  }
+  const box = ov.firstElementChild;
+  box.textContent = "Carregando…";
+  ov.classList.add("open");
+  let full = null, gone = true;
+  try{
+    if(evOnline()){
+      const snap = await fsGetDoc(evidenceRef(id));
+      if(snap.exists()){ gone = false; full = snap.data().full || null; }
+    }
+  }catch(e){ /* cai na mensagem */ }
+  if(full){ box.innerHTML = ""; const img = new Image(); img.alt = "Evidência"; img.src = full; box.appendChild(img); }
+  else box.textContent = gone ? "Evidência indisponível" : "imagem removida após 90 dias";
+}
+function renderValidationsTabs(){
+  const bar = document.getElementById("validations-subtabs");
+  const pend = document.getElementById("validations-pending");
+  const done = document.getElementById("validations-done");
+  if(!bar || !pend || !done) return;
+  if(!canManage()) valSub = "pendentes";
+  bar.hidden = !canManage();
+  if(canManage()){
+    const n = DATA.filter(d => d.status === "concluido" && !validationInfo(d) && passesFilterIgnoringStatus(d)).length;
+    bar.innerHTML = `<button type="button" data-val-sub="pendentes" class="${valSub === "pendentes" ? "on" : ""}">Pendentes<span class="c">${n}</span></button>`
+      + `<button type="button" data-val-sub="realizadas" class="${valSub === "realizadas" ? "on" : ""}">Rotinas realizadas<span class="c">${rtDoneFiltered().length}</span></button>`;
+  }
+  pend.hidden = valSub !== "pendentes";
+  done.hidden = valSub !== "realizadas";
+  if(valSub === "realizadas") renderValidationsDone(done);
+}
+document.getElementById("validations-tab").addEventListener("click", e => {
+  const t = e.target.closest("[data-val-sub],[data-val-period],[data-val-sla],[data-open-ev]");
+  if(!t) return;
+  if(t.dataset.openEv){ rtOpenEvidence(t.dataset.openEv); return; }
+  if(t.dataset.valSub) valSub = t.dataset.valSub;
+  if(t.dataset.valPeriod) valPeriod = t.dataset.valPeriod;
+  if(t.dataset.valSla) valSla = t.dataset.valSla;
+  renderValidationsTabs();
+});
+
 function renderValidations(){
   const list = document.getElementById("validations-list");
   if(!list) return;
+  renderValidationsTabs();
   const focus = preserveFocusedObsDraft();
   const items = DATA.filter(d => d.status === "concluido" && !validationInfo(d) && passesFilterIgnoringStatus(d));
   list.innerHTML = items.map((it, i) => cardHTML(it, i)).join("") || emptyStateHTML("Tudo validado", "Nada pendente de validação no momento.", "happy");

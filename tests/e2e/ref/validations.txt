@@ -1,7 +1,9 @@
 ## texto
 Filtros
 ▾
-Validações pendentes
+Validações
+Pendentes0
+Rotinas realizadas1
 
 Concluídas esperando sua confirmação. Validadas vão para o Arquivo.
 
@@ -10,9 +12,16 @@ Nada pendente de validação no momento.
 ## elementos (validations-tab)
 div.tab-panel-head
 h2
+div.rt-subtabs
+button.on
+span.c
+button
+span.c
+div
 p.sub
 div.backlog-list
 div.empty-state
 img
 div.es-title
 div.es-hint
+div
