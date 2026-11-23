@@ -42,10 +42,10 @@ function seed() {
   return s;
 }
 
-async function open({ theme = 'escuro', seedData = seed(), viewport = { width: 1440, height: 900 }, locale } = {}) {
+async function open({ theme = 'escuro', seedData = seed(), viewport = { width: 1440, height: 900 }, locale, hash = '', timezoneId } = {}) {
   fs.mkdirSync(OUT, { recursive: true });
   const browser = await chromium.launch();
-  const ctx = await browser.newContext(locale ? { viewport, locale } : { viewport });
+  const ctx = await browser.newContext({ viewport, ...(locale ? { locale } : {}), ...(timezoneId ? { timezoneId } : {}) });
   const VER = fs.readFileSync(path.join(REPO, 'index.html'), 'utf8').match(/const APP_VERSION = "([^"]+)"/)[1];
   await ctx.addInitScript(([sd, V, ua, tema]) => {
     window.__FAKE_USER = ua;
@@ -68,7 +68,7 @@ async function open({ theme = 'escuro', seedData = seed(), viewport = { width: 1
   const errs = [];
   page.on('pageerror', e => errs.push(e.message));
   await page.clock.setFixedTime(new Date(NOW));
-  await page.goto('http://board.test/index.html');
+  await page.goto('http://board.test/index.html' + hash);
   await page.waitForFunction(() => (document.getElementById('user-email') || {}).textContent === 'Natanael Correa', null, { timeout: 20000 });
   await page.waitForTimeout(1200);
   await closeModals(page);

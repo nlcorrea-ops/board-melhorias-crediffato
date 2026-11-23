@@ -1279,6 +1279,86 @@
     .routine-check-meta{white-space:normal;}
   }
 
+  /* ---------- Prazos na aba Rotinas (chips, escalonamento, pendências, painel) ---------- */
+  .sla{display:inline-flex; align-items:center; gap:6px; font-family:var(--font-mono); font-size:11px; font-variant-numeric:tabular-nums; padding:4px 10px; border-radius:999px;
+    border:1px solid var(--hairline); color:var(--text-mid); background:var(--ink-2); white-space:nowrap;}
+  .sla i{width:6px; height:6px; border-radius:50%; background:currentColor; flex-shrink:0;}
+  .sla.ok{color:var(--st-concluido); border-color:color-mix(in srgb, var(--st-concluido) 40%, transparent); background:color-mix(in srgb, var(--st-concluido) 10%, transparent);}
+  .sla.warn{color:var(--sev-alta); border-color:color-mix(in srgb, var(--sev-alta) 45%, transparent); background:color-mix(in srgb, var(--sev-alta) 12%, transparent);}
+  .sla.warn i{animation:rtBlink 1.2s ease-in-out infinite;}
+  .sla.late{color:#fff; border-color:var(--sev-critica); background:var(--sev-critica); box-shadow:0 0 18px -4px var(--sev-critica);}
+  .sla.late i{background:#fff; animation:rtBlink .9s ease-in-out infinite;}
+  .sla.paused{color:var(--text-low); border-style:dashed; background:transparent;}
+  .sla.time{color:var(--text-hi);}
+  .sla.time i{background:var(--tc);}
+  @keyframes rtBlink{50%{opacity:.25;}}
+  .routine-check-row .rt-sla-col{display:flex; flex-direction:column; align-items:flex-end; gap:5px; flex-shrink:0;}
+  .routine-check-row .rt-sla-col small{font-family:var(--font-mono); font-size:10px; color:var(--text-low);}
+  .routine-check-row.rt-paused > :not(button){opacity:.55;}
+  .routine-check-row.rt-paused .routine-check-dot{border-style:dashed;}
+  .routine-check-row.rt-late .routine-check-dot{border-color:var(--sev-critica); box-shadow:0 0 0 3px color-mix(in srgb, var(--sev-critica) 22%, transparent);}
+  .routine-check-row.rt-warn .routine-check-dot{border-color:var(--sev-alta);}
+  .rt-flash{animation:rtFlash 2s ease-out;}
+  .routine-check-row.rt-flash{border-radius:10px;}
+  @keyframes rtFlash{0%, 35%{background:color-mix(in srgb, var(--tc) 22%, transparent); box-shadow:0 0 0 2px color-mix(in srgb, var(--tc) 55%, transparent);} 100%{background:transparent; box-shadow:0 0 0 2px transparent;}}
+
+  .esc{display:flex; align-items:center; gap:0; margin-top:8px; flex-wrap:wrap; row-gap:6px;}
+  .esc .st{display:inline-flex; align-items:center; gap:6px; font-size:11px; color:var(--text-low); padding:3px 9px 3px 4px; border-radius:999px; border:1px solid var(--hairline); background:var(--ink-2);}
+  .esc .st b{display:grid; place-items:center; width:18px; height:18px; border-radius:50%; font:600 9.5px/1 var(--font-mono); background:var(--ink-3); color:var(--text-mid);}
+  .esc .st.done{color:var(--text-hi); border-color:color-mix(in srgb, var(--sev-critica) 50%, transparent);}
+  .esc .st.done b{background:var(--sev-critica); color:#fff;}
+  .esc .st.next{border-style:dashed; color:var(--text-mid);}
+  .esc .ln{width:14px; height:1px; background:var(--hairline);}
+  .esc .ln.done{background:var(--sev-critica);}
+
+  .rt-hang{position:relative; border-radius:16px; padding:2px; margin:0 0 22px; overflow:hidden; isolation:isolate;}
+  .rt-hang::before{content:""; position:absolute; inset:-60%; z-index:-1;
+    background:conic-gradient(from 0deg, transparent 0 55%, var(--sev-critica) 70%, #ff9a7a 76%, transparent 86%);
+    animation:rtSpin 4s linear infinite;}
+  @keyframes rtSpin{to{transform:rotate(1turn);}}
+  .rt-hang-in{border-radius:14px; background:linear-gradient(180deg, color-mix(in srgb, var(--sev-critica) 14%, var(--ink-1)), var(--ink-1) 70%); padding:16px 18px;}
+  .rt-hang-top{display:flex; align-items:center; gap:10px; margin-bottom:12px; flex-wrap:wrap;}
+  .rt-hang-top .badge{font-family:var(--font-mono); font-size:10px; letter-spacing:.1em; text-transform:uppercase; color:#fff; background:var(--sev-critica); padding:4px 9px; border-radius:6px;
+    box-shadow:0 0 0 0 var(--sev-critica); animation:rtPulse 1.8s ease-out infinite;}
+  @keyframes rtPulse{0%{box-shadow:0 0 0 0 color-mix(in srgb, var(--sev-critica) 70%, transparent);} 100%{box-shadow:0 0 0 12px transparent;}}
+  .rt-hang-top .why{font-size:12px; color:var(--text-mid);}
+  .rt-hang-row{display:flex; align-items:center; gap:16px; flex-wrap:wrap;}
+  .rt-hang-row + .rt-hang-row{border-top:1px solid color-mix(in srgb, var(--sev-critica) 22%, var(--hairline)); margin-top:12px; padding-top:12px;}
+  .rt-hang-row.rt-flash{border-radius:10px;}
+  .rt-hang-row .routine-check-dot{border-color:var(--sev-critica);}
+  .rt-hang-row .body{flex:1; min-width:220px;}
+  .rt-hang-row .t{font-size:16px; font-weight:600; color:var(--text-hi);}
+  .rt-hang-row .m{font-family:var(--font-mono); font-size:11px; color:var(--text-low); margin-top:3px;}
+  .rt-clock{text-align:right;}
+  .rt-clock .n{font:600 26px/1 var(--font-mono); font-variant-numeric:tabular-nums; color:var(--sev-critica); letter-spacing:-.02em; text-shadow:0 0 22px color-mix(in srgb, var(--sev-critica) 55%, transparent);}
+  .rt-clock .l{font-family:var(--font-mono); font-size:10px; text-transform:uppercase; letter-spacing:.08em; color:var(--text-low); margin-top:5px;}
+  .rt-hang-more{margin-top:12px; font-family:var(--font-mono); font-size:11px; color:var(--text-mid); background:transparent; border:1px dashed var(--hairline); border-radius:999px; padding:6px 12px; cursor:pointer;}
+  .rt-hang-more:hover{color:var(--text-hi); border-color:var(--text-low);}
+
+  .rt-kpi{display:grid; grid-template-columns:1fr 1fr; gap:10px; margin:2px 0 4px; width:100%; text-align:left;}
+  .rt-kpi div{border:1px solid var(--hairline); background:var(--ink-2); border-radius:12px; padding:11px 12px;}
+  .rt-kpi b{display:block; font:600 22px/1 var(--font-mono); color:var(--text-hi); font-variant-numeric:tabular-nums;}
+  .rt-kpi b em{font-style:normal; font-size:12px; color:var(--text-low); margin-left:2px;}
+  .rt-kpi span{display:block; font-size:11px; color:var(--text-low); margin-top:6px;}
+  .rt-kpi .bad b{color:var(--sev-critica);}
+  .rt-kpi .bad.zero b{color:var(--text-hi);}
+  .rt-tl{list-style:none; margin:6px 0 0; padding:0; position:relative; width:100%; text-align:left;}
+  .rt-tl::before{content:""; position:absolute; left:42px; top:6px; bottom:6px; width:1px; background:var(--hairline);}
+  .rt-tl li{display:grid; grid-template-columns:34px 18px minmax(0, 1fr); align-items:center; gap:0; padding:6px 0; font-size:12px; color:var(--text-mid);}
+  .rt-tl time{font-family:var(--font-mono); font-size:11px; color:var(--text-low); font-variant-numeric:tabular-nums;}
+  .rt-tl i{width:9px; height:9px; border-radius:50%; background:var(--ink-3); border:2px solid var(--ink-1); box-shadow:0 0 0 1px var(--hairline); justify-self:center; position:relative; z-index:1;}
+  .rt-tl li.done i{background:var(--st-concluido);}
+  .rt-tl li.late i{background:var(--sev-critica); box-shadow:0 0 0 1px var(--sev-critica), 0 0 10px var(--sev-critica);}
+  .rt-tl li.warn i{background:var(--sev-alta);}
+  .rt-tl li.now{color:var(--tc); font-family:var(--font-mono); font-size:10.5px; text-transform:uppercase; letter-spacing:.08em;}
+  .rt-tl li.now i{background:var(--tc); box-shadow:0 0 0 4px color-mix(in srgb, var(--tc) 25%, transparent);}
+  .rt-tl li.now time{color:var(--tc); letter-spacing:0; font-size:11px; text-transform:none;}
+  .rt-tl li > span{padding-left:8px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;}
+  @media (max-width:640px){
+    .routine-check-row .rt-sla-col{align-items:flex-start;}
+    .rt-clock{text-align:left;}
+  }
+
   .kpi-row{display:grid; grid-template-columns:repeat(7, 1fr); gap:14px; margin-bottom:28px;}
   .kpi-card{
     background:var(--glass-1);
@@ -2889,6 +2969,7 @@
           <span class="fg-label">Setor:</span>
           <button class="filter-btn active" data-routine-area="todos">Todos</button>
         </div>
+        <div id="routines-hang"></div>
         <div class="agenda-head" id="routines-agenda-head"></div>
         <div class="week-strip" id="routines-week-strip"></div>
         <div class="routine-list" id="routines-list-agenda"></div>
@@ -3413,8 +3494,8 @@
 
 <script type="module">
 // Regras de calendário e prazo das rotinas (os mesmos arquivos que o Worker usa).
-import { occurrences, iso as agendaIso, isHoliday, addDays } from "./rotinas-agenda.js";
-import { normalizeRoutine, recipients } from "./rotinas-sla.js";
+import { occurrences, occursOn, iso as agendaIso, parseIso as agendaParseIso, isHoliday, addDays } from "./rotinas-agenda.js";
+import { normalizeRoutine, recipients, isPaused, occurrenceState, hangingOccurrences, todayOccurrence, escalationLevelsReached, alertKey, dueAt } from "./rotinas-sla.js";
 
 // ---------- Verificação de versão publicada ----------
 // Quem já está com a aba aberta continua rodando o código antigo em memória até fechar/recarregar
@@ -4139,13 +4220,30 @@ function mostRecentScheduledOccurrence(scheduledDays, refDate){
   }
   return d;
 }
+// Período no formato das rotinas com prazo: a data "YYYY-MM-DD" em que a ocorrência cai (já
+// movida por fim de semana/feriado). Com data: a ocorrência daquele dia. Sem data: a última
+// ocorrência até hoje (o que os anéis, o placar e o detalhamento olham).
+function routineSlaPeriod(r, date){
+  const sched = r.schedule || normalizeRoutine(r).schedule;
+  if(date){
+    const o = occursOn(sched, date);
+    return o ? agendaIso(o.date) : null;
+  }
+  const today = todayMidnight();
+  const list = occurrences(sched, addDays(today, -370), today);
+  return list.length ? agendaIso(list[list.length - 1].date) : null;
+}
+// Conclusão vale pela data da ocorrência (formato novo) ou pela chave antiga de período
+// (semana-..., YYYY-MM, YYYY), pra as conclusões gravadas antes continuarem contando.
 function routineStatus(r, date){
   const refDate = date || (r.frequency === "semanal" && (r.scheduledDays || []).length
     ? mostRecentScheduledOccurrence(r.scheduledDays)
     : new Date());
-  const period = currentPeriodKey(r.frequency, refDate, r.scheduledDays);
-  const completion = (r.completions || []).find(c => c.period === period) || null;
-  return { period, done: !!completion, completion };
+  const legacy = currentPeriodKey(r.frequency, refDate, r.scheduledDays);
+  const sla = routineSlaPeriod(r, date);
+  const comps = r.completions || [];
+  const completion = (sla && comps.find(c => c.period === sla)) || (legacy && comps.find(c => c.period === legacy)) || null;
+  return { period: sla || legacy, done: !!completion, completion };
 }
 const WEEKDAY_FULL = ["domingo", "segunda-feira", "terça-feira", "quarta-feira", "quinta-feira", "sexta-feira", "sábado"];
 const WEEKDAY_SHORT = ["Dom", "Seg", "Ter", "Qua", "Qui", "Sex", "Sáb"];
@@ -7131,10 +7229,97 @@ const ICON_WHOLE_SECTOR = '<svg width="13" height="13" viewBox="0 0 16 16" fill=
 const ICON_EDIT_SMALL = '<svg width="13" height="13" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M11 2.5 13.5 5 5 13.5H2.5V11L11 2.5Z" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/></svg>';
 const ICON_DELETE_SMALL = '<svg width="13" height="13" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M3 4.5h10M6.5 4.5V3a1 1 0 0 1 1-1h1a1 1 0 0 1 1 1v1.5M4.5 4.5 5 13a1 1 0 0 0 1 1h4a1 1 0 0 0 1-1l.5-8.5" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 
+// ---------- Prazos na aba Rotinas: chips, escalonamento, pendências, contador ----------
+let RT_AVISOS = {};       // alertKey -> instante ISO, do documento boards/crediffato-rotinas-avisos (gravado pelo robô)
+let rtAvisosUnsub = null;
+let rtTickTimer = null;   // contador ao vivo (30 s), só enquanto a aba Rotinas está aberta
+let rtTickSig = "";
+let rtFlash = null;       // rotina destacada por #rotina=<id>
+let rtFlashTimer = null;
+let rtHangAll = false;    // bloco "Ficou pendente" mostrando todas as pendências
+const RT_HANG_LIMIT = 4;
+const RT_LEVEL = { sup: ["S", "Supervisor"], gestor: ["G", "Gestor"], admin: ["A", "Admin"] };
+const ICON_PAUSE_SMALL = '<svg width="13" height="13" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M5.5 3.5v9M10.5 3.5v9" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>';
+
+function rtHM(d){ return pad2(d.getHours()) + ":" + pad2(d.getMinutes()); }
+function rtDDMM(isoDay){ const d = agendaParseIso(isoDay); return pad2(d.getDate()) + "/" + pad2(d.getMonth() + 1); }
+function rtDayLabel(isoDay){ return WEEKDAY_ABBR[agendaParseIso(isoDay).getDay()] + ", " + rtDDMM(isoDay); }
+// "40 min", "2h20", "1d 3h"
+function rtDur(min){
+  if(min < 60) return `${min} min`;
+  const d = Math.floor(min / 1440), h = Math.floor((min % 1440) / 60), m = min % 60;
+  return d ? `${d}d ${h}h` : `${h}h${pad2(m)}`;
+}
+// Relógio do bloco de pendências: "1d 02h 20m", "3h 05m", "40 min"
+function rtClock(min){
+  const d = Math.floor(min / 1440), h = Math.floor((min % 1440) / 60), m = min % 60;
+  if(d) return `${d}d ${pad2(h)}h ${pad2(m)}m`;
+  return h ? `${h}h ${pad2(m)}m` : `${m} min`;
+}
+const rtLateMin = (due, now) => Math.max(0, Math.floor((now - due) / 60000));
+const rtLeftMin = (due, now) => Math.max(0, Math.ceil((due - now) / 60000));
+function rtLiveText(kind, due, now){
+  if(kind === "late") return "atrasada " + rtDur(rtLateMin(due, now));
+  if(kind === "warn") return "vence em " + rtDur(rtLeftMin(due, now));
+  if(kind === "left") return "faltam " + rtDur(rtLeftMin(due, now));
+  if(kind === "clock") return rtClock(rtLateMin(due, now));
+  if(kind === "now") return rtHM(now);
+  return "";
+}
+const rtLive = (kind, due, now) => `<span data-rt-live="${kind}" data-rt-due="${due.getTime()}">${rtLiveText(kind, due, now)}</span>`;
+
+// Escalonamento: avisado (chave no documento de avisos) ou hora já passada = done; o primeiro que falta = next.
+function rtEscHTML(r, period, now){
+  const due = dueAt(r, period);
+  const reached = escalationLevelsReached(r, period, now);
+  const levels = ["sup", "gestor", "admin"].filter(l => typeof r.escalation[l] === "number");
+  if(!levels.length) return "";
+  let nextGiven = false;
+  return `<div class="esc">${levels.map((l, i) => {
+    const at = new Date(due.getTime() + r.escalation[l] * 60000);
+    const sent = RT_AVISOS[alertKey(r.id, period, l)];
+    const isDone = !!sent || reached.includes(l);
+    let cls = "st", label = `${RT_LEVEL[l][1]} · ${rtHM(at)}`, title = "Aviso previsto";
+    if(isDone){ cls += " done" + (sent ? " sent" : ""); title = sent ? `Avisado no Teams às ${rtHM(new Date(sent))}` : "Hora do aviso já passou"; }
+    else if(!nextGiven){ nextGiven = true; cls += " next"; label = `${RT_LEVEL[l][1]} às ${rtHM(at)}`; title = "Próximo aviso"; }
+    return `${i ? `<span class="ln${isDone ? " done" : ""}"></span>` : ""}<span class="${cls}" title="${title}"><b>${RT_LEVEL[l][0]}</b>${label}</span>`;
+  }).join("")}</div>`;
+}
+
+// Coluna de prazo da linha da agenda (dia viewDate). Sem ocorrência nesse dia: nada.
+function rtSlaInfo(r, viewDate, now){
+  const period = routineSlaPeriod(r, viewDate);
+  if(!period) return null;
+  const st = occurrenceState(r, period, now);
+  const dueTxt = `prazo ${escapeHtml(r.dueTime)}`;
+  let chip, small = dueTxt, cls = "", esc = "";
+  if(st.state === "done"){
+    chip = st.completion && st.completion.lateMin > 0
+      ? `<span class="sla time"><i></i>feita com atraso</span>`
+      : `<span class="sla ok"><i></i>no prazo</span>`;
+  }else if(st.state === "paused"){
+    chip = `<span class="sla paused"><i></i>${r.pausedUntil ? `pausada até ${rtDDMM(r.pausedUntil)}` : "pausada"}</span>`;
+    small = "sem alertas"; cls = "rt-paused";
+  }else if(period > agendaIso(now)){
+    chip = `<span class="sla time"><i></i>${dueTxt}</span>`; small = "";
+  }else if(st.state === "late"){
+    chip = `<span class="sla late"><i></i>${rtLive("late", st.dueAt, now)}</span>`;
+    cls = "rt-late"; esc = rtEscHTML(r, period, now);
+  }else if(st.state === "warn"){
+    chip = `<span class="sla warn"><i></i>${rtLive("warn", st.dueAt, now)}</span>`; cls = "rt-warn";
+  }else if(st.leftMin > 0){
+    chip = `<span class="sla time"><i></i>${rtLive("left", st.dueAt, now)}</span>`;
+  }else{
+    chip = `<span class="sla time"><i></i>${dueTxt}</span>`; small = "";
+  }
+  return { st, cls, esc, html: `<div class="rt-sla-col">${chip}${small ? `<small>${small}</small>` : ""}</div>` };
+}
+
+function rtPausedToday(r){ return isPaused(r, agendaIso(todayMidnight())); }
+
 // Estilo "checklist": uma bolinha marca feito/pendente, tudo o mais (setor, frequência,
-// responsável) cabe numa única linha discreta em vez de vários selos coloridos — bem mais
-// calmo de ler que o cartão anterior, que empilhava ícone + selos + descrição + status +
-// botões tudo junto.
+// responsável) cabe numa única linha discreta. Na agenda (viewDate), ganha a coluna de prazo,
+// o escalonamento quando atrasada e o botão Pausar/Retomar para quem gerencia.
 function routineCardHTML(r, viewDate){
   const { done, completion } = routineStatus(r, viewDate);
   // A data exibida (o dia selecionado na agenda) vai junto no botão, pra concluir/desfazer
@@ -7143,8 +7328,10 @@ function routineCardHTML(r, viewDate){
   const toggleDateAttr = viewDate ? `${viewDate.getFullYear()}-${pad2(viewDate.getMonth() + 1)}-${pad2(viewDate.getDate())}` : "";
   const assigneeUser = DIRECTORY.find(u => u.uid === r.assigneeUid);
   const sector = SECTORS.find(s => s.key === r.sector);
-  const canComplete = canCompleteRoutine(r);
   const canEdit = canManage();
+  const sla = viewDate ? rtSlaInfo(r, viewDate, new Date()) : null;
+  const paused = !!(sla && sla.st.state === "paused");
+  const canComplete = canCompleteRoutine(r) && !paused;
   // Numa rotina de "setor inteiro", qualquer um do setor pode concluir — se quem concluiu não
   // foi o responsável principal cadastrado, mostra quem foi, no mesmo espírito do "Concluído
   // por" já usado nos cartões do board, só que embutido na linha de meta em vez de um selo à parte.
@@ -7158,8 +7345,17 @@ function routineCardHTML(r, viewDate){
     `Responsável: ${escapeHtml(assigneeUser ? (assigneeUser.name || assigneeUser.email) : "—")}`,
   ];
   if(showCompletedBy) metaParts.push(`concluído por ${escapeHtml(completion.byName || "—")}`);
+  if(sla && done && completion && completion.at) metaParts.push(`concluída às ${rtHM(new Date(completion.at))}`);
+  const pausedNow = viewDate && canEdit && rtPausedToday(r);
+  const pauseBtn = !viewDate || !canEdit ? ""
+    : pausedNow
+      ? `<button type="button" class="routine-check-action undo" data-pause-routine="${r.id}" data-pause-action="resume">Retomar</button>`
+      : `<button type="button" class="routine-check-icon-btn" data-pause-routine="${r.id}" data-pause-action="pause" title="Pausar" aria-label="Pausar">${ICON_PAUSE_SMALL}</button>`;
+  const rowCls = ["routine-check-row"];
+  if(sla && sla.cls) rowCls.push(sla.cls);
+  if(rtFlash === r.id) rowCls.push("rt-flash");
   return `
-  <div class="routine-check-row">
+  <div class="${rowCls.join(" ")}" data-routine-row="${r.id}">
     <div class="routine-check-dot${done ? " done" : ""}${done && r.id === justToggledRoutine ? " just-done" : ""}">${done ? ICON_CHECK : ""}</div>
     <div class="routine-check-body">
       <div class="routine-check-title${done ? " done" : ""}">
@@ -7167,12 +7363,152 @@ function routineCardHTML(r, viewDate){
       </div>
       <div class="routine-check-meta">${metaParts.join(" · ")}</div>
       ${r.description ? `<div class="routine-check-desc">${escapeHtml(r.description)}</div>` : ""}
+      ${sla ? sla.esc : ""}
     </div>
+    ${sla ? sla.html : ""}
     ${canComplete ? `<button type="button" class="routine-check-action${done ? " undo" : ""}" data-toggle-routine="${r.id}" data-toggle-date="${toggleDateAttr}">${done ? "Desfazer" : "Concluir"}</button>` : ""}
+    ${pauseBtn}
     ${canEdit ? `<button type="button" class="routine-check-icon-btn" data-edit-routine="${r.id}" title="Editar" aria-label="Editar">${ICON_EDIT_SMALL}</button>` : ""}
     ${canEdit ? `<button type="button" class="routine-check-icon-btn danger" data-delete-routine="${r.id}" title="Excluir" aria-label="Excluir">${ICON_DELETE_SMALL}</button>` : ""}
   </div>`;
 }
+
+// Bloco "Ficou pendente": uma linha por ocorrência passada não concluída, a mais antiga primeiro.
+function rtHangHTML(scoped, now){
+  const items = [];
+  scoped.forEach(r => hangingOccurrences(r, now).forEach(h => items.push({ r, ...h })));
+  if(!items.length) return "";
+  items.sort((a, b) => a.dueAt - b.dueAt || (a.r.title || "").localeCompare(b.r.title || ""));
+  const shown = rtHangAll ? items : items.slice(0, RT_HANG_LIMIT);
+  const rows = shown.map(({ r, period, dueAt: due }) => {
+    const sector = SECTORS.find(s => s.key === r.sector);
+    const who = DIRECTORY.find(u => u.uid === r.assigneeUid);
+    const meta = [`Ocorrência de ${rtDayLabel(period)}`, `prazo era ${escapeHtml(r.dueTime)}`,
+      escapeHtml(sector ? sector.label : r.sector), escapeHtml(who ? (who.name || who.email) : "—")];
+    return `
+      <div class="rt-hang-row${rtFlash === r.id ? " rt-flash" : ""}" data-routine-row="${r.id}" data-hang-period="${period}">
+        <div class="routine-check-dot"></div>
+        <div class="body">
+          <div class="t">${escapeHtml(r.title)}</div>
+          <div class="m">${meta.join(" · ")}</div>
+          ${rtEscHTML(r, period, now)}
+        </div>
+        <div class="rt-clock"><div class="n">${rtLive("clock", due, now)}</div><div class="l">em atraso</div></div>
+        ${canCompleteRoutine(r) ? `<button type="button" class="routine-check-action" data-toggle-routine="${r.id}" data-toggle-date="${period}">Concluir</button>` : ""}
+      </div>`;
+  }).join("");
+  const more = items.length > RT_HANG_LIMIT
+    ? `<button type="button" class="rt-hang-more" data-rt-hang-more>${rtHangAll ? "Mostrar menos" : `Ver todas (${items.length})`}</button>` : "";
+  return `
+    <div class="rt-hang">
+      <div class="rt-hang-in">
+        <div class="rt-hang-top">
+          <span class="badge">${items.length === 1 ? "Ficou pendente" : `Ficaram pendentes · ${items.length}`}</span>
+          <span class="why">Não foi concluída no dia. Continua aqui até ser feita.</span>
+        </div>
+        ${rows}
+        ${more}
+      </div>
+    </div>`;
+}
+
+// Painel "Prazos de hoje": KPI do mês e linha do tempo dos prazos de hoje.
+function rtDeadlinesHTML(scoped, now){
+  const month = agendaIso(now).slice(0, 7);
+  let total = 0, onTime = 0;
+  scoped.forEach(r => (r.completions || []).forEach(c => {
+    if(!c || !c.at) return;
+    const at = new Date(c.at);
+    if(isNaN(at) || agendaIso(at).slice(0, 7) !== month) return;
+    total++;
+    if(!(c.lateMin > 0)) onTime++; // conclusões antigas não têm lateMin: contam como no prazo
+  }));
+  const pct = total ? Math.round((onTime / total) * 100) : null;
+  const lateNow = scoped.filter(r => {
+    const t = todayOccurrence(r, now);
+    return (t && t.state === "late") || hangingOccurrences(r, now).length > 0;
+  }).length;
+  const today = scoped.map(r => ({ r, t: todayOccurrence(r, now) }))
+    .filter(x => x.t && x.t.state !== "paused")
+    .sort((a, b) => a.t.dueAt - b.t.dueAt || (a.r.title || "").localeCompare(b.r.title || ""));
+  const li = ({ r, t }) => `<li class="${t.state === "done" ? "done" : t.state === "late" ? "late" : t.state === "warn" ? "warn" : ""}"><time>${escapeHtml(r.dueTime)}</time><i></i><span>${escapeHtml(r.title)}</span></li>`;
+  const nowLi = `<li class="now"><time>${rtLive("now", now, now)}</time><i></i><span>agora</span></li>`;
+  const cut = today.findIndex(x => x.t.dueAt > now);
+  const before = cut < 0 ? today : today.slice(0, cut), after = cut < 0 ? [] : today.slice(cut);
+  const tl = today.length
+    ? `<ul class="rt-tl">${before.map(li).join("")}${nowLi}${after.map(li).join("")}</ul>`
+    : `<div class="rp-activity-empty">Nenhum prazo hoje.</div>`;
+  return `
+    <div class="rp-title">Prazos de hoje</div>
+    <div class="rt-kpi">
+      <div class="ok"><b>${pct === null ? "—" : `${pct}<em>%</em>`}</b><span>no prazo no mês</span></div>
+      <div class="bad${lateNow ? "" : " zero"}"><b>${lateNow}</b><span>em atraso agora</span></div>
+    </div>
+    ${tl}`;
+}
+
+// O que muda de estado com o tempo (passou do prazo, subiu um nível, virou o dia): se mudou, redesenha.
+function rtLiveSignature(scoped, now){
+  return agendaIso(now) + "|" + scoped.map(r => {
+    const t = todayOccurrence(r, now);
+    const hang = hangingOccurrences(r, now);
+    const lv = (t && t.state === "late" ? escalationLevelsReached(r, t.period, now).length : 0)
+      + hang.reduce((n, h) => n + escalationLevelsReached(r, h.period, now).length, 0);
+    return r.id + ":" + (t ? t.state + (t.dueAt <= now ? "<" : ">") : "-") + ":" + hang.length + ":" + lv;
+  }).join(",");
+}
+
+function rtStopTick(){
+  if(rtTickTimer){ clearInterval(rtTickTimer); rtTickTimer = null; }
+}
+function rtEnsureTick(){
+  if(rtTickTimer) return;
+  rtTickTimer = setInterval(() => {
+    const tab = document.getElementById("routines-tab");
+    if(state.tab !== "routines" || !tab || tab.style.display === "none"){ rtStopTick(); return; }
+    if(state.routinesView !== "agenda") return;
+    const now = new Date();
+    const sig = rtLiveSignature(scopedRoutines(), now);
+    if(sig !== rtTickSig){ renderRoutines(); return; }
+    tab.querySelectorAll("[data-rt-live]").forEach(el => {
+      el.textContent = rtLiveText(el.dataset.rtLive, el.dataset.rtLive === "now" ? now : new Date(+el.dataset.rtDue), now);
+    });
+  }, 30000);
+}
+
+async function setRoutinePaused(id, pause){
+  if(!canManage()) return;
+  const routine = ROUTINES.find(r => r.id === id);
+  if(!routine) return;
+  const today = agendaIso(todayMidnight());
+  const newRoutines = ROUTINES.map(r => r.id === id ? { ...r, pausedFrom: pause ? today : null, pausedUntil: null } : r);
+  await saveRoutinesArray(newRoutines);
+  showActionToast(pause ? `"${routine.title}" pausada` : `"${routine.title}" retomada`);
+}
+
+// #rotina=<id> (botão do Teams): abre a aba Rotinas, rola até a rotina e destaca por 2 s.
+function applyRotinaHash(){
+  const m = /^#rotina=([^&]+)/.exec(location.hash || "");
+  if(!m || !currentUser) return;
+  const id = decodeURIComponent(m[1]);
+  history.replaceState(null, "", location.pathname + location.search); // o mesmo link pode ser aberto de novo
+  const r = ROUTINES.find(x => x.id === id);
+  state.tab = "routines";
+  state.routinesView = "agenda";
+  state.agendaDay = null;
+  if(r && state.routineArea !== "todos" && state.routineArea !== r.sector) state.routineArea = "todos";
+  rtFlash = id;
+  renderTabs();
+  const sel = `[data-routine-row="${CSS.escape(id)}"]`;
+  const el = document.querySelector(`#routines-list-agenda ${sel}`) || document.querySelector(`#routines-hang ${sel}`);
+  if(el) el.scrollIntoView({ block: "center", behavior: "smooth" });
+  clearTimeout(rtFlashTimer);
+  rtFlashTimer = setTimeout(() => {
+    rtFlash = null;
+    document.querySelectorAll(".rt-flash").forEach(e => e.classList.remove("rt-flash"));
+  }, 2000);
+}
+window.addEventListener("hashchange", applyRotinaHash);
 
 function wireRoutineListEvents(container){
   if(!container) return;
@@ -7184,6 +7520,12 @@ function wireRoutineListEvents(container){
   });
   container.querySelectorAll("[data-delete-routine]").forEach(btn => {
     btn.addEventListener("click", () => deleteRoutine(btn.getAttribute("data-delete-routine")));
+  });
+  container.querySelectorAll("[data-pause-routine]").forEach(btn => {
+    btn.addEventListener("click", () => setRoutinePaused(btn.getAttribute("data-pause-routine"), btn.getAttribute("data-pause-action") === "pause"));
+  });
+  container.querySelectorAll("[data-rt-hang-more]").forEach(btn => {
+    btn.addEventListener("click", () => { rtHangAll = !rtHangAll; renderRoutines(); });
   });
 }
 
@@ -7242,11 +7584,12 @@ function routineFrequencyRingsHTML(scoped){
     {key:"semanal", label:"Semanal"},
     {key:"mensal", label:"Mensal"},
     {key:"anual", label:"Anual"},
+    {key:"datas", label:"Datas"},
   ];
   const r = 26, circumference = 2 * Math.PI * r;
   let visibleIndex = 0;
   const cellsHTML = groups.map(g => {
-    const items = scoped.filter(it => it.frequency === g.key);
+    const items = scoped.filter(it => ((it.schedule && it.schedule.mode) || it.frequency) === g.key);
     if(!items.length) return "";
     const doneCount = items.filter(it => routineStatus(it).done).length;
     const total = items.length;
@@ -7270,6 +7613,7 @@ function routineFrequencyRingsHTML(scoped){
 }
 
 function routineProgressPanelHTML(scoped){
+  const deadlines = rtDeadlinesHTML(scoped, new Date());
   const recent = recentRoutineCompletions(scoped, 4);
   const activityHTML = recent.length
     ? recent.map((item, i) => `
@@ -7279,6 +7623,8 @@ function routineProgressPanelHTML(scoped){
         </div>`).join("")
     : `<div class="rp-activity-empty">Nenhuma conclusão ainda neste período.</div>`;
   return `
+    ${deadlines}
+    <div class="rp-divider"></div>
     <div class="rp-title">Progresso por frequência</div>
     <div class="rf-grid">${routineFrequencyRingsHTML(scoped)}</div>
     <div class="rp-divider"></div>
@@ -7321,6 +7667,7 @@ function routineCompositionHTML(sectorRoutines){
     {key:"semanal", label:"Semanal"},
     {key:"mensal", label:"Mensal"},
     {key:"anual", label:"Anual"},
+    {key:"datas", label:"Datas"},
   ];
   const total = sectorRoutines.length;
   const rowsHTML = groups.map((g, i) => {
@@ -7339,26 +7686,34 @@ function routineCompositionHTML(sectorRoutines){
   `;
 }
 
-function isRoutineOnDay(r, weekdayIdx){
-  if(r.frequency === "diaria") return true;
-  if(r.frequency === "semanal") return !(r.scheduledDays || []).length || r.scheduledDays.includes(weekdayIdx);
-  return false;
+function isRoutineOnDay(r, date){
+  return !!occursOn(r.schedule || normalizeRoutine(r).schedule, date);
 }
+
+// Ordem na agenda de hoje: atrasadas, vencendo, no prazo, feitas, pausadas; depois pelo horário.
+const RT_STATE_RANK = { late: 0, warn: 1, ok: 2, done: 3, paused: 4 };
 
 function renderRoutinesAgenda(){
   syncRoutineAreaFilter(document.getElementById("routines-agenda-area-filter"));
 
+  const now = new Date();
   const scoped = scopedRoutines();
   const weekDates = currentWeekDates();
-  const todayIdx = new Date().getDay();
+  const todayIdx = now.getDay();
   const selectedIdx = (state.agendaDay === undefined || state.agendaDay === null) ? todayIdx : state.agendaDay;
   const selectedDate = weekDates[selectedIdx];
   const isToday = selectedIdx === todayIdx;
 
+  const hangEl = document.getElementById("routines-hang");
+  if(hangEl){
+    hangEl.innerHTML = rtHangHTML(scoped, now);
+    wireRoutineListEvents(hangEl);
+  }
+
   const stripEl = document.getElementById("routines-week-strip");
   if(stripEl){
     stripEl.innerHTML = weekDates.map((d, i) => {
-      const hasAny = scoped.some(r => isRoutineOnDay(r, i));
+      const hasAny = scoped.some(r => isRoutineOnDay(r, d));
       const cls = ["strip-day"];
       if(i === todayIdx) cls.push("today");
       else if(i === selectedIdx) cls.push("selected");
@@ -7371,11 +7726,15 @@ function renderRoutinesAgenda(){
     }).join("");
   }
 
-  let dayRoutines = scoped.filter(r => isRoutineOnDay(r, selectedIdx));
-  if(isToday){
-    dayRoutines = dayRoutines.concat(scoped.filter(r => (r.frequency === "mensal" || r.frequency === "anual") && !routineStatus(r).done));
-  }
-  dayRoutines.sort((a, b) => (a.title || "").localeCompare(b.title || ""));
+  const selIso = agendaIso(selectedDate);
+  const rank = r => {
+    const p = routineSlaPeriod(r, selectedDate);
+    return p ? RT_STATE_RANK[occurrenceState(r, p, now).state] : 9;
+  };
+  const dayRoutines = scoped.filter(r => isRoutineOnDay(r, selectedDate))
+    .map(r => ({ r, k: isToday ? rank(r) : 0 }))
+    .sort((a, b) => a.k - b.k || (a.r.dueTime || "").localeCompare(b.r.dueTime || "") || (a.r.title || "").localeCompare(b.r.title || ""))
+    .map(x => x.r);
   const doneCount = dayRoutines.filter(r => routineStatus(r, selectedDate).done).length;
 
   const headEl = document.getElementById("routines-agenda-head");
@@ -7395,6 +7754,7 @@ function renderRoutinesAgenda(){
     listEl.innerHTML = dayRoutines.length
       ? dayRoutines.map(r => routineCardHTML(r, selectedDate)).join("")
       : `<div class="admin-list-item">${scoped.length ? "Nada programado para este dia." : "Nenhuma rotina cadastrada ainda."}</div>`;
+    listEl.dataset.day = selIso;
     wireRoutineListEvents(listEl);
   }
 
@@ -7409,6 +7769,9 @@ function renderRoutinesAgenda(){
       }));
     }
   }
+
+  rtTickSig = rtLiveSignature(scoped, now);
+  rtEnsureTick();
 }
 
 function renderRoutinesDetail(){
@@ -7442,6 +7805,7 @@ function renderRoutinesDetail(){
     {key:"semanal", label:"Semanais"},
     {key:"mensal", label:"Mensais"},
     {key:"anual", label:"Anuais"},
+    {key:"datas", label:"Datas"},
   ];
   bodyEl.innerHTML = groups.map(g => {
     const rows = sectorRoutines.filter(r => r.frequency === g.key).sort((a, b) => (a.title || "").localeCompare(b.title || ""));
@@ -7538,11 +7902,11 @@ async function toggleRoutineCompletion(id, dateStr){
   // vale pra esse dia específico, não pra "hoje" fixo, senão uma rotina de segunda+sexta
   // marcada enquanto se vê sexta acabaria concluindo o dia errado.
   const viewDate = dateStr ? new Date(`${dateStr}T00:00:00`) : undefined;
-  const { period, done } = routineStatus(routine, viewDate);
+  const { period, done, completion } = routineStatus(routine, viewDate);
   const newRoutines = ROUTINES.map(r => {
     if(r.id !== id) return r;
     const completions = done
-      ? (r.completions || []).filter(c => c.period !== period)
+      ? (r.completions || []).filter(c => c.period !== completion.period)
       : [...(r.completions || []), { period, at: new Date().toISOString(), byUid: currentUser ? currentUser.uid : "", byName: currentUser ? (currentUser.name || currentUser.email) : "" }];
     return { ...r, completions };
   });
@@ -7587,7 +7951,7 @@ const routineSwitchOn = id => document.getElementById(id).classList.contains("on
 // Seleciona o valor no <select>; se a rotina tiver um valor fora das opções, cria a opção.
 function setSelectValue(sel, value, label){
   if(!Array.from(sel.options).some(o => o.value === String(value))){
-    const o = document.createElement("option"); o.value = String(value); o.textContent = label; sel.appendChild(o);
+    const o = document.createElement("option"); o.value = String(value); o.textContent = label; o.dataset.extra = "1"; sel.appendChild(o);
   }
   sel.value = String(value);
 }
@@ -7666,6 +8030,7 @@ function wireRoutineScheduleForm(){
 
 // Preenche a parte de calendário/prazo da janela a partir de uma rotina já normalizada (ou null = nova).
 function fillRoutineSlaForm(r){
+  document.querySelectorAll("#routine-modal-overlay option[data-extra]").forEach(o => o.remove());
   routineSched = blankRoutineSchedule(r ? r.schedule : null);
   const today = todayMidnight();
   routineCalView = new Date(today.getFullYear(), today.getMonth(), 1);
@@ -8114,6 +8479,7 @@ function renderTabs(){
   if(agoraseiTab) agoraseiTab.style.display = state.tab === "agorasei" ? "" : "none";
   if(planilhasTab) planilhasTab.style.display = state.tab === "planilhas" ? "" : "none";
 
+  if(state.tab !== "routines") rtStopTick();
   if(state.tab === "overview") renderOverview();
   else if(state.tab === "board") render();
   else if(state.tab === "backlog") renderBacklog();
@@ -9580,6 +9946,7 @@ async function handleAuthedUser(fbUser){
     refreshSectorDependentUI();
     showApp();
     renderTabs();
+    applyRotinaHash();
 
     storageMode = "firebase";
     const note = document.getElementById("storage-note");
@@ -9636,6 +10003,20 @@ async function handleAuthedUser(fbUser){
         });
       }catch(e){
         console.error("Falha ao iniciar a base do Agora Eu Sei:", e);
+      }
+      // Avisos já enviados pelo robô das rotinas (documento pode não existir: vale vazio).
+      try{
+        if(storageMode === "firebase" && firebaseReady){
+          if(rtAvisosUnsub){ try{ rtAvisosUnsub(); }catch(e){} }
+          rtAvisosUnsub = fsOnSnapshot(fsDoc(db, "boards", "crediffato-rotinas-avisos"), (snap) => {
+            RT_AVISOS = snap.exists() ? ((snap.data() || {}).sent || {}) : {};
+            if(state.tab === "routines") renderRoutines();
+          }, (err) => {
+            console.error("Erro ao ler os avisos das rotinas:", err);
+          });
+        }
+      }catch(e){
+        console.error("Falha ao ler os avisos das rotinas:", e);
       }
       // Conectado é o estado normal: não ocupa uma faixa do board. Só os avisos (modo local, falha) aparecem.
       note.textContent = "";
@@ -9872,6 +10253,7 @@ async function handlePasswordResetLink(oobCode){
     refreshSectorDependentUI();
     showApp();
     renderTabs();
+    applyRotinaHash();
     // Deixa bem claro que isso não é o board compartilhado de verdade — sem esse aviso,
     // alguém pode achar que está vendo/editando os dados reais da equipe quando na verdade
     // é só uma cópia local deste navegador, perdida ao recarregar.
