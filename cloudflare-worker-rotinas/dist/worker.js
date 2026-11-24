@@ -861,6 +861,22 @@ export function exampleCard(boardUrl, now) {
   return cardFor('gestor', r, { period: iso(due), dueAt: due, lateMin: 90 }, {}, boardUrl, now);
 }
 
+// Exemplos (marcados como exemplo) dos cartões novos, enviados junto com o teste do /verifica.
+export function exampleDemandCard(boardUrl, now) {
+  const dueAt = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 15, 0);
+  return demandCard({ kind: 'lembrete1', id: 'exemplo', title: 'Exemplo: Revisar scripts de cobrança', area: 'ql', sev: 'alta', due: iso(dueAt), dueTime: '15:00', dueAt, lateMin: 0 },
+    'Qualidade', 'Carla Souza', boardUrl, new Date(dueAt.getTime() - 30 * MIN));
+}
+
+export function exampleSummaryCard(boardUrl, now) {
+  return summaryCard('Qualidade (exemplo)', {
+    today: [{ id: 'a', title: 'Revisar scripts de cobrança', dueTime: '15:00', assigneeName: 'Carla Souza' }, { id: 'b', title: 'Ajustar régua de cobrança', dueTime: '18:00', assigneeName: '' }],
+    overdue: [{ id: 'c', title: 'Atualizar mailing do convênio', due: iso(addDays(now, -3)), dueTime: '18:00', assigneeName: 'Rui Pereira' }],
+    routines: [{ title: 'Conferência de caixa', dueTime: '10:00', assigneeName: 'Natanael Correa' }, { title: 'Backup das planilhas', dueTime: '15:00', assigneeName: 'Natanael Correa' }],
+    routinesLate: 1,
+  }, boardUrl, now);
+}
+
 function testCard(boardUrl) {
   return adaptiveCard({
     label: 'Teste do aviso de rotinas', warn: true, title: 'O robô dos avisos consegue falar com você no Teams',
@@ -1149,7 +1165,10 @@ export async function verifica(env, io, email) {
     else {
       out.teams = await postTeams(env, io, email, testCard(env.BOARD_URL));
       // Junto com o teste, um exemplo de como chega um aviso de atraso (marcado como exemplo).
-      if (out.teams) await postTeams(env, io, email, exampleCard(env.BOARD_URL, wallNow()));
+      if (out.teams) {
+        const now = wallNow();
+        for (const card of [exampleCard(env.BOARD_URL, now), exampleDemandCard(env.BOARD_URL, now), exampleSummaryCard(env.BOARD_URL, now)]) await postTeams(env, io, email, card);
+      }
       if (!out.teams) out.erros.push('teams: o Workflow não aceitou a mensagem');
     }
   }
