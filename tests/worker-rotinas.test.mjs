@@ -39,8 +39,8 @@ const routine = (extra = {}) => ({
 const fields = obj => toFs(obj).mapValue.fields;
 
 // Firestore + Teams falsos. Registra todas as chamadas.
-function fakeIo({ routines = [routine()], avisos = null, hookStatus = () => 202, evDocs = [], writeStatus = 200, queryStatus = 200, dir = directory, board = {} } = {}) {
-  const store = { avisos, calls: [], posts: [], patches: [], queries: [] };
+function fakeIo({ routines = [routine()], avisos = null, hookStatus = () => 202, evDocs = [], writeStatus = 200, queryStatus = 200, dir = directory, board = {}, keepSummary = false } = {}) {
+  const store = { avisos, calls: [], posts: [], summaries: [], patches: [], queries: [] };
   const json = (status, body) => new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } });
   store.fetch = async (url, init = {}) => {
     const method = init.method || 'GET';
@@ -51,6 +51,8 @@ function fakeIo({ routines = [routine()], avisos = null, hookStatus = () => 202,
         ? json(200, { idToken: 'tok' }) : json(400, { error: { message: 'INVALID_PASSWORD' } });
     }
     if (url === HOOK) {
+      // O resumo do dia (09:00–12:00, seg–sex) é testado à parte; aqui ele não entra na conta dos outros avisos.
+      if (!keepSummary && JSON.stringify(body.card).includes('Resumo do dia')) { store.summaries.push(body); return new Response('', { status: 202 }); }
       store.posts.push(body);
       const s = hookStatus(body);
       return new Response('', { status: s });
@@ -194,7 +196,7 @@ test('pendência de ontem escala uma vez', { skip: notUtc }, async () => {
     { period: '2026-12-05' }, { period: '2026-12-06' }] })] });
   const r1 = await runCycle(env, wall(8, 9, 0), io);
   assert.deepEqual(io.posts.map(p => p.email).sort(), ['ana@muffatocombr.onmicrosoft.com', 'gina@muffatocombr.onmicrosoft.com', 'pedro@muffatocombr.onmicrosoft.com']);
-  assert.deepEqual(r1.sent.sort(), ['rt_a|2026-12-07|admin', 'rt_a|2026-12-07|gestor', 'rt_a|2026-12-07|sup']);
+  assert.deepEqual(r1.sent.filter(k => !k.startsWith('resumo:')).sort(), ['rt_a|2026-12-07|admin', 'rt_a|2026-12-07|gestor', 'rt_a|2026-12-07|sup']);
   assert.match(JSON.stringify(io.posts.find(p => p.email === 'ana@muffatocombr.onmicrosoft.com').card), /ontem, 12:00/);
   const n = io.posts.length;
   await runCycle(env, wall(8, 9, 15), io);
@@ -583,4 +585,53 @@ test('demanda: item fixo do código também avisa; e-mail do Teams do cadastro t
   await runCycle(env, wall(8, 9, 10), io);
   assert.deepEqual(emails(io), ['csouza@muffatocombr.onmicrosoft.com']);
   assert.match(txt(io, 0), /Amostragem por Operador/);
+});
+
+// ---------- resumo do dia por setor ----------
+
+const resumoBoard = () => demandBoard({
+  customItems: [
+    { id: 'N1', area: 'ql', sev: 'alta', title: 'Revisar scripts de cobrança', status: 'aberto', custom: true },
+    { id: 'N2', area: 'ql', sev: 'media', title: 'Atrasada de ontem', status: 'aberto', custom: true },
+    { id: 'N3', area: 'op', sev: 'media', title: 'Demanda de Operações', status: 'aberto', custom: true },
+  ],
+  stages: { N1: 'board', N2: 'board', N3: 'board' }, assignees: { N1: 'carla@x.com', N2: 'rui@x.com', N3: 'sam@x.com' },
+  dueDates: { N1: '2026-12-08', N2: '2026-12-07', N3: '2026-12-08' }, dueTimes: { N1: '15:00' },
+});
+const resumos = io => io.summaries.map(b => ({ to: b.email, t: JSON.stringify(b.card) }));
+
+test('resumo do dia: seg a sex às 09:00, só para os colaboradores do setor, sem admin e sem repetir', { skip: notUtc }, async () => {
+  const dir = [...directory, { uid: 'u_sam2', email: 'sam2@x.com', name: 'Sam Dois', role: 'operador', assignedAreas: ['op'] }];
+  const io = fakeIo({ routines: [routine({ dueTime: '12:00', completions: [{ period: '2026-12-07' }] })], dir, board: resumoBoard() });
+  await runCycle(env, wall(8, 8, 55), io);
+  assert.equal(io.summaries.length, 0, 'antes das 09:00 não sai');
+  await runCycle(env, wall(8, 9, 5), io);
+  const q = resumos(io).filter(x => /Qualidade/.test(x.t));
+  assert.deepEqual(q.map(x => x.to).sort(), ['carla@muffatocombr.onmicrosoft.com', 'gina@muffatocombr.onmicrosoft.com', 'pedro@muffatocombr.onmicrosoft.com', 'rui@muffatocombr.onmicrosoft.com'], 'só do setor, sem admin nem desativado');
+  assert.match(q[0].t, /Revisar scripts de cobrança/); assert.match(q[0].t, /15:00/);
+  assert.match(q[0].t, /Atrasada de ontem/); assert.match(q[0].t, /DEMANDAS ATRASADAS/);
+  assert.doesNotMatch(q[0].t, /Demanda de Operações/, 'demanda de outro setor não aparece');
+  assert.match(q[0].t, /ROTINAS DE HOJE/); assert.match(q[0].t, /Auditoria de 10 atendimentos/); assert.match(q[0].t, /Carla Souza/);
+  const n = io.summaries.length;
+  await runCycle(env, wall(8, 9, 40), io);
+  await runCycle(env, wall(8, 11, 30), io);
+  assert.equal(io.summaries.length, n, 'uma vez por dia');
+  await runCycle(env, wall(9, 9, 5), io);
+  assert.ok(io.summaries.length > n, 'no dia seguinte sai de novo');
+});
+
+test('resumo do dia: fim de semana não recebe; setor sem nada para o dia não recebe; atrasado robô ainda manda até as 12:00', { skip: notUtc }, async () => {
+  const sab = fakeIo({ routines: [], board: resumoBoard() });
+  await runCycle(env, wall(12, 9, 10), sab);   // 12/12/2026 é sábado
+  await runCycle(env, wall(13, 10, 0), sab);   // domingo
+  assert.equal(sab.summaries.length, 0);
+  const vazio = fakeIo({ routines: [], board: demandBoard({ customItems: [], dueDates: {}, assignees: {}, stages: {} }) });
+  await runCycle(env, wall(8, 9, 10), vazio);
+  assert.equal(vazio.summaries.length, 0);
+  const tarde = fakeIo({ routines: [], board: resumoBoard() });
+  await runCycle(env, wall(8, 11, 50), tarde);
+  assert.ok(tarde.summaries.length > 0, 'robô atrasado, mas ainda antes das 12:00');
+  const fora = fakeIo({ routines: [], board: resumoBoard() });
+  await runCycle(env, wall(8, 12, 5), fora);
+  assert.equal(fora.summaries.length, 0, 'depois das 12:00 não manda mais');
 });

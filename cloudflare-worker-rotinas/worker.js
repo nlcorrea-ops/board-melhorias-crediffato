@@ -21,7 +21,7 @@ import {
   normalizeRoutine, todayOccurrence, hangingOccurrences, escalationLevelsReached, reminderDue,
   recipients, recipientsFor, alertKey, setWallClockOffset,
 } from '../rotinas-sla.js';
-import { demandAlerts, DEMANDAS_LEMBRETE_MIN, DEMANDAS_REPETE_MIN, DEMANDAS_ESCALONAMENTO } from '../demandas-avisos.js';
+import { demandAlerts, demandSummary, summaryDue, isoDay, DEMANDAS_LEMBRETE_MIN, DEMANDAS_REPETE_MIN, DEMANDAS_ESCALONAMENTO } from '../demandas-avisos.js';
 
 const WALL_OFFSET_MIN = -180;
 setWallClockOffset(WALL_OFFSET_MIN);
@@ -173,23 +173,27 @@ function ahead(min) {
   return duration(min);
 }
 
+// Cabeçalho dos cartões. Texto puro (sem imagem): o logo é branco e sumiria no tema claro do Teams.
+// Cores semânticas (Accent/Attention/Warning/Good) e estilos de container se adaptam ao tema claro e escuro.
+function header(label, tone) {
+  return {
+    type: 'Container', style: 'emphasis', bleed: true,
+    items: [{
+      type: 'ColumnSet', columns: [
+        { type: 'Column', width: 'stretch', verticalContentAlignment: 'Center',
+          items: [{ type: 'TextBlock', text: 'CREDIFFATO · ROTINAS', size: 'Small', weight: 'Bolder', color: 'Accent', wrap: true }] },
+        { type: 'Column', width: 'auto', verticalContentAlignment: 'Center',
+          items: [{ type: 'TextBlock', text: label, weight: 'Bolder', color: tone, wrap: true }] },
+      ],
+    }],
+  };
+}
+
 function adaptiveCard({ label, warn, title, facts, url, subtitle, trail, why, boardUrl }) {
   const tone = warn ? 'Warning' : 'Attention';
   const base = (boardUrl || DEFAULT_BOARD_URL).replace(/#.*$/, '');
   const body = [
-    {
-      type: 'Container', style: 'emphasis', bleed: true,
-      items: [{
-        type: 'ColumnSet', columns: [
-          { type: 'Column', width: 'auto', verticalContentAlignment: 'Center',
-            items: [{ type: 'Image', url: base + 'logo.png', width: '28px', altText: 'Crediffato' }] },
-          { type: 'Column', width: 'stretch', verticalContentAlignment: 'Center',
-            items: [{ type: 'TextBlock', text: 'Crediffato · Rotinas', size: 'Small', weight: 'Bolder', isSubtle: true, wrap: true }] },
-          { type: 'Column', width: 'auto', verticalContentAlignment: 'Center',
-            items: [{ type: 'TextBlock', text: label, weight: 'Bolder', color: tone, wrap: true }] },
-        ],
-      }],
-    },
+    header(label, tone),
     {
       type: 'Container', style: warn ? 'warning' : 'attention', bleed: true, spacing: 'None',
       items: [
@@ -306,6 +310,67 @@ export function demandCard(a, sectorLabel, assigneeName, boardUrl, now) {
     label, warn: a.kind.startsWith('lembrete'), title: a.title, facts, boardUrl, subtitle, why,
     url: boardUrl || DEFAULT_BOARD_URL,
   });
+}
+
+const WEEKDAY = ['domingo', 'segunda-feira', 'terça-feira', 'quarta-feira', 'quinta-feira', 'sexta-feira', 'sábado'];
+const MAX_LINHAS = 6;
+
+const tile = (value, caption, color) => ({
+  type: 'Column', width: 'stretch', style: 'emphasis', verticalContentAlignment: 'Center', spacing: 'Small',
+  items: [
+    { type: 'TextBlock', text: String(value), size: 'ExtraLarge', weight: 'Bolder', color, horizontalAlignment: 'Center' },
+    { type: 'TextBlock', text: caption, size: 'Small', isSubtle: true, wrap: true, horizontalAlignment: 'Center', spacing: 'None' },
+  ],
+});
+
+// Uma linha da lista: coluna da hora/data (fixa) + título e responsável.
+const row = (when, whenColor, title, who) => ({
+  type: 'ColumnSet', spacing: 'Small', separator: false, columns: [
+    { type: 'Column', width: '52px', items: [{ type: 'TextBlock', text: when, weight: 'Bolder', color: whenColor, fontType: 'Monospace', size: 'Small' }] },
+    { type: 'Column', width: 'stretch', items: [
+      { type: 'TextBlock', text: title, wrap: true, weight: 'Bolder', size: 'Small' },
+      { type: 'TextBlock', text: who || 'sem responsável', size: 'Small', isSubtle: true, spacing: 'None', wrap: true },
+    ] },
+  ],
+});
+
+function section(title, color, rows) {
+  if (!rows.length) return [];
+  const out = [{ type: 'TextBlock', text: title.toUpperCase(), size: 'Small', weight: 'Bolder', color, spacing: 'Large', separator: true }, ...rows.slice(0, MAX_LINHAS)];
+  if (rows.length > MAX_LINHAS) out.push({ type: 'TextBlock', text: `e mais ${rows.length - MAX_LINHAS} no board`, size: 'Small', isSubtle: true, spacing: 'Small' });
+  return out;
+}
+
+// Resumo do dia de um setor. data = { today:[demandas que vencem hoje], overdue:[atrasadas], routines:[{title,dueTime,assigneeName}], routinesLate:n }.
+export function summaryCard(sectorLabel, data, boardUrl, now) {
+  const hoje = data.today.length, atras = data.overdue.length, rot = data.routines.length, rotAtras = data.routinesLate || 0;
+  const problema = atras > 0 || rotAtras > 0;
+  const body = [
+    header('Resumo do dia', problema ? 'Attention' : 'Good'),
+    {
+      type: 'Container', style: 'emphasis', bleed: true, spacing: 'None', items: [
+        { type: 'TextBlock', text: sectorLabel, size: 'ExtraLarge', weight: 'Bolder', wrap: true },
+        { type: 'TextBlock', text: `${WEEKDAY[now.getDay()]}, ${ddmm(now)}`, color: 'Accent', weight: 'Bolder', spacing: 'None' },
+        { type: 'TextBlock', text: problema ? 'Tem coisa atrasada pedindo atenção hoje.' : 'O que o setor tem para hoje.', isSubtle: true, wrap: true, spacing: 'Small' },
+      ],
+    },
+    {
+      type: 'ColumnSet', spacing: 'Medium', columns: [
+        tile(hoje, 'demandas vencem hoje', hoje ? 'Accent' : 'Default'),
+        tile(atras, 'demandas atrasadas', atras ? 'Attention' : 'Good'),
+        tile(rot, 'rotinas de hoje', rot ? 'Accent' : 'Default'),
+      ],
+    },
+    ...section('Demandas que vencem hoje', 'Accent', data.today.map(d => row(d.dueTime, 'Accent', d.title, d.assigneeName))),
+    ...section('Demandas atrasadas', 'Attention', data.overdue.map(d => row(`${d.due.slice(8)}/${d.due.slice(5, 7)}`, 'Attention', d.title, d.assigneeName))),
+    ...section('Rotinas de hoje', 'Default', data.routines.map(r => row(r.dueTime, 'Default', r.title, r.assigneeName))),
+  ];
+  if (rotAtras) body.push({ type: 'TextBlock', text: `Rotinas pendentes de dias anteriores: ${rotAtras}`, color: 'Attention', size: 'Small', weight: 'Bolder', spacing: 'Medium', wrap: true });
+  body.push({ type: 'TextBlock', text: `Você recebe porque é do setor ${sectorLabel}. O resumo sai às 09:00, de segunda a sexta.`, size: 'Small', isSubtle: true, wrap: true, spacing: 'Medium', separator: true });
+  return {
+    type: 'AdaptiveCard', $schema: 'http://adaptivecards.io/schemas/adaptive-card.json', version: '1.4', body,
+    actions: [{ type: 'Action.OpenUrl', title: 'Abrir no board', url: boardUrl || DEFAULT_BOARD_URL }],
+  };
 }
 
 export function exampleCard(boardUrl, now) {
@@ -449,6 +514,33 @@ export async function runCycle(env, nowWall, rawIo, opts = {}) {
         const assigneeName = a.assignee ? (a.assignee.name || a.assignee.email) : '';
         await deliverKey(a.key, list, () => demandCard(a, sectorLabel, assigneeName, boardUrl, nowWall));
       } catch (e) { if (!error) error = e; }
+    }
+
+    // Resumo do dia por setor: de segunda a sexta, a partir das 09:00, para os colaboradores do setor (admin não entra).
+    if (summaryDue(nowWall)) {
+      const day = isoDay(nowWall);
+      for (const sec of sectors) {
+        if (!sec || !sec.key) continue;
+        try {
+          const data = demandSummary(board, sec.key, nowWall);
+          data.routines = []; data.routinesLate = 0;
+          for (const raw of board.routines || []) {
+            if (!raw || raw.sector !== sec.key) continue;
+            const r = normalizeRoutine(raw);
+            const t = todayOccurrence(r, nowWall);
+            if (t && !t.done && t.state !== 'paused') {
+              const u = directory.find(x => x && x.uid === r.assigneeUid);
+              data.routines.push({ title: r.title, dueTime: r.dueTime, assigneeName: u ? (u.name || u.email) : '' });
+            }
+            data.routinesLate += hangingOccurrences(r, nowWall).length;
+          }
+          data.routines.sort((a, b) => a.dueTime.localeCompare(b.dueTime) || a.title.localeCompare(b.title));
+          if (!data.today.length && !data.overdue.length && !data.routines.length && !data.routinesLate) continue;
+          const people = directory.filter(u => u && !u.disabled && u.email && u.role !== 'admin' && (u.assignedAreas || []).indexOf(sec.key) >= 0)
+            .map(u => ({ uid: u.uid, email: u.email, name: u.name }));
+          await deliverKey('resumo:' + sec.key + '|' + day + '|dia', people, () => summaryCard(sec.label || sec.key, data, boardUrl, nowWall));
+        } catch (e) { if (!error) error = e; }
+      }
     }
 
     if (nowWall.getHours() >= PURGE_HOUR && !sent['purga|' + iso(nowWall)] && io.can(2)) {

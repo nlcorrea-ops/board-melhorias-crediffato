@@ -56,9 +56,8 @@ export function demandKindsNow(due, time, now) {
   return out.concat(Object.keys(DEMANDAS_ESCALONAMENTO).filter(l => now >= new Date(at.getTime() + DEMANDAS_ESCALONAMENTO[l] * MIN)));
 }
 
-// board = documento boards/crediffato já convertido (customItems, statuses, stages, assignees, dueDates, dueTimes, directory).
-// Devolve [{key, kind, id, title, area, sev, due, dueTime, dueAt, lateMin, assignee:{uid,email,name}|null}] dos avisos que valem agora.
-export function demandAlerts(board, now) {
+// Demandas em andamento (no board, não concluídas) que têm data de prazo, já com a hora limite e o responsável resolvido.
+function openDemands(board) {
   const b = board || {};
   const statuses = b.statuses || {}, stages = b.stages || {}, assignees = b.assignees || {};
   const dueDates = b.dueDates || {}, dueTimes = b.dueTimes || {};
@@ -67,23 +66,61 @@ export function demandAlerts(board, now) {
   const out = [];
   for (const it of items) {
     const due = dueDates[it.id];
-    const time = /^\d{2}:\d{2}$/.test(dueTimes[it.id] || '') ? dueTimes[it.id] : DEMANDAS_HORA_PADRAO;
-    const kinds = demandKindsNow(due, time, now);
-    if (!kinds.length) continue;
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(due || '')) continue;
     const status = statuses[it.id] !== undefined && statuses[it.id] !== '' ? statuses[it.id] : (it.status || 'aberto');
     if (status === 'concluido') continue;
     const stage = stages[it.id] !== undefined ? stages[it.id] : (it.custom ? 'backlog' : 'board');
     if (stage === 'backlog') continue;
+    const time = /^\d{2}:\d{2}$/.test(dueTimes[it.id] || '') ? dueTimes[it.id] : DEMANDAS_HORA_PADRAO;
     const email = String(assignees[it.id] !== undefined ? assignees[it.id] : (it.custom ? it.assignee || '' : '')).trim().toLowerCase();
-    const person = email ? directory.find(u => u && !u.disabled && String(u.email || '').toLowerCase() === email) : null;
+    const user = email ? directory.find(u => u && String(u.email || '').toLowerCase() === email) : null;
+    const person = user && !user.disabled ? { uid: user.uid, email: user.email, name: user.name } : null;
+    out.push({ it, due, time, person, assigneeName: user ? (user.name || user.email) : '' });
+  }
+  return out;
+}
+
+// board = documento boards/crediffato já convertido (customItems, statuses, stages, assignees, dueDates, dueTimes, directory).
+// Devolve [{key, kind, id, title, area, sev, due, dueTime, dueAt, lateMin, assignee:{uid,email,name}|null}] dos avisos que valem agora.
+export function demandAlerts(board, now) {
+  const out = [];
+  for (const { it, due, time, person } of openDemands(board)) {
+    const kinds = demandKindsNow(due, time, now);
     const at = demandDueAt(due, time);
     for (const kind of kinds) {
       out.push({
         key: demandKey(it.id, due, kind), kind, id: it.id, title: it.title || ('Demanda ' + it.id), area: it.area, sev: it.sev || '',
-        due, dueTime: time, dueAt: at, lateMin: Math.max(0, Math.floor((now - at) / MIN)),
-        assignee: person ? { uid: person.uid, email: person.email, name: person.name } : null,
+        due, dueTime: time, dueAt: at, lateMin: Math.max(0, Math.floor((now - at) / MIN)), assignee: person,
       });
     }
   }
   return out;
+}
+
+// ---------- resumo diário do setor ----------
+export const RESUMO_HORA = 9;        // sai a partir das 09:00...
+export const RESUMO_ATE_HORA = 12;   // ...e, se o robô atrasar, ainda sai até as 12:00 (depois disso, só no dia seguinte)
+
+// Dia útil (segunda a sexta) e dentro da janela do resumo. Fim de semana não recebe.
+export function summaryDue(now) {
+  const d = now.getDay();
+  return d >= 1 && d <= 5 && now.getHours() >= RESUMO_HORA && now.getHours() < RESUMO_ATE_HORA;
+}
+
+const p2 = n => String(n).padStart(2, '0');
+export const isoDay = d => d.getFullYear() + '-' + p2(d.getMonth() + 1) + '-' + p2(d.getDate());
+
+// Demandas de um setor para o resumo: as que vencem hoje (por hora) e as já atrasadas (da mais antiga). Sem filtro de início.
+export function demandSummary(board, sectorKey, now) {
+  const today = isoDay(now);
+  const today_ = [], overdue = [];
+  for (const d of openDemands(board)) {
+    if (d.it.area !== sectorKey) continue;
+    const row = { id: d.it.id, title: d.it.title || ('Demanda ' + d.it.id), sev: d.it.sev || '', due: d.due, dueTime: d.time, assigneeName: d.assigneeName };
+    if (d.due === today) today_.push(row);
+    else if (d.due < today) overdue.push(row);
+  }
+  today_.sort((a, b) => a.dueTime.localeCompare(b.dueTime) || a.title.localeCompare(b.title));
+  overdue.sort((a, b) => a.due.localeCompare(b.due) || a.title.localeCompare(b.title));
+  return { today: today_, overdue };
 }
