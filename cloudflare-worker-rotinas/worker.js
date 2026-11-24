@@ -525,9 +525,9 @@ export async function runCycle(env, nowWall, rawIo, opts = {}) {
         const sec = sectors.find(s => s && s.key === a.area);
         const sectorLabel = (sec && sec.label) || a.area;
         const list = a.kind.startsWith('lembrete')
-          ? (a.assignee && a.assignee.email ? [a.assignee] : [])
+          ? (a.assignees || []).filter(p => p.email)      // todos os responsáveis escolhidos
           : recipients(a.kind, a.area, directory).filter(p => p.email);
-        const assigneeName = a.assignee ? (a.assignee.name || a.assignee.email) : '';
+        const assigneeName = (a.assignees || []).map(p => p.name || p.email).join(', ');
         await deliverKey(a.key, list, () => demandCard(a, sectorLabel, assigneeName, boardUrl, nowWall));
       } catch (e) { if (!error) error = e; }
     }

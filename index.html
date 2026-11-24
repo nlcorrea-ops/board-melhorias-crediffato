@@ -2734,6 +2734,16 @@
   .card-controls .due-input{padding:4px 8px 4px 10px;}
   .card-controls .assignee-select:not(.has-value), .card-controls .due-input.is-empty{color:var(--text-low); border-style:dashed;}
   .card-controls .assignee-select.has-value{color:var(--text-hi);}
+  .asg{position:relative; display:inline-block; max-width:100%;}
+  .asg-btn{cursor:pointer; text-align:left; max-width:190px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;}
+  .asg-pop{position:fixed; z-index:400; min-width:210px; max-width:260px; max-height:230px; overflow:auto; padding:6px; border-radius:12px; border:1px solid var(--hairline);
+    background:var(--ink-1); box-shadow:0 18px 44px -14px #000c; display:flex; flex-direction:column; gap:2px; animation:modalPopIn .18s ease;}
+  .asg-pop[hidden]{display:none;}
+  .asg-opt{display:flex; align-items:center; gap:9px; padding:7px 9px; border-radius:8px; font-size:12.5px; color:var(--text-mid); cursor:pointer;}
+  .asg-opt:hover{background:var(--ink-2); color:var(--text-hi);}
+  .asg-opt input{accent-color:var(--brand-red); width:15px; height:15px; margin:0;}
+  .asg-opt:has(input:checked){color:var(--text-hi); font-weight:600;}
+  .asg-none{font-size:12px; color:var(--text-low); padding:6px 8px;}
   .due-hint{margin:-4px 0 8px;}
   .card{transition:transform .2s cubic-bezier(.2,.9,.3,1.2), background .15s ease, border-color .15s ease, box-shadow .2s ease, opacity .15s ease;}
   .card:hover{transform:translateY(-3px); box-shadow:0 14px 34px -14px var(--rail, #00000030), 0 0 0 1px color-mix(in srgb, var(--rail, transparent) 40%, transparent);}
@@ -3537,7 +3547,7 @@
         <div class="field-row">
           <label class="field">
             <span class="field-label">Responsável (opcional)</span>
-            <select id="f-assignee"><option value="">Sem responsável</option></select>
+            <div class="rt-pick" id="f-assignee" role="group" aria-label="Responsáveis"><span class="none">Escolha o setor para ver as pessoas</span></div>
           </label>
           <label class="field">
             <span class="field-label">Prazo *</span>
@@ -3734,7 +3744,8 @@
             <div class="day-picker" id="routine-wd"><button type="button" class="day-chip" data-wd="0">D</button><button type="button" class="day-chip" data-wd="1">S</button><button type="button" class="day-chip" data-wd="2">T</button><button type="button" class="day-chip" data-wd="3">Q</button><button type="button" class="day-chip" data-wd="4">Q</button><button type="button" class="day-chip" data-wd="5">S</button><button type="button" class="day-chip" data-wd="6">S</button></div></div></div>
           <div class="rt-fp" data-fp="mensal"><div class="field"><span class="field-label">Todo dia <span class="req">*</span></span>
             <div class="rt-md" id="routine-md"></div>
-            <div class="rt-md-x"><button type="button" data-md="1u">1º dia útil</button><button type="button" data-md="uu">Último dia útil</button><button type="button" data-md="ul">Último dia do mês</button></div></div></div>
+            <div class="rt-md-x"><button type="button" data-md="1u">1º dia útil</button><button type="button" data-md="uu">Último dia útil</button><button type="button" data-md="ul">Último dia do mês</button></div></div>
+            <button type="button" class="rt-switch" id="routine-window" role="switch" aria-checked="false"><span class="tg"></span><span>Aberta o mês todo<small>pode ser concluída desde o dia 1º e vence no dia escolhido; no mês seguinte começa uma nova</small></span></button></div>
           <div class="rt-fp" data-fp="anual"><p class="rt-hint" style="margin:0 0 12px;">Clique no calendário nas datas que se repetem todo ano (ex.: 10/01 e 10/07).</p></div>
           <div class="rt-fp" data-fp="datas"><p class="rt-hint" style="margin:0 0 12px;">Clique no calendário em cada data em que a rotina acontece. Vale só para essas datas.</p></div>
 
@@ -4788,6 +4799,19 @@ function itemAssignee(item){
   if(assigneesMap[item.id] !== undefined) return assigneesMap[item.id];
   return item.custom ? (item.assignee || "") : "";
 }
+// Responsáveis da demanda: o campo guarda os e-mails separados por vírgula (uma pessoa só = o formato antigo).
+function itemAssignees(item){
+  return String(itemAssignee(item) || "").split(",").map(x => x.trim()).filter(Boolean);
+}
+function assigneeMatches(item, filter){
+  if(filter === "todos") return true;
+  const list = itemAssignees(item);
+  return filter === "" ? list.length === 0 : list.includes(filter);
+}
+const assigneeLabel = (emails) => {
+  const names = emails.map(e => { const u = DIRECTORY.find(x => x.email === e); return (u && u.name) || e; });
+  return !names.length ? "Sem responsável" : names.length === 1 ? names[0] : `${names[0]} +${names.length - 1}`;
+};
 function itemDueDate(item){
   return dueDatesMap[item.id] || "";
 }
@@ -5478,8 +5502,9 @@ function playCardTransitions(container, prevRects){
 function cardHTML(item, index){
   const draggable = state.tab === "board" && state.view === "status";
   const stage = itemStage(item);
-  const assignee = itemAssignee(item);
-  const assigneeOptions = DIRECTORY.filter(u => (!u.disabled || u.email === assignee) && (u.role === "admin" || (u.assignedAreas || []).includes(item.area)) && (isAssignableByCurrentUser(u) || u.email === assignee));
+  const assigneeList = itemAssignees(item);
+  const assignee = assigneeList.join(",");
+  const assigneeOptions = DIRECTORY.filter(u => (!u.disabled || assigneeList.includes(u.email)) && (u.role === "admin" || (u.assignedAreas || []).includes(item.area)) && (isAssignableByCurrentUser(u) || assigneeList.includes(u.email)));
   const due = dueInfo(item);
   const completed = completedByInfo(item);
   const validation = validationInfo(item);
@@ -5506,10 +5531,12 @@ function cardHTML(item, index){
           <option value="andamento" ${item.status==="andamento"?"selected":""}>Em andamento</option>
           <option value="concluido" ${item.status==="concluido"?"selected":""}>Concluído</option>
         </select>
-        <select class="status-select assignee-select${assignee ? " has-value" : ""}" data-assignee-id="${item.id}" aria-label="Responsável por ${escapeHtml(item.title)}">
-          <option value="">Sem responsável</option>
-          ${assigneeOptions.map(u => `<option value="${escapeHtml(u.email)}" ${assignee===u.email?"selected":""}>${escapeHtml(u.name || u.email)}</option>`).join("")}
-        </select>
+        <div class="asg" data-assignee-id="${item.id}">
+          <button type="button" class="status-select assignee-select asg-btn${assignee ? " has-value" : ""}" aria-haspopup="true" aria-expanded="false" title="${escapeHtml(assigneeList.map(e => { const u = DIRECTORY.find(x => x.email === e); return (u && u.name) || e; }).join(", ") || "Sem responsável")}" aria-label="Responsáveis por ${escapeHtml(item.title)}">${escapeHtml(assigneeLabel(assigneeList))}</button>
+          <div class="asg-pop" hidden role="group" aria-label="Escolher responsáveis">
+            ${assigneeOptions.map(u => `<label class="asg-opt"><input type="checkbox" value="${escapeHtml(u.email)}" ${assigneeList.includes(u.email) ? "checked" : ""}><span>${escapeHtml(u.name || u.email)}</span></label>`).join("") || '<span class="asg-none">Ninguém disponível neste setor</span>'}
+          </div>
+        </div>
         <input type="date" class="due-input${due.value ? "" : " is-empty"}" data-due-id="${item.id}" data-due-state="${due.state}" value="${due.value}" aria-label="Prazo de ${escapeHtml(item.title)}" />
         ${due.value ? `<input type="time" class="due-time-input${dueTimesMap[item.id] ? "" : " is-empty"}" data-due-time-id="${item.id}" value="${escapeHtml(dueTimesMap[item.id] || "")}" title="Hora limite (vazio = 18:00). O responsável é avisado 1 hora antes." aria-label="Hora limite de ${escapeHtml(item.title)}" />` : ""}
       </div>
@@ -5599,7 +5626,7 @@ function passesFilter(item){
   const sevOk = state.sev === "todos" || item.sev === state.sev;
   const stOk = state.status === "todos" || item.status === state.status;
   const areaFilterOk = state.area === "todos" || item.area === state.area;
-  const assigneeOk = state.assignee === "todos" || itemAssignee(item) === state.assignee;
+  const assigneeOk = assigneeMatches(item, state.assignee);
   const areaOk = areasForUser().includes(item.area);
   return sevOk && stOk && areaFilterOk && assigneeOk && areaOk;
 }
@@ -5609,7 +5636,7 @@ function passesFilter(item){
 function passesFilterIgnoringStatus(item){
   const sevOk = state.sev === "todos" || item.sev === state.sev;
   const areaFilterOk = state.area === "todos" || item.area === state.area;
-  const assigneeOk = state.assignee === "todos" || itemAssignee(item) === state.assignee;
+  const assigneeOk = assigneeMatches(item, state.assignee);
   const areaOk = areasForUser().includes(item.area);
   return sevOk && areaFilterOk && assigneeOk && areaOk;
 }
@@ -5663,13 +5690,11 @@ function wireCardListeners(container){
     });
   });
 
-  container.querySelectorAll("select.assignee-select").forEach(sel => {
-    sel.addEventListener("click", e => e.stopPropagation());
-    sel.addEventListener("mousedown", e => e.stopPropagation());
-    sel.addEventListener("change", (e) => {
-      e.stopPropagation();
-      updateAssignee(e.target.getAttribute("data-assignee-id"), e.target.value);
-    });
+  container.querySelectorAll(".asg").forEach(box => {
+    const btn = box.querySelector(".asg-btn"), pop = box.querySelector(".asg-pop");
+    box.addEventListener("click", e => e.stopPropagation());
+    box.addEventListener("mousedown", e => e.stopPropagation());
+    btn.addEventListener("click", () => { if(asgOpen && asgOpen.box === box) asgClose(true); else { asgClose(true); asgOpenPop(box, btn, pop); } });
   });
 
   container.querySelectorAll(".due-input").forEach(inp => {
@@ -8895,6 +8920,7 @@ function blankRoutineSchedule(s){
     yearDates: Array.isArray(s.yearDates) ? s.yearDates.slice() : [],
     dates: Array.isArray(s.dates) ? s.dates.slice() : [],
     shift: s.shift || "depois",
+    monthWindow: !!s.monthWindow,
   };
 }
 
@@ -8925,6 +8951,7 @@ function renderRoutineCalendar(state, viewMonth){
   });
   document.querySelectorAll("#routine-wd .day-chip").forEach(b => b.classList.toggle("active", state.weekdays.includes(+b.dataset.wd)));
   setRoutineSwitch("routine-uteis", state.weekdaysOnly);
+  setRoutineSwitch("routine-window", state.monthWindow);
   const y = viewMonth.getFullYear(), m = viewMonth.getMonth(), today = todayMidnight();
   document.getElementById("routine-cal-t").textContent = `${RT_MONTHS[m]} ${y}`;
   const first = new Date(y, m, 1), last = new Date(y, m + 1, 0), occ = {}, moved = {};
@@ -8991,6 +9018,7 @@ function wireRoutineScheduleForm(){
     const w = t.closest("#routine-wd [data-wd]");
     if(w){ rtToggle(S.weekdays, +w.dataset.wd); refreshRoutineCalendar(); return; }
     if(t.closest("#routine-uteis")){ S.weekdaysOnly = !S.weekdaysOnly; refreshRoutineCalendar(); return; }
+    if(t.closest("#routine-window")){ S.monthWindow = !S.monthWindow; refreshRoutineCalendar(); return; }
     const c = t.closest("[data-cal]");
     if(c){ routineCalView = new Date(routineCalView.getFullYear(), routineCalView.getMonth() + (+c.dataset.cal), 1); refreshRoutineCalendar(); return; }
     const d = t.closest("#routine-cal-g .d[data-day]");
@@ -9041,6 +9069,7 @@ function readRoutineSlaForm(){
     mode: S.mode, weekdaysOnly: !!S.weekdaysOnly, weekdays: S.weekdays.slice().sort(numSort), monthDays,
     yearDates: S.yearDates.slice().sort(), dates: S.dates.slice().sort(), shift: S.shift || "depois",
   };
+  if(schedule.mode === "mensal" && S.monthWindow) schedule.monthWindow = true;
   if(schedule.mode === "semanal" && !schedule.weekdays.length) return {error: "Escolha pelo menos um dia da semana."};
   if(schedule.mode === "mensal" && !schedule.monthDays.length) return {error: "Escolha pelo menos um dia do mês."};
   if(schedule.mode === "anual" && !schedule.yearDates.length) return {error: "Clique no calendário em pelo menos uma data do ano."};
@@ -9145,7 +9174,8 @@ function refreshAssigneeOptionsForArea(){
   if(!areaSel || !sel) return;
   const area = areaSel.value;
   const options = DIRECTORY.filter(u => !u.disabled && (u.role === "admin" || (u.assignedAreas || []).includes(area)) && isAssignableByCurrentUser(u));
-  sel.innerHTML = '<option value="">Sem responsável</option>' + options.map(u => `<option value="${escapeHtml(u.email)}">${escapeHtml(u.name || u.email)}</option>`).join("");
+  const keep = Array.from(sel.querySelectorAll("button.on")).map(b => b.dataset.email);
+  sel.innerHTML = options.length ? options.map(u => `<button type="button" data-email="${escapeHtml(u.email)}" class="${keep.includes(u.email) ? "on" : ""}">${escapeHtml(u.name || u.email)}</button>`).join("") : '<span class="none">Ninguém disponível neste setor</span>';
 }
 
 function renderOverview(){
@@ -9230,9 +9260,10 @@ function renderOverview(){
   const load = {};
   opData.forEach(d => {
     if(d.status === "concluido") return;
-    const a = itemAssignee(d) || "";
-    if(!load[a]) load[a] = { aberto: 0, andamento: 0 };
-    load[a][d.status === "andamento" ? "andamento" : "aberto"]++;
+    for(const a of (itemAssignees(d).length ? itemAssignees(d) : [""])){
+      if(!load[a]) load[a] = { aberto: 0, andamento: 0 };
+      load[a][d.status === "andamento" ? "andamento" : "aberto"]++;
+    }
   });
   const loadRows = Object.entries(load).map(([email, c]) => ({ email, ...c, n: c.aberto + c.andamento }))
     .sort((x, y) => (x.email === "") - (y.email === "") || y.n - x.n);
@@ -9292,8 +9323,7 @@ function renderOverview(){
   const doneByAssignee = {};
   opData.forEach(d => {
     if(d.status !== "concluido") return;
-    const a = itemAssignee(d);
-    if(a) doneByAssignee[a] = (doneByAssignee[a] || 0) + 1;
+    for(const a of itemAssignees(d)) doneByAssignee[a] = (doneByAssignee[a] || 0) + 1;
   });
   const topRows = Object.entries(doneByAssignee).sort((a, b) => b[1] - a[1]).slice(0, 5).map(([email, count]) => {
     const person = DIRECTORY.find(u => u.email === email);
@@ -9927,6 +9957,31 @@ async function persistStatusHistoryEntry(id, entry){
   }
 }
 
+// Lista de responsáveis do cartão: abre sobre a página (posição fixa, não é cortada pelo cartão) e grava ao fechar.
+let asgOpen = null;
+function asgOpenPop(box, btn, pop){
+  const r = btn.getBoundingClientRect();
+  pop.hidden = false;
+  pop.style.top = Math.min(r.bottom + 4, window.innerHeight - 220) + "px";
+  pop.style.left = Math.min(r.left, window.innerWidth - 250) + "px";
+  btn.setAttribute("aria-expanded", "true");
+  asgOpen = { box, btn, pop, t: performance.now() };
+}
+function asgClose(save){
+  if(!asgOpen) return;
+  const { box, btn, pop } = asgOpen; asgOpen = null;
+  pop.hidden = true; btn.setAttribute("aria-expanded", "false");
+  if(!save) return;
+  const id = box.dataset.assigneeId, item = DATA.find(d => d.id === id); if(!item) return;
+  const chosen = Array.from(pop.querySelectorAll("input:checked")).map(i => i.value);
+  const before = itemAssignees(item);
+  if(chosen.join(",") !== before.join(",")) updateAssignee(id, chosen.join(","));
+}
+document.addEventListener("click", (e) => { if(asgOpen && !asgOpen.box.contains(e.target)) asgClose(true); });
+document.addEventListener("keydown", (e) => { if(e.key === "Escape" && asgOpen) asgClose(false); });
+// Rolar a página fecha a lista (ela é fixa na tela); ignora a rolagem de quem acabou de abrir e a da própria lista.
+window.addEventListener("scroll", (e) => { if(asgOpen && performance.now() - asgOpen.t > 400 && !asgOpen.pop.contains(e.target)) asgClose(true); }, true);
+
 async function updateAssignee(id, value){
   const item = DATA.find(d => d.id === id);
   if(!item) return;
@@ -10366,6 +10421,7 @@ async function removeCustomItem(id){
 }
 
 function openModal(){
+  const asgBox = document.getElementById("f-assignee"); if(asgBox) asgBox.innerHTML = "";   // abre sem ninguém marcado
   refreshAssigneeOptionsForArea();
   const attField = document.getElementById("f-attachment-field");
   if(attField) attField.style.display = (ATTACHMENTS_ENABLED && storageMode === "firebase" && firebaseReady) ? "" : "none";
@@ -10507,6 +10563,7 @@ document.getElementById("conclusion-form").addEventListener("submit", withSubmit
   await updateStatus(id, "concluido", reason);
 }));
 document.getElementById("f-area").addEventListener("change", refreshAssigneeOptionsForArea);
+document.getElementById("f-assignee").addEventListener("click", (e) => { const b = e.target.closest("button[data-email]"); if(b) b.classList.toggle("on"); });
 
 document.getElementById("add-form").addEventListener("submit", withSubmitGuard(async (e) => {
   e.preventDefault();
@@ -10521,7 +10578,7 @@ document.getElementById("add-form").addEventListener("submit", withSubmitGuard(a
   const area = document.getElementById("f-area").value;
   const sev = document.getElementById("f-sev").value;
   const obs = document.getElementById("f-obs").value;
-  const assignee = document.getElementById("f-assignee").value;
+  const assignee = Array.from(document.querySelectorAll("#f-assignee button.on")).map(b => b.dataset.email).join(",");
   const due = document.getElementById("f-due").value;
   if(!due){ dueErrorShow(true); document.getElementById("f-due").focus(); return; }
   const attInput = document.getElementById("f-attachment");

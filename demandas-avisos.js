@@ -72,25 +72,27 @@ function openDemands(board) {
     const stage = stages[it.id] !== undefined ? stages[it.id] : (it.custom ? 'backlog' : 'board');
     if (stage === 'backlog') continue;
     const time = /^\d{2}:\d{2}$/.test(dueTimes[it.id] || '') ? dueTimes[it.id] : DEMANDAS_HORA_PADRAO;
-    const email = String(assignees[it.id] !== undefined ? assignees[it.id] : (it.custom ? it.assignee || '' : '')).trim().toLowerCase();
-    const user = email ? directory.find(u => u && String(u.email || '').toLowerCase() === email) : null;
-    const person = user && !user.disabled ? { uid: user.uid, email: user.email, name: user.name } : null;
-    out.push({ it, due, time, person, assigneeName: user ? (user.name || user.email) : '' });
+    // Responsáveis: um ou mais e-mails separados por vírgula (uma pessoa só = formato antigo).
+    const raw = String(assignees[it.id] !== undefined ? assignees[it.id] : (it.custom ? it.assignee || '' : ''));
+    const users = raw.split(',').map(x => x.trim().toLowerCase()).filter(Boolean)
+      .map(e => directory.find(u => u && String(u.email || '').toLowerCase() === e)).filter(Boolean);
+    const persons = users.filter(u => !u.disabled).map(u => ({ uid: u.uid, email: u.email, name: u.name }));
+    out.push({ it, due, time, persons, person: persons[0] || null, assigneeName: users.map(u => u.name || u.email).join(', ') });
   }
   return out;
 }
 
 // board = documento boards/crediffato já convertido (customItems, statuses, stages, assignees, dueDates, dueTimes, directory).
-// Devolve [{key, kind, id, title, area, sev, due, dueTime, dueAt, lateMin, assignee:{uid,email,name}|null}] dos avisos que valem agora.
+// Devolve [{key, kind, id, title, area, sev, due, dueTime, dueAt, lateMin, assignee:{uid,email,name}|null (o 1º), assignees:[...] (todos)}] dos avisos que valem agora.
 export function demandAlerts(board, now) {
   const out = [];
-  for (const { it, due, time, person } of openDemands(board)) {
+  for (const { it, due, time, person, persons } of openDemands(board)) {
     const kinds = demandKindsNow(due, time, now);
     const at = demandDueAt(due, time);
     for (const kind of kinds) {
       out.push({
         key: demandKey(it.id, due, kind), kind, id: it.id, title: it.title || ('Demanda ' + it.id), area: it.area, sev: it.sev || '',
-        due, dueTime: time, dueAt: at, lateMin: Math.max(0, Math.floor((now - at) / MIN)), assignee: person,
+        due, dueTime: time, dueAt: at, lateMin: Math.max(0, Math.floor((now - at) / MIN)), assignee: person, assignees: persons,
       });
     }
   }

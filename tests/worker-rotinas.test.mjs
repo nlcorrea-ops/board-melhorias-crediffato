@@ -561,6 +561,13 @@ test('demanda: responsável recebe 1 h antes, 30 min antes e no prazo; atraso so
   assert.equal(io.posts.length, n, 'depois de 7 dias para de escalar');
 });
 
+test('demanda com vários responsáveis: o aviso prévio vai para todos os escolhidos', { skip: notUtc }, async () => {
+  const io = fakeIo({ routines: [], board: demandBoard({ assignees: { Nabc: 'carla@x.com, Rui@X.com' } }) });
+  await runCycle(env, wall(8, 14, 5), io);
+  assert.deepEqual(emails(io).sort(), ['carla@muffatocombr.onmicrosoft.com', 'rui@muffatocombr.onmicrosoft.com']);
+  assert.match(txt(io, 0), /Carla Souza, Rui/);
+});
+
 test('demanda: sem hora usa 18:00; concluída, backlog, sem responsável (lembrete) ou prazo antigo não avisam', { skip: notUtc }, async () => {
   const semHora = fakeIo({ routines: [], board: demandBoard({ dueTimes: {} }) });
   await runCycle(env, wall(8, 17, 10), semHora);

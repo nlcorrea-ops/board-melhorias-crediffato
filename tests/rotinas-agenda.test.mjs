@@ -62,3 +62,20 @@ test('mensal uu e ul em fev/2027', () => {
   assert.deepEqual(ds({ mode: 'mensal', monthDays: ['uu'], shift: 'manter' }, '2027-02-01', '2027-02-28'), ['2027-02-26']);
   assert.deepEqual(ds({ mode: 'mensal', monthDays: ['ul'], shift: 'manter' }, '2027-02-01', '2027-02-28'), ['2027-02-28']);
 });
+test('mensal aberta o mês todo: aberta desde o dia 1º, vence no fim do mês, nova no mês seguinte', () => {
+  const s = { mode: 'mensal', monthDays: ['ul'], shift: 'manter', monthWindow: true };
+  const on = d => { const o = occursOn(s, parseIso(d)); return o ? iso(o.date) : null; };
+  assert.equal(on('2026-12-01'), '2026-12-31');
+  assert.equal(on('2026-12-15'), '2026-12-31');
+  assert.equal(on('2026-12-31'), '2026-12-31');
+  assert.equal(on('2027-01-01'), '2027-01-31');   // começa uma nova no mês seguinte
+  assert.equal(on('2027-02-10'), '2027-02-28');
+  // sem a opção, só no dia
+  assert.equal(occursOn({ ...s, monthWindow: false }, parseIso('2026-12-15')), null);
+});
+test('mensal aberta o mês todo com último dia útil que cai em fim de semana', () => {
+  const s = { mode: 'mensal', monthDays: ['ul'], shift: 'depois', monthWindow: true };
+  // 31/10/2026 é sábado e 02/11 é feriado -> vence terça 03/11; a janela do mês de outubro vai até lá
+  const o = occursOn(s, parseIso('2026-10-20'));
+  assert.equal(iso(o.date), '2026-11-03');
+});

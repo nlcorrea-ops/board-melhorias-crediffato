@@ -82,7 +82,19 @@ export function occurrences(s, from, to) {
   return out.sort((a, b) => a.date - b.date);
 }
 
+// Mensal "aberta o mês todo" (s.monthWindow): a ocorrência vence no dia da regra (ex.: último dia do mês), mas
+// fica aberta desde o dia 1º do mês dela; no dia seguinte ao vencimento começa a do mês seguinte.
+// Devolve a ocorrência (com date = dia do vencimento) cuja janela contém `day`.
+function windowOn(s, day) {
+  for (const o of occurrences(s, day, addDays(day, 62))) {
+    const ref = o.movedFrom || o.date;
+    return new Date(ref.getFullYear(), ref.getMonth(), 1) <= day ? o : null;
+  }
+  return null;
+}
+
 export function occursOn(s, d) {
   const day = new Date(d.getFullYear(), d.getMonth(), d.getDate());
+  if (s && s.mode === 'mensal' && s.monthWindow) return windowOn(s, day);
   return occurrences(s, day, day)[0] || null;
 }
