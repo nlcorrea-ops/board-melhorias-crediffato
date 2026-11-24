@@ -285,3 +285,15 @@ test('recipientsFor: nomes escolhidos por nível e no lembrete, com volta ao pad
   assert.deepEqual(ids(recipientsFor({ ...r, notifyTo: { lembrete: ['o2'] } }, 'lembrete', dir)), ['o1']); // o2 é de outro setor
   assert.deepEqual(ids(eligibleFor('lembrete', 'ql', dir, 'o1')), ['a1', 'g1', 'o1', 's1', 's2']);
 });
+
+test('lembrete de 1 hora vale já em 24/11; atraso e escalonamento só a partir de SLA_START', async () => {
+  const { LEMBRETE_START } = await import('../rotinas-sla.js');
+  assert.ok(LEMBRETE_START < SLA_START);
+  const r = base({ frequency: 'diaria', schedule: { mode: 'diaria', weekdaysOnly: false }, dueTime: '18:00', createdAt: '2026-11-20T10:00:00' });
+  const dia = LEMBRETE_START;                                   // 24/11
+  assert.equal(reminderDue(r, dia, new Date(2026, 10, 24, 16, 59)), false, 'antes de 1 h antes');
+  assert.equal(reminderDue(r, dia, new Date(2026, 10, 24, 17, 12)), true, '48 min antes do prazo');
+  assert.equal(reminderDue(r, dia, new Date(2026, 10, 24, 18, 5)), false, 'depois do prazo não é lembrete');
+  assert.deepEqual(escalationLevelsReached(r, dia, new Date(2026, 10, 24, 21, 30)), [], 'atraso de hoje ainda não escala');
+  assert.equal(reminderDue(r, '2026-11-23', new Date(2026, 10, 23, 17, 30)), false, 'antes de LEMBRETE_START nada');
+});

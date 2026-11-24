@@ -12,6 +12,8 @@ import { iso, parseIso, addDays, occurrences, occursOn } from './rotinas-agenda.
 
 // Data em que a função vai ao ar. Antes dela, nada conta (preenchida na Task 10).
 export const SLA_START = '2026-11-25';
+// O lembrete "falta 1 hora" começa um dia antes do resto (atraso e escalonamento): avisar quem ainda vai entregar não incomoda ninguém.
+export const LEMBRETE_START = '2026-11-24';
 
 const LEVELS = ['sup', 'gestor', 'admin'];
 const ROLE = { sup: 'supervisor', gestor: 'gestor', admin: 'admin' };
@@ -158,7 +160,7 @@ export function reminderDue(r, period, now) {
   const n = normalizeRoutine(r);
   if (!(n.remindBeforeMin > 0)) return false;
   const due = dueAt(n, period);
-  if (completionFor(n, period) || !counts(n, period, due)) return false;
+  if (completionFor(n, period) || period < LEMBRETE_START || isPaused(n, period) || createdAfterDue(n, period, due)) return false;
   return due.getTime() - n.remindBeforeMin * MIN <= now.getTime() && now < due;
 }
 

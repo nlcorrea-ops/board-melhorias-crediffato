@@ -123,6 +123,8 @@ const __sla = (() => {
 
   // Data em que a função vai ao ar. Antes dela, nada conta (preenchida na Task 10).
   const SLA_START = '2026-11-25';
+  // O lembrete "falta 1 hora" começa um dia antes do resto (atraso e escalonamento): avisar quem ainda vai entregar não incomoda ninguém.
+  const LEMBRETE_START = '2026-11-24';
 
   const LEVELS = ['sup', 'gestor', 'admin'];
   const ROLE = { sup: 'supervisor', gestor: 'gestor', admin: 'admin' };
@@ -269,7 +271,7 @@ const __sla = (() => {
     const n = normalizeRoutine(r);
     if (!(n.remindBeforeMin > 0)) return false;
     const due = dueAt(n, period);
-    if (completionFor(n, period) || !counts(n, period, due)) return false;
+    if (completionFor(n, period) || period < LEMBRETE_START || isPaused(n, period) || createdAfterDue(n, period, due)) return false;
     return due.getTime() - n.remindBeforeMin * MIN <= now.getTime() && now < due;
   }
 
@@ -359,7 +361,7 @@ const __sla = (() => {
     }
     return out;
   }
-  return { SLA_START, setWallClockOffset, normalizeRoutine, dueAt, isPaused, occurrenceState, hangingOccurrences, todayOccurrence, escalationLevelsReached, reminderDue, recipients, eligibleFor, recipientsFor, alertKey, pruneCompletions, alertsForUser };
+  return { SLA_START, LEMBRETE_START, setWallClockOffset, normalizeRoutine, dueAt, isPaused, occurrenceState, hangingOccurrences, todayOccurrence, escalationLevelsReached, reminderDue, recipients, eligibleFor, recipientsFor, alertKey, pruneCompletions, alertsForUser };
 })();
 
 // ===== demandas-avisos.js =====
