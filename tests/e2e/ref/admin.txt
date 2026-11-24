@@ -23,6 +23,7 @@ STATUS:
 Todos
 Ativos
 Inativos
+
 PERFIL:
 Todos
 Operador
@@ -123,12 +124,12 @@ p.form-msg
 div.admin-card
 h3
 input.archive-search
-div.filter-group
+div.filter-group.seg
 span.fg-label
 button.active.filter-btn
 button.filter-btn
 button.filter-btn
-div.filter-group
+div.filter-group.seg
 span.fg-label
 button.active.filter-btn
 button.filter-btn

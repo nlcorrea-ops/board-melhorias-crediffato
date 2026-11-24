@@ -173,6 +173,7 @@
   #neon-scene[data-sky="noite"] .shade{background:rgba(14,6,30,.3);}
   #neon-scene[data-sky="noite"] .lights{opacity:1;}
   :root[data-theme="neon"] :is(.summary-group, .board-toolbar, .filters-row, .storage-note){text-shadow:0 1px 3px rgba(30,10,55,.9);}
+  :root[data-theme="neon"] :is(.filters-hint, .storage-note){color:var(--text-hi);}
   :root[data-theme="neon"] .summary-group{background:var(--glass-1); border:1px solid var(--hairline); border-radius:14px; padding:10px 14px; backdrop-filter:blur(8px); -webkit-backdrop-filter:blur(8px);}
   /* Acentos neon: botões principais em rosa com brilho. */
   :root[data-theme="neon"]{--brand-red:#ff3d9a;}
@@ -490,6 +491,19 @@
   .filter-group-minimal .filter-btn:hover{background:var(--ink-2); border-color:transparent;}
   .filter-group-minimal .filter-btn.active{background:color-mix(in srgb, var(--tc, var(--brand-red)) 24%, var(--ink-1)); border-color:color-mix(in srgb, var(--tc, var(--brand-red)) 65%, transparent);
     box-shadow:0 6px 16px -8px var(--tc, var(--brand-red));}
+  /* Pílula deslizante: os filtros curtos (prioridade, status, período, perfil) ficam numa bandeja e o destaque desliza até o ativo. */
+  .seg{position:relative; display:inline-flex; flex-wrap:wrap; align-items:center; gap:2px; padding:5px; width:fit-content; max-width:100%;
+    border:1px solid var(--hairline); border-radius:999px; background:var(--glass-1); -webkit-backdrop-filter:blur(10px); backdrop-filter:blur(10px);}
+  .seg::before{content:""; position:absolute; left:var(--x, 5px); top:var(--y, 5px); width:var(--w, 0px); height:var(--h, 0px); border-radius:999px; pointer-events:none; opacity:var(--o, 0);
+    background:color-mix(in srgb, var(--tc, var(--brand-red)) 26%, var(--ink-1)); border:1px solid var(--tc, var(--brand-red)); box-shadow:0 8px 20px -8px var(--tc, var(--brand-red));
+    transition:left .38s cubic-bezier(.2,.9,.3,1.1), top .3s ease, width .38s cubic-bezier(.2,.9,.3,1.1), height .3s ease, opacity .2s ease;}
+  .seg .fg-label{position:relative; z-index:1; padding:0 8px 0 12px;}
+  .seg .filter-btn{position:relative; z-index:1; background:transparent; border-color:transparent; box-shadow:none; padding:7px 14px;}
+  .seg .filter-btn:hover{background:transparent; color:var(--text-hi); border-color:transparent;}
+  .seg .filter-btn.active{background:transparent; border-color:transparent; box-shadow:none; color:var(--text-hi); font-weight:600;}
+  .seg .filter-btn.active.brand{background:transparent; color:var(--text-hi);}
+  .filters-panel .sc-grid{flex:1 1 100%; margin:0;}
+  @media (prefers-reduced-motion: reduce){ .seg::before{transition:none;} }
   @media (max-width:700px){
     .filter-group-minimal{flex-wrap:nowrap; overflow-x:auto; scrollbar-width:none; border-radius:999px;}
     .filter-group-minimal::-webkit-scrollbar{display:none;}
@@ -3056,21 +3070,21 @@
   </div>
 
   <div class="filters-panel" id="filters-panel">
-    <div class="filter-group" id="filters-sev">
+    <div class="filter-group seg" id="filters-sev">
       <span class="fg-label">Prioridade:</span>
       <button class="filter-btn active" data-filter="todos">Todos</button>
       <button class="filter-btn" data-filter="critica">Crítica</button>
       <button class="filter-btn" data-filter="alta">Alta</button>
       <button class="filter-btn" data-filter="media">Média</button>
     </div>
-    <div class="filter-group" id="filters-status">
+    <div class="filter-group seg" id="filters-status">
       <span class="fg-label">Status:</span>
       <button class="filter-btn active" data-status-filter="todos">Todos</button>
       <button class="filter-btn" data-status-filter="aberto">Em aberto</button>
       <button class="filter-btn" data-status-filter="andamento">Em andamento</button>
       <button class="filter-btn" data-status-filter="concluido">Concluído</button>
     </div>
-    <div class="filter-group" id="filters-area">
+    <div class="sc-grid" id="filters-area">
       <span class="fg-label">Setor:</span>
       <button class="filter-btn active" data-area-filter="todos">Todos</button>
     </div>
@@ -3310,13 +3324,13 @@
       <div class="admin-card" id="access-list-card">
         <h3>Acessos</h3>
         <input type="text" class="archive-search" id="user-search" placeholder="Pesquisar por nome ou e-mail..." aria-label="Pesquisar acessos" />
-        <div class="filter-group" id="user-status-filter" style="margin-top:14px;">
+        <div class="filter-group seg" id="user-status-filter" style="margin-top:14px;">
           <span class="fg-label">Status:</span>
           <button type="button" class="filter-btn active" data-user-status="todos">Todos</button>
           <button type="button" class="filter-btn" data-user-status="ativo">Ativos</button>
           <button type="button" class="filter-btn" data-user-status="inativo">Inativos</button>
         </div>
-        <div class="filter-group" id="user-role-filter" style="margin-top:10px;">
+        <div class="filter-group seg" id="user-role-filter" style="margin-top:10px;">
           <span class="fg-label">Perfil:</span>
           <button type="button" class="filter-btn active" data-user-role="todos">Todos</button>
           <button type="button" class="filter-btn" data-user-role="operador">Operador</button>
@@ -4254,6 +4268,23 @@ let lastMouseX = -9999, lastMouseY = -9999;
   }
   const set = () => { const hr = new Date().getHours(); scene.dataset.sky = hr >= 5 && hr < 11 ? "manha" : hr >= 11 && hr < 19 ? "tarde" : "noite"; };
   set(); setInterval(set, 10 * 60 * 1000);
+})();
+
+// Pílula deslizante (.seg): posiciona o destaque sob o botão ativo. Roda em cliques, mudança de aba e redimensionamento.
+(function segPill(){
+  const sync = () => document.querySelectorAll(".seg").forEach(el => {
+    const a = el.querySelector(".filter-btn.active");
+    if(!a || !a.offsetWidth){ el.style.setProperty("--o", "0"); return; }
+    el.style.setProperty("--x", a.offsetLeft + "px"); el.style.setProperty("--y", a.offsetTop + "px");
+    el.style.setProperty("--w", a.offsetWidth + "px"); el.style.setProperty("--h", a.offsetHeight + "px"); el.style.setProperty("--o", "1");
+  });
+  const later = () => { requestAnimationFrame(sync); setTimeout(sync, 80); setTimeout(sync, 400); };
+  document.addEventListener("click", later);
+  window.addEventListener("resize", later);
+  new MutationObserver(later).observe(document.body, { attributes: true, attributeFilter: ["data-aba"] });
+  if(document.fonts && document.fonts.ready) document.fonts.ready.then(later);
+  window.addEventListener("load", later);
+  later();
 })();
 // Celebração (demanda concluída, rotina concluída etc.): canvas PRÓPRIO, por cima de toda a
 // UI (ver #fx-canvas, z-index:500) -- desenhar isso junto com #bg-network (atrás de tudo,
@@ -5862,7 +5893,7 @@ function renderValidationsDone(box){
   const items = rtDoneFiltered();
   const btn = (grp, key, label, cur) => `<button type="button" class="filter-btn${cur === key ? " active" : ""}" data-val-${grp}="${key}">${label}</button>`;
   let html = `<p class="sub" style="margin:0 0 16px;">Só para acompanhar, não precisa validar. Clique na miniatura para abrir a evidência.</p>`
-    + `<div class="filter-group filter-group-minimal rt-filters"><span class="fg-label">Período:</span>${btn("period", "hoje", "Hoje", valPeriod)}${btn("period", "7d", "7 dias", valPeriod)}${btn("period", "30d", "30 dias", valPeriod)}`
+    + `<div class="filter-group seg rt-filters"><span class="fg-label">Período:</span>${btn("period", "hoje", "Hoje", valPeriod)}${btn("period", "7d", "7 dias", valPeriod)}${btn("period", "30d", "30 dias", valPeriod)}`
     + `<span class="fg-label" style="margin-left:14px;">Status:</span>${btn("sla", "todas", "Todas", valSla)}${btn("sla", "prazo", "No prazo", valSla)}${btn("sla", "atraso", "Com atraso", valSla)}</div>`;
   if(!items.length) html += emptyStateHTML("Nada por aqui", "Nenhuma rotina concluída neste período.");
   else{
@@ -8177,8 +8208,7 @@ function rtSectorStats(date){
 
 // Cartões de setor. items = [{key, label}]; attr = atributo de dados do botão. Se a lista de setores é a mesma da
 // renderização anterior, só atualiza classe, números e barra no mesmo elemento (a barra e o destaque animam).
-function rtRenderSectorCards(groupEl, items, selectedKey, attr, caption, date){
-  const stats = rtSectorStats(date);
+function rtRenderSectorCards(groupEl, items, selectedKey, attr, caption, stats){
   const sig = attr + "|" + items.map(i => i.key).join(",");
   const info = i => {
     const st = stats[i.key] || { done: 0, total: 0, late: 0 };
@@ -8211,7 +8241,7 @@ function syncRoutineAreaFilter(groupEl, date){
   if(!groupEl) return;
   const options = SECTORS.filter(s => areasForUser().includes(s.key));
   if(state.routineArea !== "todos" && !options.some(s => s.key === state.routineArea)) state.routineArea = "todos";
-  rtRenderSectorCards(groupEl, [{ key: "todos", label: "Todos" }, ...options.map(s => ({ key: s.key, label: s.label }))], state.routineArea, "data-routine-area", "Setor · andamento do dia", date || new Date());
+  rtRenderSectorCards(groupEl, [{ key: "todos", label: "Todos" }, ...options.map(s => ({ key: s.key, label: s.label }))], state.routineArea, "data-routine-area", "Setor · andamento do dia", rtSectorStats(date || new Date()));
 }
 
 function timeAgo(iso){
@@ -8438,7 +8468,7 @@ function renderRoutinesDetail(){
   if(!options.some(s => s.key === state.routineDetailArea)){
     state.routineDetailArea = options.length ? options[0].key : "";
   }
-  rtRenderSectorCards(areaFilterGroup, options.map(s => ({ key: s.key, label: s.label })), state.routineDetailArea, "data-routine-detail-area", "Setor (obrigatório) · andamento de hoje", new Date());
+  rtRenderSectorCards(areaFilterGroup, options.map(s => ({ key: s.key, label: s.label })), state.routineDetailArea, "data-routine-detail-area", "Setor (obrigatório) · andamento de hoje", rtSectorStats(new Date()));
 
   const compositionEl = document.getElementById("routines-composition-panel");
   if(!state.routineDetailArea){
@@ -9071,6 +9101,22 @@ function closeRoutineModal(){
   document.getElementById("routine-msg").textContent = "";
 }
 
+// Filtro de setor do board/backlog: cartões com concluídas/total das demandas e quantas estão atrasadas.
+function renderBoardSectorCards(){
+  const g = document.getElementById("filters-area"); if(!g) return;
+  const options = SECTORS.filter(s => areasForUser().includes(s.key));
+  if(state.area !== "todos" && !options.some(s => s.key === state.area)) state.area = "todos";
+  const stats = {}, add = k => (stats[k] = stats[k] || { done: 0, total: 0, late: 0 });
+  for(const d of visibleData()){
+    if(isArchived(d)) continue;
+    const st = add(d.area), all = add("todos");
+    st.total++; all.total++;
+    if(d.status === "concluido"){ st.done++; all.done++; }
+    else if(dueInfo(d).state === "atrasado"){ st.late++; all.late++; }
+  }
+  rtRenderSectorCards(g, [{ key: "todos", label: "Todos" }, ...options.map(s => ({ key: s.key, label: s.label }))], state.area, "data-area-filter", "Setor · demandas concluídas", stats);
+}
+
 function refreshFilterPanelOptions(){
   // Setor e Responsável dependem de SECTORS/DIRECTORY, que mudam em tempo real (setor novo
   // criado, acesso novo cadastrado, etc.) — por isso são regenerados aqui, junto com o resto
@@ -9079,9 +9125,7 @@ function refreshFilterPanelOptions(){
   if(areaFilterGroup){
     const options = SECTORS.filter(s => areasForUser().includes(s.key));
     if(state.area !== "todos" && !options.some(s => s.key === state.area)) state.area = "todos";
-    areaFilterGroup.innerHTML = '<span class="fg-label">Setor:</span>'
-      + `<button class="filter-btn${state.area === "todos" ? " active" : ""}" data-area-filter="todos">Todos</button>`
-      + options.map(s => `<button class="filter-btn${state.area === s.key ? " active" : ""}" data-area-filter="${s.key}">${s.label}</button>`).join("");
+    renderBoardSectorCards();
   }
   const assigneeSel = document.getElementById("filter-assignee");
   if(assigneeSel){
@@ -9425,6 +9469,7 @@ function renderTabs(){
   const filtersPanelEl = document.getElementById("filters-panel");
   const noGlobalFilters = isOperador || state.tab === "admin" || state.tab === "routines" || state.tab === "agorasei" || state.tab === "planilhas";
   if(globalFiltersRow) globalFiltersRow.style.display = noGlobalFilters ? "none" : "";
+  if(!noGlobalFilters) renderBoardSectorCards();
   if(filtersPanelEl && noGlobalFilters) filtersPanelEl.classList.remove("open");
 
   document.querySelectorAll("#main-nav button[data-tab]").forEach(b => b.classList.toggle("active", b.dataset.tab === state.tab));
@@ -10530,11 +10575,10 @@ document.getElementById("filters-status").addEventListener("click", (e) => {
 });
 
 document.getElementById("filters-area").addEventListener("click", (e) => {
-  const btn = e.target.closest(".filter-btn");
+  const btn = e.target.closest(".sc-card");
   if(!btn) return;
-  document.querySelectorAll("#filters-area .filter-btn").forEach(b => b.classList.remove("active"));
-  btn.classList.add("active");
   state.area = btn.dataset.areaFilter;
+  renderBoardSectorCards();
   updateFiltersBadge();
   renderTabs();
 });
@@ -10612,9 +10656,10 @@ document.getElementById("filters-toggle").addEventListener("click", () => {
 
 document.getElementById("filters-clear").addEventListener("click", () => {
   state.sev = "todos"; state.status = "todos"; state.area = "todos"; state.assignee = "todos";
-  document.querySelectorAll("#filters-sev .filter-btn, #filters-status .filter-btn, #filters-area .filter-btn").forEach(b => {
-    b.classList.toggle("active", b.dataset.filter === "todos" || b.dataset.statusFilter === "todos" || b.dataset.areaFilter === "todos");
+  document.querySelectorAll("#filters-sev .filter-btn, #filters-status .filter-btn").forEach(b => {
+    b.classList.toggle("active", b.dataset.filter === "todos" || b.dataset.statusFilter === "todos");
   });
+  renderBoardSectorCards();
   document.getElementById("filter-assignee").value = "todos";
   updateFiltersBadge();
   renderTabs();
