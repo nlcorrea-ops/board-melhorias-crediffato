@@ -460,6 +460,28 @@
     box-shadow:0 0 0 1px color-mix(in srgb, var(--tc, var(--brand-red)) 35%, transparent), 0 6px 16px -8px var(--tc, var(--brand-red));}
   .filter-btn.active.brand{background:var(--brand-red); border-color:var(--brand-red); color:#fff;}
   .filter-btn:focus-visible{outline:2px solid #6c8cff; outline-offset:2px;}
+  /* Cartões de setor (filtro das Rotinas): nome, andamento do dia e barra de progresso na cor do setor. */
+  .sc-grid{display:grid; grid-template-columns:repeat(auto-fill,minmax(124px,1fr)); gap:8px; margin:0 0 18px;}
+  .sc-cap{grid-column:1 / -1; font-family:var(--font-mono); font-size:10.5px; font-weight:500; letter-spacing:.09em; text-transform:uppercase; color:var(--text-mid);}
+  .sc-card{appearance:none; margin:0; text-align:left; font:inherit; color:inherit; box-sizing:border-box; cursor:pointer; display:flex; flex-direction:column; gap:7px;
+    padding:10px 12px 11px; border-radius:14px; border:1px solid var(--hairline); background:var(--glass-1); -webkit-backdrop-filter:blur(8px); backdrop-filter:blur(8px);
+    transition:transform .28s cubic-bezier(.2,.9,.3,1.3), border-color .2s ease, background .25s ease, box-shadow .3s ease;}
+  .sc-card:hover{transform:translateY(-3px); border-color:var(--text-low);}
+  .sc-card:active{transform:translateY(-1px) scale(.97);}
+  .sc-card:focus-visible{outline:2px solid #6c8cff; outline-offset:2px;}
+  .sc-card.on{border-color:var(--tc, var(--brand-red)); background:color-mix(in srgb, var(--tc, var(--brand-red)) 22%, var(--ink-1)); transform:translateY(-3px);
+    box-shadow:0 10px 26px -10px var(--tc, var(--brand-red)), 0 0 0 1px color-mix(in srgb, var(--tc, var(--brand-red)) 40%, transparent);}
+  .sc-nm{display:flex; align-items:center; gap:7px; min-width:0; font-family:var(--font-display); font-size:12.5px; font-weight:600; color:var(--text-hi);}
+  .sc-nm b{font-weight:600; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; min-width:0;}
+  .sc-dot{flex-shrink:0; width:8px; height:8px; border-radius:50%; background:var(--c); box-shadow:0 0 8px var(--c);}
+  .sc-late{margin-left:auto; flex-shrink:0; font-style:normal; font-family:var(--font-mono); font-size:10px; font-weight:600; padding:1px 6px; border-radius:999px; background:var(--sev-critica); color:#fff;}
+  .sc-late:empty{display:none;}
+  .sc-mt{display:flex; justify-content:space-between; width:100%; font-family:var(--font-mono); font-size:10.5px; color:var(--text-mid); font-variant-numeric:tabular-nums;}
+  .sc-card.on .sc-mt{color:var(--text-hi);}
+  .sc-bar{display:block; width:100%; height:4px; border-radius:3px; background:var(--ink-3); overflow:hidden;}
+  .sc-bar i{display:block; height:100%; width:var(--p, 0%); border-radius:3px; background:linear-gradient(90deg, var(--c), color-mix(in srgb, var(--c) 55%, #fff)); transition:width .6s cubic-bezier(.25,.8,.35,1);}
+  @media (prefers-reduced-motion: reduce){ .sc-card, .sc-bar i{transition:none;} .sc-card:hover, .sc-card.on{transform:none;} }
+  @media (max-width:520px){ .sc-grid{grid-template-columns:repeat(2, minmax(0,1fr));} }
   /* Versão "bandeja": os filtros do topo das abas viram uma pílula de vidro com os chips dentro (nada de texto solto). */
   .filter-group-minimal{gap:4px; padding:5px; width:fit-content; max-width:100%; border:1px solid var(--hairline); border-radius:18px;
     background:var(--glass-1); backdrop-filter:blur(10px); -webkit-backdrop-filter:blur(10px);}
@@ -3167,7 +3189,7 @@
     </div>
     <div class="routines-layout" id="routines-view-agenda" style="margin-top:22px;">
       <div class="routines-scope">
-        <div class="filter-group filter-group-minimal" id="routines-agenda-area-filter" style="margin-bottom:16px;">
+        <div class="sc-grid" id="routines-agenda-area-filter">
           <span class="fg-label">Setor:</span>
           <button class="filter-btn active" data-routine-area="todos">Todos</button>
         </div>
@@ -3181,7 +3203,7 @@
 
     <div class="routines-layout" id="routines-view-detail" style="display:none; margin-top:22px;">
       <div class="routines-scope">
-        <div class="filter-group filter-group-minimal" id="routines-detail-area-filter" style="margin-bottom:20px;">
+        <div class="sc-grid" id="routines-detail-area-filter">
           <span class="fg-label">Setor (obrigatório):</span>
         </div>
         <div id="routines-detail-body"></div>
@@ -8137,13 +8159,59 @@ function scopedRoutines(){
   return visibleRoutines().filter(r => state.routineArea === "todos" || r.sector === state.routineArea);
 }
 
-function syncRoutineAreaFilter(groupEl){
+// Andamento de cada setor no dia: concluídas/total das rotinas do dia e quantas pendências de dias anteriores.
+function rtSectorStats(date){
+  const now = new Date(), stats = {};
+  const add = (key) => (stats[key] = stats[key] || { done: 0, total: 0, late: 0 });
+  for(const r of visibleRoutines()){
+    const st = add(r.sector), all = add("todos");
+    if(isRoutineOnDay(r, date)){
+      st.total++; all.total++;
+      if(routineStatus(r, date).done){ st.done++; all.done++; }
+    }
+    const h = hangingOccurrences(r, now).length;
+    st.late += h; all.late += h;
+  }
+  return stats;
+}
+
+// Cartões de setor. items = [{key, label}]; attr = atributo de dados do botão. Se a lista de setores é a mesma da
+// renderização anterior, só atualiza classe, números e barra no mesmo elemento (a barra e o destaque animam).
+function rtRenderSectorCards(groupEl, items, selectedKey, attr, caption, date){
+  const stats = rtSectorStats(date);
+  const sig = attr + "|" + items.map(i => i.key).join(",");
+  const info = i => {
+    const st = stats[i.key] || { done: 0, total: 0, late: 0 };
+    const pct = st.total ? Math.round(st.done / st.total * 100) : 0;
+    return { st, pct, ct: st.total ? `${st.done}/${st.total}` : "–", pc: st.total ? `${pct}%` : "" , late: st.late ? String(st.late) : "" };
+  };
+  if(groupEl.dataset.scSig === sig){
+    groupEl.querySelectorAll(".sc-card").forEach(btn => {
+      const it = items.find(i => i.key === btn.dataset.scKey); if(!it) return;
+      const f = info(it);
+      btn.classList.toggle("on", it.key === selectedKey); btn.setAttribute("aria-pressed", it.key === selectedKey ? "true" : "false");
+      btn.style.setProperty("--p", f.pct + "%");
+      btn.querySelector(".sc-ct").textContent = f.ct; btn.querySelector(".sc-pc").textContent = f.pc;
+      const late = btn.querySelector(".sc-late"); late.textContent = f.late; late.title = f.late ? `${f.late} pendente(s) de dias anteriores` : "";
+    });
+    return;
+  }
+  groupEl.dataset.scSig = sig;
+  groupEl.innerHTML = `<span class="sc-cap">${caption}</span>` + items.map(it => {
+    const f = info(it), on = it.key === selectedKey;
+    const color = it.key === "todos" ? "var(--tc, #8b8dfb)" : sectorColor(it.key);
+    return `<button type="button" class="sc-card${on ? " on" : ""}" ${attr}="${escapeHtml(it.key)}" data-sc-key="${escapeHtml(it.key)}" aria-pressed="${on}" style="--c:${color};--p:${f.pct}%">`
+      + `<span class="sc-nm"><i class="sc-dot"></i><b>${escapeHtml(it.label)}</b><em class="sc-late"${f.late ? ` title="${f.late} pendente(s) de dias anteriores"` : ""}>${f.late}</em></span>`
+      + `<span class="sc-mt"><span class="sc-ct">${f.ct}</span><span class="sc-pc">${f.pc}</span></span>`
+      + `<span class="sc-bar"><i></i></span></button>`;
+  }).join("");
+}
+
+function syncRoutineAreaFilter(groupEl, date){
   if(!groupEl) return;
   const options = SECTORS.filter(s => areasForUser().includes(s.key));
   if(state.routineArea !== "todos" && !options.some(s => s.key === state.routineArea)) state.routineArea = "todos";
-  groupEl.innerHTML = '<span class="fg-label">Setor:</span>'
-    + `<button class="filter-btn${state.routineArea === "todos" ? " active" : ""}" data-routine-area="todos">Todos</button>`
-    + options.map(s => `<button class="filter-btn${state.routineArea === s.key ? " active" : ""}" data-routine-area="${s.key}">${s.label}</button>`).join("");
+  rtRenderSectorCards(groupEl, [{ key: "todos", label: "Todos" }, ...options.map(s => ({ key: s.key, label: s.label }))], state.routineArea, "data-routine-area", "Setor · andamento do dia", date || new Date());
 }
 
 function timeAgo(iso){
@@ -8282,14 +8350,13 @@ function isRoutineOnDay(r, date){
 const RT_STATE_RANK = { late: 0, warn: 1, ok: 2, done: 3, paused: 4 };
 
 function renderRoutinesAgenda(){
-  syncRoutineAreaFilter(document.getElementById("routines-agenda-area-filter"));
-
   const now = new Date();
   const scoped = scopedRoutines();
   const weekDates = currentWeekDates();
   const todayIdx = now.getDay();
   const selectedIdx = (state.agendaDay === undefined || state.agendaDay === null) ? todayIdx : state.agendaDay;
   const selectedDate = weekDates[selectedIdx];
+  syncRoutineAreaFilter(document.getElementById("routines-agenda-area-filter"), selectedDate);
   const isToday = selectedIdx === todayIdx;
 
   const hangEl = document.getElementById("routines-hang");
@@ -8371,8 +8438,7 @@ function renderRoutinesDetail(){
   if(!options.some(s => s.key === state.routineDetailArea)){
     state.routineDetailArea = options.length ? options[0].key : "";
   }
-  areaFilterGroup.innerHTML = '<span class="fg-label">Setor (obrigatório):</span>'
-    + options.map(s => `<button class="filter-btn${state.routineDetailArea === s.key ? " active" : ""}" data-routine-detail-area="${s.key}">${s.label}</button>`).join("");
+  rtRenderSectorCards(areaFilterGroup, options.map(s => ({ key: s.key, label: s.label })), state.routineDetailArea, "data-routine-detail-area", "Setor (obrigatório) · andamento de hoje", new Date());
 
   const compositionEl = document.getElementById("routines-composition-panel");
   if(!state.routineDetailArea){
