@@ -285,21 +285,26 @@ const __sla = (() => {
       .map(u => ({ uid: u.uid, email: u.email, name: u.name }));
   }
 
+  // Lideranças (supervisor e gestor) só recebem aviso de atraso, nunca o lembrete de "falta 1 hora": o lembrete é de
+  // quem vai executar. Admin (quem também executa) e o próprio responsável continuam recebendo.
+  const LEADER_ROLES = ['supervisor', 'gestor'];
+  const isLeader = u => LEADER_ROLES.indexOf(u.role) >= 0;
+
   // Quem pode ser escolhido para receber cada aviso (pelo perfil): sup/gestor/admin pelo papel e setor;
-  // lembrete: qualquer pessoa ativa do setor (e admins), mais o responsável.
+  // lembrete: pessoas ativas do setor que não são liderança (e admins), mais o responsável.
   function eligibleFor(kind, sector, directory, assigneeUid) {
     if (kind !== 'lembrete') return recipients(kind, sector, directory);
     return (directory || [])
-      .filter(u => u && !u.disabled && (u.uid === assigneeUid || u.role === 'admin' || (u.assignedAreas || []).indexOf(sector) >= 0))
+      .filter(u => u && !u.disabled && (u.uid === assigneeUid || u.role === 'admin' || (!isLeader(u) && (u.assignedAreas || []).indexOf(sector) >= 0)))
       .map(u => ({ uid: u.uid, email: u.email, name: u.name }));
   }
-  // Padrão (ninguém escolhido): sup/gestor/admin = todos do perfil no setor; lembrete = responsável (+ setor se wholeSector).
+  // Padrão (ninguém escolhido): sup/gestor/admin = todos do perfil no setor; lembrete = responsável (+ o setor sem lideranças, se wholeSector).
   function defaultRecipients(r, kind, directory) {
     if (kind !== 'lembrete') return recipients(kind, r.sector, directory);
     const out = [];
     for (const u of directory || []) {
       if (!u || u.disabled) continue;
-      if (u.uid === r.assigneeUid || (r.wholeSector && (u.assignedAreas || []).indexOf(r.sector) >= 0)) out.push({ uid: u.uid, email: u.email, name: u.name });
+      if (u.uid === r.assigneeUid || (r.wholeSector && !isLeader(u) && (u.assignedAreas || []).indexOf(r.sector) >= 0)) out.push({ uid: u.uid, email: u.email, name: u.name });
     }
     return out;
   }

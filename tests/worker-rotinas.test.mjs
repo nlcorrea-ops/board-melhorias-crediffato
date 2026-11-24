@@ -160,11 +160,11 @@ test('lembrete às 14:00 com prazo 15:00 envia um cartão ao responsável', { sk
   assert.match(JSON.stringify(io.posts[0].card), /Vence em 1 hora/);
 });
 
-test('lembrete de rotina do setor inteiro vai a todos os ativos do setor, sem repetir', { skip: notUtc }, async () => {
+test('lembrete de rotina do setor inteiro vai a quem executa no setor (sem supervisor e gestor), sem repetir', { skip: notUtc }, async () => {
   const io = fakeIo({ routines: [routine({ dueTime: '15:00', wholeSector: true })] });
   await runCycle(env, wall(7, 14, 0), io);
   assert.deepEqual(io.posts.map(p => p.email).sort(),
-    ['carla@muffatocombr.onmicrosoft.com', 'gina@muffatocombr.onmicrosoft.com', 'pedro@muffatocombr.onmicrosoft.com', 'rui@muffatocombr.onmicrosoft.com']);
+    ['carla@muffatocombr.onmicrosoft.com', 'rui@muffatocombr.onmicrosoft.com']);
 });
 
 test('falha no webhook não grava a chave e tenta de novo; quem já recebeu não recebe de novo', { skip: notUtc }, async () => {

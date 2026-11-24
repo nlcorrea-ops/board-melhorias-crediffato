@@ -281,9 +281,14 @@ test('recipientsFor: nomes escolhidos por nível e no lembrete, com volta ao pad
   // escolhido que mudou de perfil -> volta para todos do perfil
   assert.deepEqual(ids(recipientsFor({ ...r, notifyTo: { sup: ['g1'] } }, 'sup', dir)), ['s1', 's2']);
   assert.deepEqual(ids(recipientsFor(r, 'lembrete', dir)), ['o1']);
-  assert.deepEqual(ids(recipientsFor({ ...r, notifyTo: { lembrete: ['s1', 'o1'] } }, 'lembrete', dir)), ['o1', 's1']);
+  // liderança (supervisor/gestor) nunca recebe o lembrete, nem se for escolhida; admin pode
+  assert.deepEqual(ids(recipientsFor({ ...r, notifyTo: { lembrete: ['s1', 'o1'] } }, 'lembrete', dir)), ['o1']);
+  assert.deepEqual(ids(recipientsFor({ ...r, notifyTo: { lembrete: ['a1', 'o1'] } }, 'lembrete', dir)), ['a1', 'o1']);
+  assert.deepEqual(ids(recipientsFor({ ...r, wholeSector: true }, 'lembrete', dir)), ['o1']);   // setor inteiro: sem lideranças
+  // se a liderança é quem vai executar (responsável), recebe
+  assert.deepEqual(ids(recipientsFor({ ...r, assigneeUid: 's1' }, 'lembrete', dir)), ['s1']);
   assert.deepEqual(ids(recipientsFor({ ...r, notifyTo: { lembrete: ['o2'] } }, 'lembrete', dir)), ['o1']); // o2 é de outro setor
-  assert.deepEqual(ids(eligibleFor('lembrete', 'ql', dir, 'o1')), ['a1', 'g1', 'o1', 's1', 's2']);
+  assert.deepEqual(ids(eligibleFor('lembrete', 'ql', dir, 'o1')), ['a1', 'o1']);
 });
 
 test('lembrete de 1 hora vale já em 24/11; atraso e escalonamento só a partir de SLA_START', async () => {
