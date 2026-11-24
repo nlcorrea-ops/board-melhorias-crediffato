@@ -21,6 +21,7 @@ import {
   normalizeRoutine, todayOccurrence, hangingOccurrences, escalationLevelsReached, reminderDue,
   recipients, recipientsFor, alertKey, setWallClockOffset,
 } from '../rotinas-sla.js';
+import { demandAlerts } from '../demandas-avisos.js';
 
 const WALL_OFFSET_MIN = -180;
 setWallClockOffset(WALL_OFFSET_MIN);
@@ -273,6 +274,24 @@ export function cardFor(kind, routine, occ, recipient, boardUrl, now) {
   });
 }
 
+// Cartão do aviso de prazo de uma demanda do board (a = item de demandAlerts).
+export function demandCard(a, sectorLabel, boardUrl) {
+  const [y, m, d] = a.due.split('-');
+  const prazo = `${d}/${m}/${y}`;
+  const label = a.kind === 'vespera' ? 'Vence amanhã' : a.kind === 'hoje' ? 'Vence hoje'
+    : a.lateDays <= 0 ? 'Venceu hoje' : 'Em atraso há ' + a.lateDays + (a.lateDays === 1 ? ' dia' : ' dias');
+  const facts = [];
+  if (sectorLabel) facts.push({ title: 'Setor', value: sectorLabel });
+  if (a.sev) facts.push({ title: 'Prioridade', value: ({ critica: 'Crítica', alta: 'Alta', media: 'Média' })[a.sev] || a.sev });
+  facts.push({ title: 'Prazo', value: prazo });
+  return adaptiveCard({
+    label, warn: a.kind !== 'atraso', title: a.title, facts, boardUrl,
+    subtitle: a.kind === 'atraso' ? 'O prazo passou e a demanda ainda não foi concluída' : `Entregar até ${prazo}`,
+    why: 'Você recebe porque é o responsável por esta demanda.',
+    url: boardUrl || DEFAULT_BOARD_URL,
+  });
+}
+
 export function exampleCard(boardUrl, now) {
   const due = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 12, 0);
   const r = { id: 'exemplo', title: 'Exemplo: Auditoria de 10 atendimentos', sector: 'ql', sectorLabel: 'Qualidade',
@@ -356,8 +375,8 @@ export async function runCycle(env, nowWall, rawIo, opts = {}) {
   const sectors = board.sectors || [];
   const out = { sent: [], skipped: 0, failed: 0, deferred: 0, subrequests: 0 };
 
-  async function deliver(kind, r, occ, list) {
-    const key = alertKey(r.id, occ.period, kind);
+  // Entrega um aviso (chave única) a cada pessoa da lista; `build(pessoa)` monta o cartão.
+  async function deliverKey(key, list, build) {
     if (sent[key]) return;
     const people = dedupe(list);
     if (!people.length) { sent[key] = stamp; out.skipped++; return; }
@@ -366,7 +385,7 @@ export async function runCycle(env, nowWall, rawIo, opts = {}) {
       const partial = key + '|' + p.email;
       if (sent[partial]) continue; // já recebeu numa tentativa anterior
       if (!io.can()) { allOk = false; out.deferred++; continue; } // sem orçamento: fica para o próximo ciclo
-      if (await postTeams(env, io, teamsEmailFor(p, directory), cardFor(kind, r, occ, p, boardUrl, nowWall))) sent[partial] = stamp;
+      if (await postTeams(env, io, teamsEmailFor(p, directory), build(p))) sent[partial] = stamp;
       else { allOk = false; out.failed++; }
     }
     if (!allOk) return;
@@ -374,6 +393,8 @@ export async function runCycle(env, nowWall, rawIo, opts = {}) {
     sent[key] = stamp;
     out.sent.push(key);
   }
+  const deliver = (kind, r, occ, list) =>
+    deliverKey(alertKey(r.id, occ.period, kind), list, p => cardFor(kind, r, occ, p, boardUrl, nowWall));
 
   let error = null;
   try {
@@ -398,6 +419,15 @@ export async function runCycle(env, nowWall, rawIo, opts = {}) {
             await deliver(lvl, r, occ, recipientsFor(r, lvl, directory).filter(p => p.email));
           }
         }
+      } catch (e) { if (!error) error = e; }
+    }
+
+    // Demandas do board: lembrete na véspera, no dia e aviso de atraso para o responsável.
+    for (const a of demandAlerts(board, nowWall)) {
+      try {
+        const sec = sectors.find(s => s && s.key === a.area);
+        const sectorLabel = (sec && sec.label) || a.area;
+        await deliverKey(a.key, a.assignee && a.assignee.email ? [a.assignee] : [], () => demandCard(a, sectorLabel, boardUrl));
       } catch (e) { if (!error) error = e; }
     }
 

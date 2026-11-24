@@ -150,6 +150,36 @@ Também dá para rodar um ciclo na hora, sem esperar: **Run workflow** com **mod
 
 ---
 
+## 6. Garantir o horário dos avisos (cron-job.org)
+
+O agendamento do próprio GitHub é "melhor esforço": em um dia ele rodou 1 vez em vez de 4 por hora. Para os avisos chegarem
+na hora, um serviço gratuito de agendamento chama o robô a cada 5 minutos. O agendamento do GitHub continua ligado como reserva
+(o robô nunca manda o mesmo aviso duas vezes).
+
+**A. Criar um token do GitHub (só para essa chamada)**
+1. Abra <https://github.com/settings/personal-access-tokens/new>.
+2. Nome: `avisos-rotinas`. Validade: 1 ano.
+3. Em **Repository access**, escolha **Only select repositories** e marque só `board-melhorias-crediffato`.
+4. Em **Permissions → Repository permissions → Actions**, escolha **Read and write**. Deixe o resto sem permissão.
+5. Clique em **Generate token** e copie o token (começa com `github_pat_`). Ele só aparece uma vez.
+
+**B. Criar a tarefa no cron-job.org**
+1. Crie uma conta gratuita em <https://cron-job.org> e clique em **Create cronjob**.
+2. **Title:** `Avisos de rotinas`.
+3. **URL:** `https://api.github.com/repos/nlcorrea-ops/board-melhorias-crediffato/actions/workflows/rotinas-avisos.yml/dispatches`
+4. **Execution schedule:** *Every 5 minutes*.
+5. Aba **Advanced**:
+   - **Request method:** `POST`
+   - **Headers** (um por linha, nome e valor):
+     - `Authorization` = `Bearer ` + o token copiado (com a palavra Bearer e um espaço antes)
+     - `Accept` = `application/vnd.github+json`
+     - `X-GitHub-Api-Version` = `2022-11-28`
+   - **Request body:** `{"ref":"main","inputs":{"modo":"ciclo"}}`
+6. Salve e use **Test run**: a resposta tem que ser **204**. Na aba Actions do GitHub aparece uma execução "Avisos de rotinas (Teams)".
+
+Se a resposta for 401 ou 403, o token está errado ou sem a permissão **Actions: Read and write**. Se for 404, confira a URL.
+Não envie o token para ninguém nem cole em conversa: quem o tiver consegue disparar execuções do robô.
+
 ## Alternativa: Cloudflare
 
 O mesmo código também roda como Worker na Cloudflare (`crediffato-rotinas`), caso um dia isso seja preferível ao GitHub. Resumo:

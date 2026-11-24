@@ -39,7 +39,7 @@ const routine = (extra = {}) => ({
 const fields = obj => toFs(obj).mapValue.fields;
 
 // Firestore + Teams falsos. Registra todas as chamadas.
-function fakeIo({ routines = [routine()], avisos = null, hookStatus = () => 202, evDocs = [], writeStatus = 200, queryStatus = 200, dir = directory } = {}) {
+function fakeIo({ routines = [routine()], avisos = null, hookStatus = () => 202, evDocs = [], writeStatus = 200, queryStatus = 200, dir = directory, board = {} } = {}) {
   const store = { avisos, calls: [], posts: [], patches: [], queries: [] };
   const json = (status, body) => new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } });
   store.fetch = async (url, init = {}) => {
@@ -57,7 +57,7 @@ function fakeIo({ routines = [routine()], avisos = null, hookStatus = () => 202,
     }
     assert.equal((init.headers || {}).Authorization, 'Bearer tok');
     if (url === `${BASE}/boards/crediffato` && method === 'GET') {
-      return json(200, { name: 'x', fields: fields({ routines, directory: dir, sectors: [{ key: 'ql', label: 'Qualidade' }] }) });
+      return json(200, { name: 'x', fields: fields({ routines, directory: dir, sectors: [{ key: 'ql', label: 'Qualidade' }], ...board }) });
     }
     if (url === `${BASE}/boards/crediffato-rotinas-avisos` && method === 'GET') {
       return store.avisos ? json(200, { fields: fields(store.avisos) }) : json(404, { error: { code: 404 } });
@@ -518,4 +518,66 @@ test('e-mail do Teams: campo do cadastro tem prioridade; senão início do e-mai
   assert.equal(teamsEmailFor({ uid: 'b' }, dir), 'nlcorrea@muffatocombr.onmicrosoft.com');
   assert.equal(teamsEmailFor({ email: 'Fulano@gmail.com' }, []), 'fulano@muffatocombr.onmicrosoft.com');
   assert.equal(teamsEmailFor({}, []), '');
+});
+
+// ---------- demandas do board ----------
+
+const demandBoard = (extra = {}) => ({
+  customItems: [{ id: 'Nabc', area: 'ql', sev: 'alta', title: 'Revisar scripts de cobrança', status: 'aberto', custom: true }],
+  stages: { Nabc: 'board' }, assignees: { Nabc: 'Carla@X.com' }, dueDates: { Nabc: '2026-12-08' }, statuses: {}, ...extra,
+});
+
+test('demanda: avisa o responsável na véspera, no dia e quando atrasa, uma vez cada', { skip: notUtc }, async () => {
+  const io = fakeIo({ routines: [], board: demandBoard() });
+  const r0 = await runCycle(env, wall(7, 8, 55), io);
+  assert.equal(io.posts.length, 0, 'antes das 09:00 da véspera não sai nada');
+  await runCycle(env, wall(7, 9, 5), io);
+  assert.deepEqual(io.posts.map(p => p.email), ['carla@muffatocombr.onmicrosoft.com']);
+  const txt = JSON.stringify(io.posts[0].card);
+  assert.match(txt, /Vence amanhã/); assert.match(txt, /Revisar scripts de cobrança/); assert.match(txt, /08\/12\/2026/); assert.match(txt, /Qualidade/);
+  await runCycle(env, wall(7, 9, 20), io);
+  assert.equal(io.posts.length, 1, 'não repete');
+  await runCycle(env, wall(8, 9, 10), io);
+  assert.match(JSON.stringify(io.posts[1].card), /Vence hoje/);
+  await runCycle(env, wall(8, 18, 5), io);
+  assert.match(JSON.stringify(io.posts[2].card), /Venceu hoje/);
+  await runCycle(env, wall(8, 23, 50), io);
+  await runCycle(env, wall(9, 8, 50), io);
+  assert.equal(io.posts.length, 3, 'entre o aviso das 18:00 e as 09:00 do dia seguinte não repete');
+  await runCycle(env, wall(9, 9, 10), io);
+  assert.match(JSON.stringify(io.posts[3].card), /Em atraso há 1 dia\b/);
+  await runCycle(env, wall(10, 9, 0), io);
+  assert.match(JSON.stringify(io.posts[4].card), /Em atraso há 2 dias/);
+  await runCycle(env, wall(10, 15, 0), io);
+  assert.equal(io.posts.length, 5);
+  await runCycle(env, wall(15, 9, 0), io);
+  assert.equal(io.posts.length, 5, 'depois de 7 dias para de avisar');
+  assert.ok(r0);
+});
+
+test('demanda: concluída, no backlog, sem responsável ou com prazo antigo não avisa; robô atrasado não manda o que já passou', { skip: notUtc }, async () => {
+  const quando = wall(8, 9, 10);
+  for (const board of [
+    demandBoard({ statuses: { Nabc: 'concluido' } }),
+    demandBoard({ stages: { Nabc: 'backlog' } }),
+    demandBoard({ assignees: { Nabc: '' } }),
+    demandBoard({ dueDates: { Nabc: '2026-11-20' } }),
+  ]) {
+    const io = fakeIo({ routines: [], board });
+    await runCycle(env, quando, io);
+    assert.equal(io.posts.length, 0);
+  }
+  // "vence hoje" perdido (robô só rodou depois das 18:00): sai só o atraso, não a véspera nem o "hoje"
+  const io = fakeIo({ routines: [], board: demandBoard() });
+  await runCycle(env, wall(8, 18, 30), io);
+  assert.equal(io.posts.length, 1);
+  assert.match(JSON.stringify(io.posts[0].card), /Venceu hoje/);
+});
+
+test('demanda: item fixo do código também avisa; e-mail do Teams do cadastro tem prioridade', { skip: notUtc }, async () => {
+  const dir = directory.map(u => u.uid === 'u_carla' ? { ...u, teamsEmail: 'csouza@muffatocombr.onmicrosoft.com' } : u);
+  const io = fakeIo({ routines: [], dir, board: { customItems: [], stages: {}, assignees: { '1.4': 'carla@x.com' }, dueDates: { '1.4': '2026-12-08' }, statuses: {} } });
+  await runCycle(env, wall(8, 10, 0), io);
+  assert.deepEqual(io.posts.map(p => p.email), ['csouza@muffatocombr.onmicrosoft.com']);
+  assert.match(JSON.stringify(io.posts[0].card), /Amostragem por Operador/);
 });
