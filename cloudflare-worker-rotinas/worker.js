@@ -21,7 +21,7 @@ import {
   normalizeRoutine, todayOccurrence, hangingOccurrences, escalationLevelsReached, reminderDue,
   recipients, recipientsFor, alertKey, setWallClockOffset,
 } from '../rotinas-sla.js';
-import { demandAlerts } from '../demandas-avisos.js';
+import { demandAlerts, DEMANDAS_LEMBRETE_MIN, DEMANDAS_REPETE_MIN, DEMANDAS_ESCALONAMENTO } from '../demandas-avisos.js';
 
 const WALL_OFFSET_MIN = -180;
 setWallClockOffset(WALL_OFFSET_MIN);
@@ -274,20 +274,36 @@ export function cardFor(kind, routine, occ, recipient, boardUrl, now) {
   });
 }
 
-// Cartão do aviso de prazo de uma demanda do board (a = item de demandAlerts).
-export function demandCard(a, sectorLabel, boardUrl) {
-  const [y, m, d] = a.due.split('-');
-  const prazo = `${d}/${m}/${y}`;
-  const label = a.kind === 'vespera' ? 'Vence amanhã' : a.kind === 'hoje' ? 'Vence hoje'
-    : a.lateDays <= 0 ? 'Venceu hoje' : 'Em atraso há ' + a.lateDays + (a.lateDays === 1 ? ' dia' : ' dias');
+// Cartão do aviso de prazo de uma demanda do board (a = item de demandAlerts). kind: lembrete | sup | gestor | admin.
+export function demandCard(a, sectorLabel, assigneeName, boardUrl, now) {
+  const prazo = `${dayLabel(a.dueAt, now)}, ${hm(a.dueAt)}`;
   const facts = [];
+  if (assigneeName) facts.push({ title: 'Responsável', value: assigneeName });
   if (sectorLabel) facts.push({ title: 'Setor', value: sectorLabel });
   if (a.sev) facts.push({ title: 'Prioridade', value: ({ critica: 'Crítica', alta: 'Alta', media: 'Média' })[a.sev] || a.sev });
   facts.push({ title: 'Prazo', value: prazo });
+  let label, subtitle, why;
+  if (a.kind.startsWith('lembrete')) {
+    const slot = Number(a.kind.slice(8));
+    const left = DEMANDAS_LEMBRETE_MIN - slot * DEMANDAS_REPETE_MIN;
+    label = left > 0 ? 'Vence em ' + ahead(left) : 'Vence agora';
+    subtitle = left > 0 ? `Entregar até ${prazo}` : `O prazo é agora (${prazo}) e a demanda ainda não foi concluída`;
+    why = 'Você recebe porque é o responsável por esta demanda.';
+  } else {
+    label = a.kind === 'sup' ? 'Em atraso' : 'Em atraso há ' + duration(a.lateMin);
+    subtitle = `Prazo era ${prazo} e a demanda ainda não foi concluída`;
+    why = `Você recebe porque é ${LEVEL_NAME[a.kind].toLowerCase()}${a.kind === 'admin' ? '' : ' do setor ' + (sectorLabel || '')}.`;
+    const i = LEVELS.indexOf(a.kind);
+    const before = LEVELS.slice(0, i).map(l => LEVEL_NAME[l]);
+    if (before.length) facts.push({ title: 'Já avisados', value: before.join(', ') });
+    const next = LEVELS[i + 1];
+    if (next) {
+      const at = new Date(a.dueAt.getTime() + DEMANDAS_ESCALONAMENTO[next] * MIN);
+      facts.push({ title: 'Próximo aviso', value: `${LEVEL_NAME[next]} às ${hm(at)}` });
+    }
+  }
   return adaptiveCard({
-    label, warn: a.kind !== 'atraso', title: a.title, facts, boardUrl,
-    subtitle: a.kind === 'atraso' ? 'O prazo passou e a demanda ainda não foi concluída' : `Entregar até ${prazo}`,
-    why: 'Você recebe porque é o responsável por esta demanda.',
+    label, warn: a.kind.startsWith('lembrete'), title: a.title, facts, boardUrl, subtitle, why,
     url: boardUrl || DEFAULT_BOARD_URL,
   });
 }
@@ -422,12 +438,16 @@ export async function runCycle(env, nowWall, rawIo, opts = {}) {
       } catch (e) { if (!error) error = e; }
     }
 
-    // Demandas do board: lembrete na véspera, no dia e aviso de atraso para o responsável.
+    // Demandas do board: lembrete 1 h antes do prazo para o responsável; atraso sobe pela hierarquia do setor.
     for (const a of demandAlerts(board, nowWall)) {
       try {
         const sec = sectors.find(s => s && s.key === a.area);
         const sectorLabel = (sec && sec.label) || a.area;
-        await deliverKey(a.key, a.assignee && a.assignee.email ? [a.assignee] : [], () => demandCard(a, sectorLabel, boardUrl));
+        const list = a.kind.startsWith('lembrete')
+          ? (a.assignee && a.assignee.email ? [a.assignee] : [])
+          : recipients(a.kind, a.area, directory).filter(p => p.email);
+        const assigneeName = a.assignee ? (a.assignee.name || a.assignee.email) : '';
+        await deliverKey(a.key, list, () => demandCard(a, sectorLabel, assigneeName, boardUrl, nowWall));
       } catch (e) { if (!error) error = e; }
     }
 

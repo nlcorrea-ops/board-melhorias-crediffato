@@ -1,18 +1,25 @@
-// Avisos de prazo das DEMANDAS do board (cartões com data de prazo) para o responsável, no Teams.
-// Módulo puro (sem DOM, sem rede), usado pelo robô de avisos. As datas são lidas com getters locais,
-// como em rotinas-sla.js: o robô passa o relógio já deslocado para a hora de Brasília.
+// Avisos de prazo das DEMANDAS do board (cartões com prazo), no Teams. Módulo puro (sem DOM, sem rede), usado pelo
+// robô de avisos. As datas são lidas com getters locais, como em rotinas-sla.js: o robô passa o relógio já
+// deslocado para a hora de Brasília.
 //
-// A demanda tem só a data de prazo (sem horário). Regras fixas:
-//   vespera  no dia anterior, a partir das 09:00  -> "Vence amanhã"
-//   hoje     no dia do prazo, das 09:00 às 18:00   -> "Vence hoje"
-//   atraso   depois das 18:00 do dia do prazo      -> "Venceu hoje"; depois, 1 aviso por dia às 09:00 ("Em atraso há N dias"), por 7 dias
-// Cada aviso sai uma vez por demanda e prazo. Perdeu a janela (robô atrasou)? Não manda o que já passou.
-// Demanda concluída, no Backlog, sem responsável ou com prazo anterior a DEMANDAS_START não gera aviso.
+// A demanda tem a data do prazo e, opcionalmente, a hora limite (padrão 18:00). Regras, iguais às das rotinas:
+//   lembrete0 1 hora antes do prazo, para o RESPONSÁVEL da demanda
+//   lembrete1 30 min antes (repete a cada 30 min enquanto não concluir)
+//   lembrete2 no horário do prazo ("vence agora")
+//   sup       assim que atrasar            \
+//   gestor    1h30 depois do prazo          >  HIERARQUIA do setor da demanda (perfis supervisor, gestor, admin)
+//   admin     3 horas depois do prazo      /
+// Cada aviso sai uma vez por demanda e prazo. Perdeu a vez de um lembrete (robô atrasou)? Manda só o da vez atual.
+// Demanda concluída, no Backlog ou com prazo anterior a DEMANDAS_START não gera aviso; depois de 7 dias de atraso
+// o robô para de escalar.
 
 export const DEMANDAS_START = '2026-11-24';
-export const DEMANDAS_ATRASO_DIAS = 7;
-const HORA_AVISO = 9;
-const HORA_LIMITE = 18;
+export const DEMANDAS_DIAS_ESCALA = 7;
+export const DEMANDAS_HORA_PADRAO = '18:00';
+export const DEMANDAS_LEMBRETE_MIN = 60;   // primeiro lembrete: 1 hora antes
+export const DEMANDAS_REPETE_MIN = 30;     // depois, a cada 30 min até o prazo
+export const DEMANDAS_ESCALONAMENTO = { sup: 0, gestor: 90, admin: 180 };
+const MIN = 60000;
 
 // Demandas fixas do board (as que vêm no código, fora do banco). Só id, setor e título.
 export const BASE_ITEMS = [
@@ -25,54 +32,58 @@ export const BASE_ITEMS = [
   { id: '1.3', area: 'pa', title: 'Encerramento por Timeout' },
 ];
 
-function at(due, addDays, hour) {
-  const [y, m, d] = due.split('-').map(Number);
-  return new Date(y, m - 1, d + addDays, hour, 0);
-}
-
-// Qual aviso está valendo agora para um prazo (YYYY-MM-DD): 'vespera' | 'hoje' | 'atraso' | null.
-export function demandKindNow(due, now) {
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(due || '') || due < DEMANDAS_START) return null;
-  if (now >= at(due, -1, HORA_AVISO) && now < at(due, 0, HORA_AVISO)) return 'vespera';
-  if (now >= at(due, 0, HORA_AVISO) && now < at(due, 0, HORA_LIMITE)) return 'hoje';
-  if (now >= at(due, 0, HORA_LIMITE) && now < at(due, DEMANDAS_ATRASO_DIAS, HORA_AVISO)) return 'atraso';
-  return null;
+// Momento do prazo: data (YYYY-MM-DD) + hora (HH:MM, padrão 18:00), no relógio de parede.
+export function demandDueAt(due, time) {
+  const [y, m, d] = String(due).split('-').map(Number);
+  const [h, mi] = (/^\d{2}:\d{2}$/.test(time || '') ? time : DEMANDAS_HORA_PADRAO).split(':').map(Number);
+  return new Date(y, m - 1, d, h, mi);
 }
 
 export function demandKey(id, due, kind) { return 'd:' + id + '|' + due + '|' + kind; }
 
-// Dias de atraso para o aviso: 0 = do fim do dia do prazo (18:00) até as 09:00 do dia seguinte; 1 = a partir das 09:00
-// do dia seguinte, e assim por diante. Cada número vira uma chave diferente, então sai 1 aviso por dia.
-export function demandLateDays(due, now) {
-  const s = new Date(now.getTime() - HORA_AVISO * 3600e3);
-  const today = new Date(s.getFullYear(), s.getMonth(), s.getDate()).getTime();
-  return Math.max(0, Math.round((today - at(due, 0, 0).getTime()) / 864e5));
+// Avisos que valem agora para um prazo: o lembrete da vez ('lembrete0' 1 h antes, 'lembrete1' 30 min antes, 'lembrete2' no prazo
+// até 30 min depois) e, depois do prazo, os níveis já alcançados da hierarquia ['sup','gestor','admin'] (cumulativo: o robô
+// atrasado manda os que já passaram, uma vez cada, pelas chaves).
+export function demandKindsNow(due, time, now) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(due || '') || due < DEMANDAS_START) return [];
+  const at = demandDueAt(due, time);
+  const first = new Date(at.getTime() - DEMANDAS_LEMBRETE_MIN * MIN);
+  if (now < first) return [];
+  const slot = Math.floor((now - first) / (DEMANDAS_REPETE_MIN * MIN));      // 0, 1, 2 (no prazo), 3...
+  const out = slot <= 2 ? ['lembrete' + slot] : [];
+  if (now < at) return out;
+  if (now >= new Date(at.getTime() + DEMANDAS_DIAS_ESCALA * 864e5)) return [];
+  return out.concat(Object.keys(DEMANDAS_ESCALONAMENTO).filter(l => now >= new Date(at.getTime() + DEMANDAS_ESCALONAMENTO[l] * MIN)));
 }
 
-// board = documento boards/crediffato já convertido (customItems, statuses, stages, assignees, dueDates, directory).
-// Devolve [{key, kind, id, title, area, sev, due, lateDays, assignee:{uid,email,name}|null}] dos avisos que valem agora.
+// board = documento boards/crediffato já convertido (customItems, statuses, stages, assignees, dueDates, dueTimes, directory).
+// Devolve [{key, kind, id, title, area, sev, due, dueTime, dueAt, lateMin, assignee:{uid,email,name}|null}] dos avisos que valem agora.
 export function demandAlerts(board, now) {
   const b = board || {};
-  const statuses = b.statuses || {}, stages = b.stages || {}, assignees = b.assignees || {}, dueDates = b.dueDates || {};
+  const statuses = b.statuses || {}, stages = b.stages || {}, assignees = b.assignees || {};
+  const dueDates = b.dueDates || {}, dueTimes = b.dueTimes || {};
   const directory = b.directory || [];
   const items = [...BASE_ITEMS.map(x => ({ ...x, custom: false })), ...(b.customItems || []).filter(x => x && x.id).map(x => ({ ...x, custom: true }))];
   const out = [];
   for (const it of items) {
     const due = dueDates[it.id];
-    const kind = demandKindNow(due, now);
-    if (!kind) continue;
+    const time = /^\d{2}:\d{2}$/.test(dueTimes[it.id] || '') ? dueTimes[it.id] : DEMANDAS_HORA_PADRAO;
+    const kinds = demandKindsNow(due, time, now);
+    if (!kinds.length) continue;
     const status = statuses[it.id] !== undefined && statuses[it.id] !== '' ? statuses[it.id] : (it.status || 'aberto');
     if (status === 'concluido') continue;
     const stage = stages[it.id] !== undefined ? stages[it.id] : (it.custom ? 'backlog' : 'board');
     if (stage === 'backlog') continue;
     const email = String(assignees[it.id] !== undefined ? assignees[it.id] : (it.custom ? it.assignee || '' : '')).trim().toLowerCase();
     const person = email ? directory.find(u => u && !u.disabled && String(u.email || '').toLowerCase() === email) : null;
-    const lateDays = kind === 'atraso' ? demandLateDays(due, now) : 0;
-    out.push({
-      key: demandKey(it.id, due, kind === 'atraso' ? 'atraso' + lateDays : kind), kind, id: it.id, title: it.title || ('Demanda ' + it.id), area: it.area, sev: it.sev || '',
-      due, lateDays,
-      assignee: person ? { uid: person.uid, email: person.email, name: person.name } : null,
-    });
+    const at = demandDueAt(due, time);
+    for (const kind of kinds) {
+      out.push({
+        key: demandKey(it.id, due, kind), kind, id: it.id, title: it.title || ('Demanda ' + it.id), area: it.area, sev: it.sev || '',
+        due, dueTime: time, dueAt: at, lateMin: Math.max(0, Math.floor((now - at) / MIN)),
+        assignee: person ? { uid: person.uid, email: person.email, name: person.name } : null,
+      });
+    }
   }
   return out;
 }

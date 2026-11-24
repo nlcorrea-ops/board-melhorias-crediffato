@@ -524,60 +524,63 @@ test('e-mail do Teams: campo do cadastro tem prioridade; senão início do e-mai
 
 const demandBoard = (extra = {}) => ({
   customItems: [{ id: 'Nabc', area: 'ql', sev: 'alta', title: 'Revisar scripts de cobrança', status: 'aberto', custom: true }],
-  stages: { Nabc: 'board' }, assignees: { Nabc: 'Carla@X.com' }, dueDates: { Nabc: '2026-12-08' }, statuses: {}, ...extra,
+  stages: { Nabc: 'board' }, assignees: { Nabc: 'Carla@X.com' }, dueDates: { Nabc: '2026-12-08' }, dueTimes: { Nabc: '15:00' },
+  statuses: {}, ...extra,
 });
+const emails = io => io.posts.map(p => p.email);
+const txt = (io, i) => JSON.stringify(io.posts[i].card);
 
-test('demanda: avisa o responsável na véspera, no dia e quando atrasa, uma vez cada', { skip: notUtc }, async () => {
+test('demanda: responsável recebe 1 h antes, 30 min antes e no prazo; atraso sobe pela hierarquia', { skip: notUtc }, async () => {
   const io = fakeIo({ routines: [], board: demandBoard() });
-  const r0 = await runCycle(env, wall(7, 8, 55), io);
-  assert.equal(io.posts.length, 0, 'antes das 09:00 da véspera não sai nada');
-  await runCycle(env, wall(7, 9, 5), io);
-  assert.deepEqual(io.posts.map(p => p.email), ['carla@muffatocombr.onmicrosoft.com']);
-  const txt = JSON.stringify(io.posts[0].card);
-  assert.match(txt, /Vence amanhã/); assert.match(txt, /Revisar scripts de cobrança/); assert.match(txt, /08\/12\/2026/); assert.match(txt, /Qualidade/);
-  await runCycle(env, wall(7, 9, 20), io);
-  assert.equal(io.posts.length, 1, 'não repete');
-  await runCycle(env, wall(8, 9, 10), io);
-  assert.match(JSON.stringify(io.posts[1].card), /Vence hoje/);
+  await runCycle(env, wall(8, 13, 55), io);
+  assert.equal(io.posts.length, 0, 'antes de 1 h antes não sai nada');
+  await runCycle(env, wall(8, 14, 5), io);
+  assert.deepEqual(emails(io), ['carla@muffatocombr.onmicrosoft.com']);
+  assert.match(txt(io, 0), /Vence em 1 hora/); assert.match(txt(io, 0), /Revisar scripts de cobrança/); assert.match(txt(io, 0), /Qualidade/);
+  await runCycle(env, wall(8, 14, 20), io);
+  assert.equal(io.posts.length, 1, 'não repete dentro do mesmo intervalo');
+  await runCycle(env, wall(8, 14, 32), io);
+  assert.match(txt(io, 1), /Vence em 30 min/);
+  await runCycle(env, wall(8, 15, 2), io);
+  const agora = io.posts.slice(2).map((p, i) => ({ to: p.email, t: txt(io, i + 2) }));
+  assert.ok(agora.some(x => x.to === 'carla@muffatocombr.onmicrosoft.com' && /Vence agora/.test(x.t)), 'responsável: vence agora');
+  assert.ok(agora.some(x => x.to === 'pedro@muffatocombr.onmicrosoft.com' && /Em atraso/.test(x.t)), 'supervisor do setor: atraso');
+  assert.equal(io.posts.length, 4);
+  await runCycle(env, wall(8, 16, 35), io);
+  assert.ok(io.posts.slice(4).some(p => p.email === 'gina@muffatocombr.onmicrosoft.com' && /Em atraso há 1h3/.test(JSON.stringify(p.card))), 'gestor às 16:30');
   await runCycle(env, wall(8, 18, 5), io);
-  assert.match(JSON.stringify(io.posts[2].card), /Venceu hoje/);
-  await runCycle(env, wall(8, 23, 50), io);
-  await runCycle(env, wall(9, 8, 50), io);
-  assert.equal(io.posts.length, 3, 'entre o aviso das 18:00 e as 09:00 do dia seguinte não repete');
-  await runCycle(env, wall(9, 9, 10), io);
-  assert.match(JSON.stringify(io.posts[3].card), /Em atraso há 1 dia\b/);
-  await runCycle(env, wall(10, 9, 0), io);
-  assert.match(JSON.stringify(io.posts[4].card), /Em atraso há 2 dias/);
-  await runCycle(env, wall(10, 15, 0), io);
-  assert.equal(io.posts.length, 5);
-  await runCycle(env, wall(15, 9, 0), io);
-  assert.equal(io.posts.length, 5, 'depois de 7 dias para de avisar');
-  assert.ok(r0);
+  assert.ok(io.posts.slice(5).some(p => p.email === 'ana@muffatocombr.onmicrosoft.com'), 'admin às 18:00');
+  const n = io.posts.length;
+  await runCycle(env, wall(8, 18, 20), io);
+  assert.equal(io.posts.length, n, 'nada se repete');
+  await runCycle(env, wall(16, 9, 0), io);
+  assert.equal(io.posts.length, n, 'depois de 7 dias para de escalar');
 });
 
-test('demanda: concluída, no backlog, sem responsável ou com prazo antigo não avisa; robô atrasado não manda o que já passou', { skip: notUtc }, async () => {
-  const quando = wall(8, 9, 10);
+test('demanda: sem hora usa 18:00; concluída, backlog, sem responsável (lembrete) ou prazo antigo não avisam', { skip: notUtc }, async () => {
+  const semHora = fakeIo({ routines: [], board: demandBoard({ dueTimes: {} }) });
+  await runCycle(env, wall(8, 17, 10), semHora);
+  assert.match(txt(semHora, 0), /Vence em 1 hora/);
   for (const board of [
     demandBoard({ statuses: { Nabc: 'concluido' } }),
     demandBoard({ stages: { Nabc: 'backlog' } }),
-    demandBoard({ assignees: { Nabc: '' } }),
     demandBoard({ dueDates: { Nabc: '2026-11-20' } }),
   ]) {
     const io = fakeIo({ routines: [], board });
-    await runCycle(env, quando, io);
+    await runCycle(env, wall(8, 14, 10), io);
     assert.equal(io.posts.length, 0);
   }
-  // "vence hoje" perdido (robô só rodou depois das 18:00): sai só o atraso, não a véspera nem o "hoje"
-  const io = fakeIo({ routines: [], board: demandBoard() });
-  await runCycle(env, wall(8, 18, 30), io);
-  assert.equal(io.posts.length, 1);
-  assert.match(JSON.stringify(io.posts[0].card), /Venceu hoje/);
+  const semResp = fakeIo({ routines: [], board: demandBoard({ assignees: { Nabc: '' } }) });
+  await runCycle(env, wall(8, 14, 10), semResp);
+  assert.equal(semResp.posts.length, 0, 'sem responsável não há para quem mandar o lembrete');
+  await runCycle(env, wall(8, 16, 0), semResp);
+  assert.deepEqual(emails(semResp), ['pedro@muffatocombr.onmicrosoft.com'], 'a hierarquia ainda é avisada do atraso');
 });
 
 test('demanda: item fixo do código também avisa; e-mail do Teams do cadastro tem prioridade', { skip: notUtc }, async () => {
   const dir = directory.map(u => u.uid === 'u_carla' ? { ...u, teamsEmail: 'csouza@muffatocombr.onmicrosoft.com' } : u);
-  const io = fakeIo({ routines: [], dir, board: { customItems: [], stages: {}, assignees: { '1.4': 'carla@x.com' }, dueDates: { '1.4': '2026-12-08' }, statuses: {} } });
-  await runCycle(env, wall(8, 10, 0), io);
-  assert.deepEqual(io.posts.map(p => p.email), ['csouza@muffatocombr.onmicrosoft.com']);
-  assert.match(JSON.stringify(io.posts[0].card), /Amostragem por Operador/);
+  const io = fakeIo({ routines: [], dir, board: { customItems: [], stages: {}, assignees: { '1.4': 'carla@x.com' }, dueDates: { '1.4': '2026-12-08' }, dueTimes: { '1.4': '10:00' }, statuses: {} } });
+  await runCycle(env, wall(8, 9, 10), io);
+  assert.deepEqual(emails(io), ['csouza@muffatocombr.onmicrosoft.com']);
+  assert.match(txt(io, 0), /Amostragem por Operador/);
 });

@@ -623,6 +623,10 @@
     transition:background-color .15s ease, color .15s ease, border-color .15s ease;
   }
   .due-input:focus-visible{outline:2px solid #6c8cff; outline-offset:2px;}
+  .due-time-input{font-family:var(--font-mono); font-size:11px; padding:4px 8px 4px 10px; border-radius:999px; border:1px solid var(--hairline); background-color:var(--ink-1); color:var(--text-mid); color-scheme:dark; cursor:pointer;}
+  .due-time-input:focus-visible{outline:2px solid #6c8cff; outline-offset:2px;}
+  .due-time-input.is-empty{opacity:.7;}
+  :root[data-theme="claro"] .due-time-input{color-scheme:light;}
   .due-input[data-due-state="atrasado"]{background-color:#e2564f1f; color:var(--sev-critica); border-color:var(--sev-critica);}
   .due-input[data-due-state="proximo"]{background-color:#e08a3c1f; color:var(--sev-alta); border-color:var(--sev-alta);}
   .due-input[data-due-state="concluido"]{opacity:.65;}
@@ -3501,6 +3505,11 @@
           <button type="button" data-due-quick="hoje">Hoje</button><button type="button" data-due-quick="amanha">Amanhã</button><button type="button" data-due-quick="sexta">Sexta</button><button type="button" data-due-quick="7d">Em 7 dias</button><button type="button" data-due-quick="fim">Fim do mês</button>
         </div>
         <label class="field">
+          <span class="field-label">Até que horas (opcional)</span>
+          <input type="time" id="f-due-time" style="max-width:160px;" />
+          <span class="attachment-upload-hint" style="display:block; margin-top:6px;">Vazio = 18:00. O responsável recebe um aviso 1 hora antes; se passar do horário, o aviso sobe para supervisor, gestor e admin do setor.</span>
+        </label>
+        <label class="field">
           <span class="field-label">Descrição do problema *</span>
           <textarea id="f-hoje" rows="3" maxlength="400" required placeholder="Descreva o problema ou a situação atual"></textarea>
         </label>
@@ -4624,6 +4633,7 @@ let AGORASEI_ANSWER_CACHE = {};
 let editingRoutineId = null; // id da rotina sendo editada no modal "Nova/Editar rotina", ou null em modo de criação
 let stagesMap = {};    // itemId -> "backlog" | "board", para todos os itens (base e customizados)
 let assigneesMap = {}; // itemId -> email, para todos os itens (base e customizados)
+let dueTimesMap = {};  // itemId -> "HH:MM" (hora limite; vazio = 18:00), usada nos avisos de prazo
 let dueDatesMap = {};  // itemId -> "AAAA-MM-DD" (data prevista), para todos os itens
 
 const SECTOR_PALETTE = ["#37b8a6","#d8a94a","#8b8dfb","#e2564f","#4ee2a0","#6c8cff","#e08a3c","#c792ea","#5ec8d8","#f2a65a"];
@@ -5174,7 +5184,7 @@ const storageAdapter = {
   }
 };
 
-const FIELD_MAP_LOCAL_PREFIX = { stages:"stage", assignees:"assignee", dueDates:"dueDate" };
+const FIELD_MAP_LOCAL_PREFIX = { stages:"stage", assignees:"assignee", dueDates:"dueDate", dueTimes:"dueTime" };
 
 async function updateFieldPathMap(field, mapRef, id, value){
   // Helper genérico para os mapas "stages", "assignees" e "dueDates", seguindo o mesmo padrão
@@ -5226,6 +5236,7 @@ function applyRemoteState(data){
   stagesMap = data.stages || {};
   assigneesMap = data.assignees || {};
   dueDatesMap = data.dueDates || {};
+  dueTimesMap = data.dueTimes || {};
   SECTORS = (data.sectors && data.sectors.length) ? data.sectors : DEFAULT_SECTORS.slice();
   DIRECTORY = data.directory || [];
   setRoutinesFromDoc(data.routines);
@@ -5439,6 +5450,7 @@ function cardHTML(item, index){
           ${assigneeOptions.map(u => `<option value="${escapeHtml(u.email)}" ${assignee===u.email?"selected":""}>${escapeHtml(u.name || u.email)}</option>`).join("")}
         </select>
         <input type="date" class="due-input${due.value ? "" : " is-empty"}" data-due-id="${item.id}" data-due-state="${due.state}" value="${due.value}" aria-label="Prazo de ${escapeHtml(item.title)}" />
+        ${due.value ? `<input type="time" class="due-time-input${dueTimesMap[item.id] ? "" : " is-empty"}" data-due-time-id="${item.id}" value="${escapeHtml(dueTimesMap[item.id] || "")}" title="Hora limite (vazio = 18:00). O responsável é avisado 1 hora antes." aria-label="Hora limite de ${escapeHtml(item.title)}" />` : ""}
       </div>
       ${due.hint ? `<span class="due-hint ${due.state}">${due.hint}</span>` : ""}
       ${completed ? `<div class="completed-badge">${ICON_CHECK} Concluído por <b>${escapeHtml(completed.authorName || completed.authorEmail || "—")}</b> · ${formatCommentDate(completed.at)}${completed.reason ? `<div class="completed-reason">"${escapeHtml(completed.reason)}"</div>` : ""}</div>` : ""}
@@ -5605,6 +5617,16 @@ function wireCardListeners(container){
     inp.addEventListener("change", (e) => {
       e.stopPropagation();
       updateDueDate(e.target.getAttribute("data-due-id"), e.target.value);
+    });
+  });
+
+  container.querySelectorAll(".due-time-input").forEach(inp => {
+    inp.addEventListener("click", e => e.stopPropagation());
+    inp.addEventListener("mousedown", e => e.stopPropagation());
+    inp.addEventListener("change", (e) => {
+      e.stopPropagation();
+      inp.classList.toggle("is-empty", !e.target.value);
+      updateDueTime(e.target.getAttribute("data-due-time-id"), e.target.value);
     });
   });
 
@@ -9805,6 +9827,11 @@ async function updateStage(id, value){
   renderTabs();
 }
 
+async function updateDueTime(id, value){
+  if(!DATA.find(d => d.id === id)) return;
+  try{ await updateFieldPathMap("dueTimes", dueTimesMap, id, /^\d{2}:\d{2}$/.test(value || "") ? value : ""); }catch(err){ console.error("Falha ao salvar a hora limite:", err); }
+}
+
 async function updateDueDate(id, value){
   const item = DATA.find(d => d.id === id);
   if(!item) return;
@@ -10142,7 +10169,7 @@ function nextCustomId(){
   return `N${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
 }
 
-async function addNewItem({title, area, sev, hoje, sugestao, obs, assignee, due}){
+async function addNewItem({title, area, sev, hoje, sugestao, obs, assignee, due, dueTime}){
   const item = {
     id: nextCustomId(),
     area, sev,
@@ -10159,6 +10186,7 @@ async function addNewItem({title, area, sev, hoje, sugestao, obs, assignee, due}
   renderTabs();
   await saveCustomItems();
   if(due) await updateDueDate(item.id, due);
+  if(due && dueTime) await updateDueTime(item.id, dueTime);
   // A observação inicial (se preenchida) passa pelo mesmo addComentario() de qualquer outro
   // comentário, em vez de vir embutida no item — assim ela também entra no mapa compartilhado
   // "comentarios" desde o primeiro momento, sem precisar de um caminho de gravação separado.
@@ -10183,6 +10211,7 @@ async function removeCustomItem(id){
   try{ await updateFieldPathMap("stages", stagesMap, id, ""); }catch(e){}
   try{ await updateFieldPathMap("assignees", assigneesMap, id, ""); }catch(e){}
   try{ await updateFieldPathMap("dueDates", dueDatesMap, id, ""); }catch(e){}
+  try{ await updateFieldPathMap("dueTimes", dueTimesMap, id, ""); }catch(e){}
   try{
     if(storageMode === "firebase" && firebaseReady){
       await fsUpdateDoc(BOARD_DOC, new fsFieldPath("comentarios", id), fsDeleteField());
@@ -10378,7 +10407,8 @@ document.getElementById("add-form").addEventListener("submit", withSubmitGuard(a
   if(!due){ dueErrorShow(true); document.getElementById("f-due").focus(); return; }
   const attInput = document.getElementById("f-attachment");
   const file = attInput && attInput.files && attInput.files[0];
-  const newId = await addNewItem({title, area, sev, hoje, sugestao, obs, assignee, due});
+  const dueTime = document.getElementById("f-due-time").value;
+  const newId = await addNewItem({title, area, sev, hoje, sugestao, obs, assignee, due, dueTime});
   if(file){
     const hint = document.getElementById("f-attachment-hint");
     if(hint){ hint.style.color = ""; hint.textContent = "Enviando anexo…"; }
