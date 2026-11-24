@@ -19,11 +19,11 @@ Nenhum setor conectado
 Criar acesso
 
 Acessos
-Status:
+STATUS:
 Todos
 Ativos
 Inativos
-Perfil:
+PERFIL:
 Todos
 Operador
 Supervisor
