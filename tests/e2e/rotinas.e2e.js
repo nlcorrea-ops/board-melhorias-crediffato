@@ -16,12 +16,19 @@ async function openNew(page) {
   await page.click('#open-add-routine-modal');
   await page.waitForSelector('#routine-modal-overlay.open', { timeout: 3000 });
 }
+// A janela é um passo a passo: `at` vai a um passo pelo menu da esquerda (valida os anteriores, como o botão Continuar).
+const at = (page, n) => page.evaluate(i => document.querySelector(`#rw-steps li[data-rw="${i}"]`).click(), n);
+async function setSector(page, key) { await at(page, 1); await page.click(`#rw-sectors button[data-area="${key}"]`); }
+async function setWho(page, uid) { await at(page, 1); await page.click(`#rw-people button[data-uid="${uid}"]`); }
 async function fillBasics(page, { title, sector, assignee }) {
+  await at(page, 0);
   await page.fill('#routine-title', title);
-  await page.selectOption('#routine-area', sector);
-  await page.selectOption('#routine-assignee', assignee);
+  await setSector(page, sector);
+  await setWho(page, assignee);
+  await at(page, 2);
 }
-const submit = page => page.click('#routine-form button[type="submit"]');
+// Salvar = enviar o formulário (o botão Salvar só aparece no último passo).
+const submit = page => page.evaluate(() => document.getElementById('routine-form').requestSubmit());
 const msg = page => page.textContent('#routine-msg');
 const routines = async page => (await boardDoc(page)).routines;
 
@@ -54,6 +61,8 @@ const routines = async page => (await boardDoc(page)).routines;
   });
 
   await step('escalonamento mostra quem recebe por setor', async () => {
+    await page.fill('#routine-due', '12:00');
+    await at(page, 3);
     const who = await page.$$eval('#routine-esc .who small', s => s.map(x => x.textContent));
     assert.deepStrictEqual(who, ['todos do perfil no setor', 'todos do perfil no setor', 'todos do perfil no setor']);
     const names = await page.$$eval('#routine-esc .rt-pick[data-pick="sup"] button[data-pick-uid]:not([data-pick-uid=""])', b => b.map(x => x.textContent));
@@ -61,11 +70,12 @@ const routines = async page => (await boardDoc(page)).routines;
     await page.click('#routine-esc .rt-pick[data-pick="sup"] button:has-text("Pedro Alves")');
     assert.strictEqual(await page.$eval('#routine-esc [data-esc-who="sup"]', e => e.textContent), 'Pedro Alves');
     await page.click('#routine-esc .rt-pick[data-pick="sup"] button[data-pick-uid=""]');
-    await page.selectOption('#routine-area', 'op');
+    await setSector(page, 'op'); await at(page, 3);
     const who2 = await page.$$eval('#routine-esc .who small', s => s.map(x => x.textContent));
     assert.deepStrictEqual(who2, ['', '', 'todos do perfil no setor']);
-    await page.selectOption('#routine-area', 'ql');
-    await page.selectOption('#routine-assignee', 'c');
+    await setSector(page, 'ql');
+    await setWho(page, 'c');
+    await at(page, 2);
   });
 
   await step('mensal dias 1 e 20, prazo 12:00: grava schedule, dueTime e escalonamento padrão', async () => {
@@ -110,9 +120,11 @@ const routines = async page => (await boardDoc(page)).routines;
 
   await step('semanal com evidência, pausa e escalonamento trocado grava tudo', async () => {
     await page.click('#routine-wd [data-wd="2"]');
+    await at(page, 0);
+    await page.click('#routine-evidence');
+    await at(page, 3);
     await page.selectOption('#routine-remind', '30');
     await page.selectOption('#routine-esc-gestor', '120');
-    await page.click('#routine-evidence');
     await page.click('#routine-pause');
     assert.ok(await page.isVisible('#routine-paused-until'), 'campo "até" não apareceu');
     await page.fill('#routine-paused-until', '2026-12-20');

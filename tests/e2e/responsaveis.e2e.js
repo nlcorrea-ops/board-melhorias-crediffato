@@ -21,10 +21,13 @@ const item = { id: 'C-901', area: 'ql', sev: 'media', title: 'Demanda com dois r
     await page.waitForTimeout(300);
     await page.click('#open-add-modal');
     await page.selectOption('#f-area', 'ql');
+    await page.click('#dq-pill-who');
     await page.click('#f-assignee button[data-email="carla@exemplo.com"]');
     await page.click('#f-assignee button[data-email="pedro@exemplo.com"]');
+    assert.strictEqual((await page.textContent('#dq-pill-who')).trim(), 'Carla +1');
     await page.fill('#f-title', 'Revisar régua');
     await page.fill('#f-hoje', 'Problema'); await page.fill('#f-sugestao', 'Requisito');
+    await page.click('#dq-pill-due');
     await page.click('[data-due-quick="amanha"]');
     await page.click('#add-form button[type="submit"]');
     await page.waitForTimeout(600);
@@ -54,6 +57,10 @@ const item = { id: 'C-901', area: 'ql', sev: 'media', title: 'Demanda com dois r
     await page.click('#main-nav button[data-tab="routines"]');
     await page.waitForTimeout(300);
     await page.click('#open-add-routine-modal');
+    await page.fill('#routine-title', 'Fechamento mensal');
+    await page.click('#rw-next');
+    await page.click('#rw-people button[data-uid="b"]');
+    await page.click('#rw-next');
     await page.click('#routine-freq button[data-f="mensal"]');
     assert.ok(await page.isVisible('#routine-window'));
     await page.click('#routine-window');

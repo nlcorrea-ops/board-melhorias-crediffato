@@ -16,6 +16,8 @@ const old = { id: 'C-900', area: 'op', sev: 'media', title: 'Demanda antiga sem 
   s['boards/crediffato'].customItems = [old]; s['boards/crediffato'].stages = { 'C-900': 'board' };
   const { browser, page, errs } = await open({ seedData: s, timezoneId: TZ });
   const count = async () => (await boardDoc(page)).customItems.length;
+  // O prazo fica numa lista que abre ao clicar no botão; escolher um atalho fecha a lista.
+  const openDue = async () => { if (!(await page.isVisible('#f-due-quick'))) await page.click('#dq-pill-due'); };
 
   await step('demanda antiga sem prazo mostra "sem prazo" no cartão', async () => {
     await page.click('#main-nav button[data-tab="board"]');
@@ -40,12 +42,15 @@ const old = { id: 'C-900', area: 'op', sev: 'media', title: 'Demanda antiga sem 
   await step('atalhos preenchem a data (Amanhã, Sexta, Em 7 dias, Fim do mês, Hoje)', async () => {
     const want = { amanha: '2026-12-08', sexta: '2026-12-11', '7d': '2026-12-14', fim: '2026-12-31', hoje: '2026-12-07' };
     for (const [k, v] of Object.entries(want)) {
+      await openDue();
       await page.click(`[data-due-quick="${k}"]`);
       assert.strictEqual(await page.inputValue('#f-due'), v, k);
+      await page.waitForSelector('#f-due-quick', { state: 'hidden' });   // escolher o atalho fecha a lista
     }
     assert.ok(!(await page.isVisible('#f-due-err')));
   });
   await step('com prazo a demanda é criada com a data', async () => {
+    await openDue();
     await page.click('[data-due-quick="amanha"]');
     await page.click('#add-form button[type="submit"]');
     await page.waitForTimeout(600);

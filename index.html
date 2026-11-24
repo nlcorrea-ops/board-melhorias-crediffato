@@ -465,7 +465,7 @@
   .sc-grid{display:grid; grid-template-columns:repeat(auto-fill,minmax(124px,1fr)); gap:8px; margin:0 0 18px;}
   .sc-cap{grid-column:1 / -1; font-family:var(--font-mono); font-size:10.5px; font-weight:500; letter-spacing:.09em; text-transform:uppercase; color:var(--text-mid);}
   .sc-card{appearance:none; margin:0; text-align:left; font:inherit; color:inherit; box-sizing:border-box; cursor:pointer; display:flex; flex-direction:column; gap:7px;
-    padding:10px 12px 11px; border-radius:14px; border:1px solid var(--hairline); background:var(--glass-1); -webkit-backdrop-filter:blur(8px); backdrop-filter:blur(8px);
+    padding:10px 12px 11px; border-radius:14px; border:1px solid var(--hairline); background:color-mix(in srgb, var(--ink-1) 80%, transparent);
     transition:transform .28s cubic-bezier(.2,.9,.3,1.3), border-color .2s ease, background .25s ease, box-shadow .3s ease;}
   .sc-card:hover{transform:translateY(-3px); border-color:var(--text-low);}
   .sc-card:active{transform:translateY(-1px) scale(.97);}
@@ -485,7 +485,7 @@
   @media (max-width:520px){ .sc-grid{grid-template-columns:repeat(2, minmax(0,1fr));} }
   /* Versão "bandeja": os filtros do topo das abas viram uma pílula de vidro com os chips dentro (nada de texto solto). */
   .filter-group-minimal{gap:4px; padding:5px; width:fit-content; max-width:100%; border:1px solid var(--hairline); border-radius:18px;
-    background:var(--glass-1); backdrop-filter:blur(10px); -webkit-backdrop-filter:blur(10px);}
+    background:color-mix(in srgb, var(--ink-1) 80%, transparent);}
   .filter-group-minimal .fg-label{padding:0 8px 0 12px; opacity:1; flex-shrink:0;}
   .filter-group-minimal .filter-btn{background:transparent; border:1px solid transparent; padding:7px 14px; box-shadow:none;}
   .filter-group-minimal .filter-btn:hover{background:var(--ink-2); border-color:transparent;}
@@ -493,7 +493,7 @@
     box-shadow:0 6px 16px -8px var(--tc, var(--brand-red));}
   /* Pílula deslizante: os filtros curtos (prioridade, status, período, perfil) ficam numa bandeja e o destaque desliza até o ativo. */
   .seg{position:relative; display:inline-flex; flex-wrap:wrap; align-items:center; gap:2px; padding:5px; width:fit-content; max-width:100%;
-    border:1px solid var(--hairline); border-radius:999px; background:var(--glass-1); -webkit-backdrop-filter:blur(10px); backdrop-filter:blur(10px);}
+    border:1px solid var(--hairline); border-radius:999px; background:color-mix(in srgb, var(--ink-1) 80%, transparent);}
   .seg::before{content:""; position:absolute; left:var(--x, 5px); top:var(--y, 5px); width:var(--w, 0px); height:var(--h, 0px); border-radius:999px; pointer-events:none; opacity:var(--o, 0);
     background:color-mix(in srgb, var(--tc, var(--brand-red)) 26%, var(--ink-1)); border:1px solid var(--tc, var(--brand-red)); box-shadow:0 8px 20px -8px var(--tc, var(--brand-red));
     transition:left .38s cubic-bezier(.2,.9,.3,1.1), top .3s ease, width .38s cubic-bezier(.2,.9,.3,1.1), height .3s ease, opacity .2s ease;}
@@ -1200,6 +1200,130 @@
 
   /* ---------- Janela "Nova rotina": calendário, prazo e escalonamento ---------- */
   .modal.rt-wide{max-width:620px;}
+  /* ---------- Nova rotina: passo a passo com prévia ---------- */
+  #routine-modal-overlay{overflow-y:auto; align-items:flex-start;}
+  .modal.rw{max-width:980px; margin:auto; padding:0; overflow:hidden; display:grid; grid-template-columns:240px minmax(0,1fr); position:relative; border-radius:22px; max-height:none; min-height:560px;}
+  .rw-prog{position:absolute; left:240px; right:0; top:0; height:3px; background:var(--ink-3); z-index:3;}
+  .rw-prog i{display:block; height:100%; width:20%; background:var(--brand-red); transition:width .3s;}
+  .rw-rail{background:var(--ink-2); border-right:1px solid var(--hairline); padding:24px 18px; display:flex; flex-direction:column; min-width:0;}
+  .rw-rail h2{margin:0 0 2px; font-size:17px; font-weight:600;}
+  .rw-rail > p{margin:0 0 20px; color:var(--text-low); font-size:12.5px;}
+  .rw-steps{list-style:none; margin:0; padding:0; display:grid; gap:2px;}
+  .rw-steps li{display:flex; align-items:center; gap:12px; padding:9px 8px; border-radius:11px; color:var(--text-low); cursor:pointer;}
+  .rw-steps li .b{width:26px; height:26px; border-radius:50%; border:1.5px solid var(--hairline); display:grid; place-items:center; font:600 11px var(--font-mono); background:var(--ink-1); flex:none;}
+  .rw-steps li b{font-weight:500; font-size:13.5px; display:block;}
+  .rw-steps li small{display:block; font-size:11.5px; color:var(--text-low);}
+  .rw-steps li.cur{color:var(--text-hi); background:var(--ink-1);}
+  .rw-steps li.cur .b{background:var(--brand-red); border-color:var(--brand-red); color:#fff;}
+  .rw-steps li.done{color:var(--text-mid);}
+  .rw-steps li.done .b{background:var(--st-concluido); border-color:var(--st-concluido); color:#06150f;}
+  .rw-prev{margin-top:auto; padding-top:18px;}
+  .rw-prev-l{display:block; font:500 10.5px/1 var(--font-mono); letter-spacing:.12em; text-transform:uppercase; color:var(--text-low); margin-bottom:8px;}
+  .rw-pcard{border:1px solid var(--hairline); border-left:3px solid var(--c, var(--st-concluido)); border-radius:12px; background:var(--ink-1); padding:11px 12px; font-size:12.5px;}
+  .rw-pcard .m{display:flex; flex-wrap:wrap; gap:5px 8px; color:var(--text-low); font-size:11.5px; align-items:center;}
+  .rw-pcard .tg{font:500 10px var(--font-mono); text-transform:uppercase; letter-spacing:.08em; padding:2px 6px; border-radius:6px; background:color-mix(in srgb, var(--st-concluido) 18%, transparent); color:var(--st-concluido);}
+  .rw-pcard .t{font-weight:600; font-size:13px; margin:4px 0 7px; word-break:break-word; color:var(--text-hi);}
+  .rw-pcard .t.ph{color:var(--text-low); font-weight:500;}
+  .rw-panel{padding:28px 34px 22px; display:flex; flex-direction:column; min-width:0;}
+  .rw-top{display:flex; align-items:center; justify-content:space-between;}
+  .rw-eyebrow{font:500 11px/1 var(--font-mono); letter-spacing:.14em; text-transform:uppercase; color:var(--brand-red);}
+  .rw-panel h3{margin:8px 0 4px; font-size:22px; font-weight:600;}
+  .rw-lead{margin:0 0 20px; color:var(--text-low); font-size:13.5px;}
+  #routine-form{display:flex; flex-direction:column; flex:1; min-height:0;}
+  .rw-step{flex:1;}
+  .rw-step[hidden]{display:none;}
+  .rw-cards{display:grid; grid-template-columns:repeat(3, minmax(0,1fr)); gap:8px;}
+  .rw-cards button{display:flex; align-items:center; gap:8px; padding:11px 12px; border-radius:11px; border:1px solid var(--hairline); background:var(--ink-2); color:var(--text-mid); font-family:var(--font-display); font-weight:500; font-size:13px; cursor:pointer;}
+  .rw-cards button.on{border-color:var(--c); background:color-mix(in srgb, var(--c) 14%, transparent); color:var(--text-hi); box-shadow:inset 0 0 0 1px var(--c);}
+  .rw-people{display:grid; grid-template-columns:1fr 1fr; gap:8px;}
+  .rw-people button{display:flex; align-items:center; gap:9px; padding:9px 11px; border-radius:11px; border:1px solid var(--hairline); background:var(--ink-2); color:var(--text-mid); font-family:var(--font-display); font-size:13px; text-align:left; cursor:pointer;}
+  .rw-people button.on{border-color:var(--brand-red); background:var(--brand-red-dim); color:var(--text-hi);}
+  .rw-people .av{width:22px; height:22px; border-radius:50%; display:grid; place-items:center; font:600 10px var(--font-mono); background:var(--c, var(--text-low)); color:#0b0b0d; flex:none;}
+  .rw-people .none{font-size:12px; color:var(--text-low);}
+  .rw-sentence{padding:12px 14px; border-radius:12px; background:linear-gradient(135deg, var(--brand-red-dim), transparent); border:1px solid var(--hairline); font-size:13.5px; margin:4px 0 14px; color:var(--text-hi);}
+  .rw-sentence .sub{display:block; color:var(--text-low); font-size:12.5px; margin-top:3px;}
+  .rw-sentence .nx{display:flex; flex-wrap:wrap; gap:6px; margin-top:9px;}
+  .rw-sentence .nx span{font:500 12px var(--font-mono); padding:4px 9px; border-radius:8px; background:var(--ink-2); border:1px solid var(--hairline); color:var(--text-mid);}
+  .rw-sentence .nx span:first-child{border-color:var(--brand-red); color:var(--text-hi);}
+  .rw #routine-cal-next{display:none;}
+  .rw-due{max-width:none;}
+  .rw-review{border:1px solid var(--hairline); border-radius:14px; overflow:hidden;}
+  .rw-review > div{display:grid; grid-template-columns:140px minmax(0,1fr) auto; gap:10px; padding:11px 15px; border-bottom:1px solid var(--hairline); font-size:13.5px; align-items:baseline;}
+  .rw-review > div:last-child{border:0;}
+  .rw-review span{color:var(--text-low);}
+  .rw-review b{font-weight:600; word-break:break-word;}
+  .rw-review button{border:0; background:none; color:var(--brand-red); font-size:12px; cursor:pointer; font-family:var(--font-display);}
+  .rw-nav{display:flex; align-items:center; gap:10px; padding-top:18px; margin-top:20px; border-top:1px solid var(--hairline); flex-wrap:wrap;}
+  .rw-nav .rt-msg{flex-basis:100%; margin:0 0 4px;}
+  .rw-nav .rt-msg:empty{display:none;}
+  .rw-sp{flex:1;}
+  .rw-nav [hidden]{display:none;}
+  @media (max-width:760px){
+    .modal.rw{grid-template-columns:1fr;}
+    .rw-rail{display:none;}
+    .rw-prog{left:0;}
+    .rw-panel{padding:24px 18px 18px;}
+    .rw-cards, .rw-people{grid-template-columns:1fr;}
+    .rw-review > div{grid-template-columns:100px minmax(0,1fr) auto;}
+  }
+
+  /* ---------- Nova demanda: captura rápida (título + botões que abrem opções) ---------- */
+  #modal-overlay{overflow-y:auto; align-items:flex-start;}
+  .modal.dq{max-width:700px; margin:auto; overflow:visible; max-height:none; padding:0; border-radius:20px;}
+  .dq-head{display:flex; align-items:center; gap:8px; padding:14px 18px 0; color:var(--text-low); font-size:12.5px;}
+  .dq-head h2{margin:0; font-size:12.5px; font-weight:500; color:var(--text-low);}
+  .dq-crumb{display:inline-flex; align-items:center; gap:7px; padding:4px 10px 4px 8px; border-radius:8px; background:var(--ink-2); color:var(--text-mid); font-weight:500;}
+  .dq-dot{width:9px; height:9px; border-radius:50%; background:var(--c, var(--text-low)); display:inline-block; flex:none;}
+  .dq-head .modal-close{margin-left:auto;}
+  .dq-big{padding:12px 22px 2px;}
+  .dq-big input{width:100%; background:none; border:0; outline:none; color:var(--text-hi); font-family:var(--font-display); font-size:24px; font-weight:600; letter-spacing:-.01em; padding:6px 0;}
+  .dq-big textarea{width:100%; background:none; border:0; outline:none; resize:none; color:var(--text-mid); font-family:var(--font-display); font-size:14px; min-height:56px; padding:0;}
+  .dq-big input::placeholder, .dq-big textarea::placeholder{color:var(--text-low); font-weight:500;}
+  .dq-native{position:absolute; width:1px; height:1px; opacity:0; pointer-events:none; overflow:hidden; margin:0; padding:0; border:0;}
+  .dq-props{display:flex; flex-wrap:wrap; gap:8px; padding:10px 22px 16px; position:relative;}
+  .dq-pill{display:inline-flex; align-items:center; gap:8px; padding:7px 12px; border-radius:10px; border:1px solid var(--hairline); background:var(--ink-1); font-family:var(--font-display); font-size:13px; font-weight:500; color:var(--text-hi); cursor:pointer; transition:background .15s, border-color .15s, box-shadow .15s;}
+  .dq-pill:hover{background:var(--ink-2);}
+  .dq-pill.empty{color:var(--text-low); border-style:dashed;}
+  .dq-pill.need{border-style:solid; border-color:var(--brand-red); color:var(--text-hi); box-shadow:0 0 0 3px var(--brand-red-dim);}
+  .dq-pill.open{background:var(--ink-2); border-color:var(--text-low);}
+  .dq-pill .star{color:var(--brand-red); font-weight:700;}
+  .dq-pill svg{flex:none; color:var(--text-mid);}
+  .dq-pop{position:absolute; z-index:30; min-width:260px; max-width:340px; background:var(--ink-1); border:1px solid var(--hairline); border-radius:14px; box-shadow:0 24px 60px -16px #000c; padding:8px; animation:modalPopIn .14s ease;}
+  .dq-pop[hidden]{display:none;}
+  .dq-pop h5{margin:6px 10px 6px; font:500 10.5px/1 var(--font-mono); letter-spacing:.12em; text-transform:uppercase; color:var(--text-low);}
+  .dq-pop h5 small{font:400 10.5px var(--font-display); text-transform:none; letter-spacing:0; margin-left:6px;}
+  .dq-pop h5 .req{color:var(--brand-red);}
+  .dq-opts{display:grid; gap:2px;}
+  .dq-opt{display:flex; align-items:center; gap:10px; width:100%; padding:9px 10px; border-radius:9px; border:0; background:none; text-align:left; color:var(--text-mid); font-family:var(--font-display); font-size:13.5px; cursor:pointer;}
+  .dq-opt:hover{background:var(--ink-2); color:var(--text-hi);}
+  .dq-opt.on{color:var(--text-hi); font-weight:600;}
+  .dq-opt .ck{margin-left:auto; color:var(--brand-red);}
+  .dq-pop .field{margin:4px 10px 10px;}
+  .dq-pop .rt-due-quick{margin:0 10px 10px;}
+  .dq-pop .rt-err-msg{margin:0 10px 8px;}
+  .dq-pop .attachment-upload-hint{display:block; margin:0 10px 8px;}
+  .dq-pop input[type="time"], .dq-pop input[type="date"]{width:100%; background:var(--ink-2); border:1px solid var(--hairline); border-radius:8px; color:var(--text-hi); font-family:var(--font-display); font-size:13.5px; padding:9px 11px; color-scheme:dark;}
+  :root[data-theme="claro"] .dq-pop input{color-scheme:light;}
+  .dq-pop-who #f-assignee{display:grid; gap:2px;}
+  .dq-pop-who #f-assignee button{display:flex; align-items:center; gap:10px; width:100%; border:0; border-radius:9px; background:none; padding:8px 10px; font-size:13.5px; text-align:left; color:var(--text-mid);}
+  .dq-pop-who #f-assignee button:hover{background:var(--ink-2); color:var(--text-hi);}
+  .dq-pop-who #f-assignee button.on{background:color-mix(in srgb, var(--brand-red) 14%, transparent); color:var(--text-hi);}
+  .dq-pop-who #f-assignee .av{width:22px; height:22px; border-radius:50%; display:grid; place-items:center; font:600 10px var(--font-mono); background:var(--c, var(--text-low)); color:#0b0b0d; flex:none;}
+  .dq-pop-who #f-assignee .ck{margin-left:auto; width:16px; height:16px; border-radius:5px; border:1.5px solid var(--hairline); display:grid; place-items:center; color:transparent; font-size:10px;}
+  .dq-pop-who #f-assignee button.on .ck{background:var(--brand-red); border-color:var(--brand-red); color:#fff;}
+  .dq-pop-who #f-assignee .none{display:block; padding:8px 10px;}
+  .dq-more{border-top:1px solid var(--hairline); padding:16px 22px 4px;}
+  .dq-more [hidden]{display:none !important;}
+  .dq-chips{display:flex; gap:7px; flex-wrap:wrap; margin:0 0 14px;}
+  .dq-chip{border:1px solid var(--hairline); background:var(--ink-2); color:var(--text-mid); font-family:var(--font-display); font-size:12.5px; font-weight:500; padding:7px 12px; border-radius:999px; cursor:pointer;}
+  .dq-chip:hover{color:var(--text-hi); border-color:var(--text-low);}
+  .dq-chip.on{color:var(--text-hi); border-color:var(--brand-red); background:var(--brand-red-dim);}
+  .dq-foot{display:flex; align-items:center; gap:10px; padding:14px 22px; border-top:1px solid var(--hairline); color:var(--text-low); font-size:12.5px; flex-wrap:wrap;}
+  .dq-tip{display:inline-flex; align-items:center; gap:7px;}
+  .dq-sp{flex:1;}
+  .dq-foot kbd{font:500 10.5px var(--font-mono); margin-left:6px; padding:1px 6px; border-radius:6px; background:#0003; border:1px solid #fff4; color:#fff;}
+  @media (max-width:560px){ .dq-big input{font-size:20px;} .dq-foot kbd, .dq-tip{display:none;} .dq-pop{max-width:calc(100vw - 52px);} }
+
   #routine-modal-overlay .req{color:var(--brand-red);}
   #routine-modal-overlay .field input[type="time"]{
     width:100%; background:var(--ink-2); border:1px solid var(--hairline); border-radius:8px;
@@ -1617,25 +1741,7 @@
   .bento-resolution, .bento-top{grid-column:span 3;}
   .bento-tile{transition:transform .12s ease;}
 
-  /* Brilho reflexivo no vidro: um reflexo de luz acompanha o cursor sobre as superfícies de
-     vidro fosco (mesmas que ganharam --glass-1/--glass-2), reforçando a sensação de vidro de
-     verdade em vez de só transparência estática. --sheen-x/--sheen-y são atualizadas via JS
-     (ver listener de mousemove delegado no document) só enquanto o mouse está em cima. */
   .column, .card, .kpi-card, .donut-block, .sumcard, .donut-multiple-item, .main-nav, .modal{position:relative;}
-  .column::before, .card::before, .kpi-card::before, .donut-block::before,
-  .sumcard::before, .donut-multiple-item::before, .main-nav::before, .modal::before{
-    content:""; position:absolute; inset:0; border-radius:inherit; pointer-events:none; z-index:1;
-    background:radial-gradient(circle 220px at var(--sheen-x,50%) var(--sheen-y,50%), rgba(255,255,255,.12), transparent 60%);
-    opacity:0; transition:opacity .25s ease;
-  }
-  .column:hover::before, .card:hover::before, .kpi-card:hover::before, .donut-block:hover::before,
-  .sumcard:hover::before, .donut-multiple-item:hover::before, .main-nav:hover::before, .modal:hover::before{
-    opacity:1;
-  }
-  @media (prefers-reduced-motion:reduce){
-    .column::before, .card::before, .kpi-card::before, .donut-block::before,
-    .sumcard::before, .donut-multiple-item::before, .main-nav::before, .modal::before{ display:none; }
-  }
   @media (max-width:900px){
     .bento-grid{grid-template-columns:1fr;}
     .bento-status, .bento-priority, .bento-workload, .bento-sectors, .bento-resolution, .bento-top{grid-column:1 / -1;}
@@ -2868,6 +2974,8 @@
     .ls-title, .lsb-mover, .lsb-stripe, .lsb-check, .ls-features li, .ls-mascot, .login-card h2{animation:none !important; opacity:1;}
     .lsb-mover{left:calc(16px + 2 * 146px);} .lsb-stripe{background:var(--st-concluido);} .lsb-check{opacity:1;}
   }
+  body:has(.modal-overlay.open, #global-search-overlay.open, #demand-modal-overlay.open) :is(.aurora i, .particles i, .pulse, .pulse-bar, .tab-panel-head h2::before, .main-col .add-btn, .main-col .routine-check-action, .beam::after, .welcome-name),
+  body:has(.modal-overlay.open, #global-search-overlay.open, #demand-modal-overlay.open) header::after{animation-play-state:paused;}
   @media (prefers-reduced-motion:reduce){
     .aurora i, .particles i, header::after, .welcome-name, .beam::after, .add-btn, .btn-primary, .routine-check-action,
     .tab-panel-head h2::before, .bar-fill, .routine-check-dot.just-done, :is(.routine-check-row, .access-row, #online-list .admin-list-item, #sector-list .admin-list-item, .history-item, .comment-item, .agorasei-kb-item, .rp-activity-item){animation:none !important;}
@@ -3520,69 +3628,73 @@
   </div>
 
   <div class="modal-overlay" id="modal-overlay">
-    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="modal-title">
-      <div class="modal-head">
+    <div class="modal dq" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+      <div class="dq-head">
+        <span class="dq-crumb"><i class="dq-dot" id="dq-dot"></i><span id="dq-crumb-t">Setor</span></span><span class="dq-sep">›</span>
         <h2 id="modal-title">Nova demanda</h2>
-        <button class="modal-close" id="modal-close" aria-label="Fechar">✕</button>
+        <button class="modal-close" id="modal-close" type="button" aria-label="Fechar">✕</button>
       </div>
       <form id="add-form">
-        <label class="field">
-          <span class="field-label">Título *</span>
-          <input type="text" id="f-title" required maxlength="120" placeholder="Ex: Revisão do script de boas-vindas" />
-        </label>
-        <div class="field-row">
-          <label class="field">
-            <span class="field-label">Setor responsável *</span>
-            <select id="f-area" required></select>
-          </label>
-          <label class="field">
-            <span class="field-label">Prioridade *</span>
-            <select id="f-sev" required>
-              <option value="media">Média</option>
-              <option value="alta">Alta</option>
-              <option value="critica">Crítica</option>
-            </select>
-          </label>
+        <div class="dq-big">
+          <input type="text" id="f-title" required maxlength="120" placeholder="Título da demanda" aria-label="Título" autocomplete="off" />
+          <textarea id="f-hoje" rows="2" maxlength="400" required placeholder="Descreva o problema ou a situação atual…" aria-label="Descrição do problema"></textarea>
         </div>
-        <div class="field-row">
-          <label class="field">
-            <span class="field-label">Responsável (opcional)</span>
+        <select id="f-area" class="dq-native" required tabindex="-1" aria-hidden="true"></select>
+        <select id="f-sev" class="dq-native" required tabindex="-1" aria-hidden="true">
+          <option value="media">Média</option>
+          <option value="alta">Alta</option>
+          <option value="critica">Crítica</option>
+        </select>
+        <div class="dq-props" id="dq-props">
+          <button type="button" class="dq-pill" id="dq-pill-area" data-dq="area" aria-haspopup="true"><i class="dq-dot"></i><span></span></button>
+          <button type="button" class="dq-pill" id="dq-pill-sev" data-dq="sev" aria-haspopup="true"><svg width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M3.5 14V2.5M3.5 3h8l-1.6 2.6L11.5 8h-8" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg><span></span></button>
+          <button type="button" class="dq-pill" id="dq-pill-who" data-dq="who" aria-haspopup="true"><svg width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true"><circle cx="8" cy="5.5" r="2.6" stroke="currentColor" stroke-width="1.4"/><path d="M2.8 13.5c.6-2.4 2.7-3.6 5.2-3.6s4.6 1.2 5.2 3.6" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg><span></span></button>
+          <button type="button" class="dq-pill" id="dq-pill-due" data-dq="due" aria-haspopup="true"><svg width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true"><rect x="2" y="3" width="12" height="10.5" rx="1.8" stroke="currentColor" stroke-width="1.4"/><path d="M2 6.5h12M5.5 1.8v2.4M10.5 1.8v2.4" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg><span></span></button>
+          <button type="button" class="dq-pill" id="dq-pill-time" data-dq="time" aria-haspopup="true"><svg width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true"><circle cx="8" cy="8" r="6" stroke="currentColor" stroke-width="1.4"/><path d="M8 4.8V8l2.2 1.5" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg><span></span></button>
+
+          <div class="dq-pop" data-dqp="area" hidden><h5>Setor responsável</h5><div class="dq-opts" id="dq-opts-area"></div></div>
+          <div class="dq-pop" data-dqp="sev" hidden><h5>Prioridade</h5><div class="dq-opts" id="dq-opts-sev"></div></div>
+          <div class="dq-pop dq-pop-who" data-dqp="who" hidden><h5>Responsáveis <small>pode marcar mais de um</small></h5>
             <div class="rt-pick" id="f-assignee" role="group" aria-label="Responsáveis"><span class="none">Escolha o setor para ver as pessoas</span></div>
-          </label>
+          </div>
+          <div class="dq-pop" data-dqp="due" hidden><h5>Prazo <span class="req">*</span></h5>
+            <div class="rt-due-quick" id="f-due-quick">
+              <button type="button" data-due-quick="hoje">Hoje</button><button type="button" data-due-quick="amanha">Amanhã</button><button type="button" data-due-quick="sexta">Sexta</button><button type="button" data-due-quick="7d">Em 7 dias</button><button type="button" data-due-quick="fim">Fim do mês</button>
+            </div>
+            <label class="field"><span class="field-label">Outra data</span><input type="date" id="f-due" required /></label>
+            <div class="rt-err-msg" id="f-due-err" role="alert" hidden><svg width="12" height="12" viewBox="0 0 16 16" fill="none" aria-hidden="true"><circle cx="8" cy="8" r="6.5" stroke="currentColor" stroke-width="1.5"/><path d="M8 4.8v3.6M8 10.8v.3" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>Defina o prazo para salvar.</div>
+          </div>
+          <div class="dq-pop" data-dqp="time" hidden><h5>Até que horas</h5>
+            <label class="field"><input type="time" id="f-due-time" aria-label="Até que horas" /></label>
+            <span class="attachment-upload-hint">Vazio = 18:00. O responsável recebe um aviso 1 hora antes; se passar do horário, o aviso sobe para supervisor, gestor e admin do setor.</span>
+          </div>
+        </div>
+        <div class="dq-more">
           <label class="field">
-            <span class="field-label">Prazo *</span>
-            <input type="date" id="f-due" required />
+            <span class="field-label">Requisitos para conclusão <span class="req">*</span></span>
+            <textarea id="f-sugestao" rows="3" maxlength="400" required placeholder="Descreva o que precisa acontecer para considerar essa demanda concluída"></textarea>
           </label>
+          <div class="dq-chips">
+            <button type="button" class="dq-chip" id="dq-chip-obs" data-dq-extra="obs">+ Observações</button>
+            <button type="button" class="dq-chip" id="dq-chip-att" data-dq-extra="att">+ Anexo</button>
+          </div>
+          <label class="field" id="dq-obs-wrap" hidden>
+            <span class="field-label">Observações</span>
+            <textarea id="f-obs" rows="2" maxlength="500" placeholder="Observações adicionais (opcional)"></textarea>
+          </label>
+          <div id="dq-att-wrap" hidden>
+            <label class="field" id="f-attachment-field">
+              <span class="field-label">Anexo (opcional)</span>
+              <input type="file" id="f-attachment" class="attachment-input" />
+              <span class="attachment-upload-hint" id="f-attachment-hint"></span>
+            </label>
+          </div>
         </div>
-        <div class="rt-err-msg" id="f-due-err" role="alert" hidden><svg width="12" height="12" viewBox="0 0 16 16" fill="none" aria-hidden="true"><circle cx="8" cy="8" r="6.5" stroke="currentColor" stroke-width="1.5"/><path d="M8 4.8v3.6M8 10.8v.3" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>Defina o prazo para salvar.</div>
-        <div class="rt-due-quick" id="f-due-quick">
-          <button type="button" data-due-quick="hoje">Hoje</button><button type="button" data-due-quick="amanha">Amanhã</button><button type="button" data-due-quick="sexta">Sexta</button><button type="button" data-due-quick="7d">Em 7 dias</button><button type="button" data-due-quick="fim">Fim do mês</button>
-        </div>
-        <label class="field">
-          <span class="field-label">Até que horas (opcional)</span>
-          <input type="time" id="f-due-time" style="max-width:160px;" />
-          <span class="attachment-upload-hint" style="display:block; margin-top:6px;">Vazio = 18:00. O responsável recebe um aviso 1 hora antes; se passar do horário, o aviso sobe para supervisor, gestor e admin do setor.</span>
-        </label>
-        <label class="field">
-          <span class="field-label">Descrição do problema *</span>
-          <textarea id="f-hoje" rows="3" maxlength="400" required placeholder="Descreva o problema ou a situação atual"></textarea>
-        </label>
-        <label class="field">
-          <span class="field-label">Requisitos para conclusão *</span>
-          <textarea id="f-sugestao" rows="3" maxlength="400" required placeholder="Descreva o que precisa acontecer para considerar essa demanda concluída"></textarea>
-        </label>
-        <label class="field">
-          <span class="field-label">Observações</span>
-          <textarea id="f-obs" rows="2" maxlength="500" placeholder="Observações adicionais (opcional)"></textarea>
-        </label>
-        <label class="field" id="f-attachment-field">
-          <span class="field-label">Anexo (opcional)</span>
-          <input type="file" id="f-attachment" class="attachment-input" />
-          <span class="attachment-upload-hint" id="f-attachment-hint"></span>
-        </label>
-        <div class="modal-actions">
+        <div class="dq-foot">
+          <span class="dq-tip"><svg width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M4 11V7.5a4 4 0 0 1 8 0V11l1 1.5H3L4 11zM6.5 14h3" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg>O responsável é avisado 1 h antes do prazo</span>
+          <span class="dq-sp"></span>
           <button type="button" class="btn-secondary" id="modal-cancel">Cancelar</button>
-          <button type="submit" class="btn-primary">Adicionar demanda</button>
+          <button type="submit" class="btn-primary">Criar demanda <kbd>Ctrl+↵</kbd></button>
         </div>
       </form>
     </div>
@@ -3709,34 +3821,48 @@
   </div>
 
   <div class="modal-overlay" id="routine-modal-overlay">
-    <div class="modal rt-wide" role="dialog" aria-modal="true" aria-labelledby="routine-modal-title">
-      <div class="modal-head">
+    <div class="modal rt-wide rw" role="dialog" aria-modal="true" aria-labelledby="routine-modal-title">
+      <div class="rw-prog"><i id="rw-prog-i"></i></div>
+      <aside class="rw-rail">
         <h2 id="routine-modal-title">Nova rotina</h2>
-        <button class="modal-close" id="routine-modal-close" aria-label="Fechar">✕</button>
-      </div>
-      <form id="routine-form">
-        <label class="field">
-          <span class="field-label">Título <span class="req">*</span></span>
-          <input type="text" id="routine-title" required maxlength="120" placeholder="Ex: Conferência de caixa" />
-        </label>
-        <div class="field-row">
-          <label class="field">
-            <span class="field-label">Setor <span class="req">*</span></span>
-            <select id="routine-area" required></select>
-          </label>
-          <label class="field">
-            <span class="field-label">Responsável <span class="req">*</span></span>
-            <select id="routine-assignee" required></select>
-          </label>
-        </div>
-        <label class="field" style="display:flex; align-items:center; flex-direction:row; gap:8px;">
-          <input type="checkbox" id="routine-whole-sector" style="width:auto; margin:0;" />
-          <span class="field-label" style="margin:0;">Envolve o setor inteiro (além do responsável acima)</span>
-        </label>
+        <p id="rw-stepno">Passo 1 de 5</p>
+        <ol class="rw-steps" id="rw-steps">
+          <li data-rw="0"><span class="b">1</span><div><b>O quê</b><small>título e instruções</small></div></li>
+          <li data-rw="1"><span class="b">2</span><div><b>Quem</b><small>setor e responsável</small></div></li>
+          <li data-rw="2"><span class="b">3</span><div><b>Quando</b><small>frequência e prazo</small></div></li>
+          <li data-rw="3"><span class="b">4</span><div><b>Avisos</b><small>lembrete e atraso</small></div></li>
+          <li data-rw="4"><span class="b">5</span><div><b>Revisar</b><small>conferir e salvar</small></div></li>
+        </ol>
+        <div class="rw-prev"><span class="rw-prev-l">Prévia no board</span><div class="rw-pcard" id="rw-pcard"></div></div>
+      </aside>
+      <div class="rw-panel">
+        <div class="rw-top"><span class="rw-eyebrow" id="rw-eyebrow">O quê</span><button class="modal-close" id="routine-modal-close" type="button" aria-label="Fechar">✕</button></div>
+        <h3 id="rw-h">O que precisa ser feito?</h3>
+        <p class="rw-lead" id="rw-lead"></p>
+        <form id="routine-form" novalidate>
+          <section class="rw-step" data-rwstep="0">
+            <label class="field">
+              <span class="field-label">Título <span class="req">*</span></span>
+              <input type="text" id="routine-title" required maxlength="120" placeholder="Ex: Conferência de caixa" />
+            </label>
+            <label class="field">
+              <span class="field-label">Instruções</span>
+              <textarea id="routine-desc" rows="4" maxlength="400" placeholder="Detalhes ou passo a passo de quem executa"></textarea>
+            </label>
+            <button type="button" class="rt-switch" id="routine-evidence" role="switch" aria-checked="false"><span class="tg"></span><span>Pedir evidência ao concluir<small>print de tela, foto ou link do OneDrive</small></span></button>
+          </section>
 
-        <div class="rt-group">
-          <div class="rt-group-h"><span class="ic"><svg width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true"><circle cx="8" cy="8" r="6" stroke="currentColor" stroke-width="1.5"/><path d="M8 4.8V8l2.2 1.4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg></span><h3>Quando e até que horas</h3><p>prazo obrigatório</p></div>
-          <div class="field"><span class="field-label">Frequência <span class="req">*</span></span>
+          <section class="rw-step" data-rwstep="1" hidden>
+            <div class="field"><span class="field-label">Setor <span class="req">*</span></span><div class="rw-cards" id="rw-sectors"></div></div>
+            <select id="routine-area" class="dq-native" required tabindex="-1" aria-hidden="true"></select>
+            <div class="field"><span class="field-label">Responsável <span class="req">*</span></span><div class="rw-people" id="rw-people"></div></div>
+            <select id="routine-assignee" class="dq-native" required tabindex="-1" aria-hidden="true"></select>
+            <button type="button" class="rt-switch" id="rw-whole" role="switch" aria-checked="false"><span class="tg"></span><span>Envolve o setor inteiro<small>além do responsável escolhido acima</small></span></button>
+            <input type="checkbox" id="routine-whole-sector" class="dq-native" tabindex="-1" aria-hidden="true" />
+          </section>
+
+          <section class="rw-step" data-rwstep="2" hidden>
+            <div class="field"><span class="field-label">Frequência <span class="req">*</span></span>
             <div class="rt-seg" id="routine-freq" role="group" aria-label="Frequência"><button type="button" data-f="diaria">Diária</button><button type="button" data-f="semanal">Semanal</button><button type="button" data-f="mensal">Mensal</button><button type="button" data-f="anual">Anual</button><button type="button" data-f="datas">Datas</button></div>
           </div>
           <div class="rt-fp" data-fp="diaria"><button type="button" class="rt-switch" id="routine-uteis" role="switch" aria-checked="false"><span class="tg"></span><span>Só dias úteis<small>segunda a sexta, sem feriados</small></span></button></div>
@@ -3749,43 +3875,50 @@
           <div class="rt-fp" data-fp="anual"><p class="rt-hint" style="margin:0 0 12px;">Clique no calendário nas datas que se repetem todo ano (ex.: 10/01 e 10/07).</p></div>
           <div class="rt-fp" data-fp="datas"><p class="rt-hint" style="margin:0 0 12px;">Clique no calendário em cada data em que a rotina acontece. Vale só para essas datas.</p></div>
 
-          <div class="rt-cal">
+          
+            <div class="rw-sentence" id="rw-sentence"></div>
+                        <div class="field-row">
+              <label class="field rw-due"><span class="field-label">Entregar até <span class="req">*</span></span><input type="time" id="routine-due" /></label>
+              <label class="field"><span class="field-label">Se cair em fim de semana ou feriado</span><select id="routine-shift"><option value="depois" selected>Passa para o próximo dia útil</option><option value="antes">Antecipa para o dia útil anterior</option><option value="manter">Mantém no dia</option></select></label>
+            </div>
+            <div class="rt-cal">
             <div class="rt-cal-h"><button type="button" data-cal="-1" aria-label="Mês anterior">‹</button><b id="routine-cal-t"></b><button type="button" data-cal="1" aria-label="Próximo mês">›</button></div>
             <div class="rt-cal-g rt-cal-wd"><span>D</span><span>S</span><span>T</span><span>Q</span><span>Q</span><span>S</span><span>S</span></div>
             <div class="rt-cal-g" id="routine-cal-g"></div>
             <div class="rt-cal-leg"><span><i class="on"></i>acontece</span><span><i class="mv"></i>mudou de dia</span><span><i class="hol"></i>feriado</span></div>
             <div class="rt-cal-next" id="routine-cal-next"></div>
           </div>
-          <label class="field"><span class="field-label">Se cair em fim de semana ou feriado</span><select id="routine-shift"><option value="depois" selected>Passa para o próximo dia útil</option><option value="antes">Antecipa para o dia útil anterior</option><option value="manter">Mantém no dia</option></select></label>
-          <div class="field-row">
-            <label class="field"><span class="field-label">Entregar até <span class="req">*</span></span><input type="time" id="routine-due" /></label>
-            <label class="field"><span class="field-label">Avisar antes</span><select id="routine-remind"><option value="60" selected>1 hora antes</option><option value="30">30 min antes</option><option value="120">2 horas antes</option><option value="0">Não avisar</option></select></label>
-          </div>
-          <div class="field"><span class="field-label">Quem recebe o lembrete</span><div class="rt-pick" data-pick="lembrete"></div></div>
-        </div>
+          </section>
 
-        <div class="rt-group">
-          <div class="rt-group-h"><span class="ic"><svg width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M8 2v7M8 12.5v.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></span><h3>Se atrasar, quem fica sabendo</h3><p>pop-up no board + Teams</p></div>
-          <div class="rt-esc-edit" id="routine-esc">
+          <section class="rw-step" data-rwstep="3" hidden>
+            <label class="field"><span class="field-label">Avisar o responsável</span><select id="routine-remind"><option value="60" selected>1 hora antes</option><option value="30">30 min antes</option><option value="120">2 horas antes</option><option value="0">Não avisar</option></select></label>
+            <div class="field"><span class="field-label">Quem recebe o lembrete</span><div class="rt-pick" data-pick="lembrete"></div></div>
+            <div class="rt-group">
+              <div class="rt-group-h"><span class="ic"><svg width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M8 2v7M8 12.5v.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></span><h3>Se atrasar, quem fica sabendo</h3><p>pop-up no board + Teams</p></div>
+              <div class="rt-esc-edit" id="routine-esc">
             <div class="r"><b>1</b><div class="who">Supervisor do setor<small data-esc-who="sup"></small></div><select id="routine-esc-sup" aria-label="Quando avisar o supervisor"><option value="0" selected>assim que atrasar</option><option value="15">15 min depois</option><option value="30">30 min depois</option></select><div class="rt-pick" data-pick="sup"></div></div>
             <div class="r"><b>2</b><div class="who">Gestor<small data-esc-who="gestor"></small></div><select id="routine-esc-gestor" aria-label="Quando avisar o gestor"><option value="90" selected>1h30 depois</option><option value="60">1 hora depois</option><option value="120">2 horas depois</option></select><div class="rt-pick" data-pick="gestor"></div></div>
             <div class="r"><b>3</b><div class="who">Admin<small data-esc-who="admin"></small></div><select id="routine-esc-admin" aria-label="Quando avisar o admin"><option value="180" selected>3 horas depois</option><option value="240">4 horas depois</option><option value="1440">no dia seguinte</option></select><div class="rt-pick" data-pick="admin"></div></div>
           </div>
-        </div>
+            </div>
+            <button type="button" class="rt-switch" id="routine-pause" role="switch" aria-checked="false"><span class="tg"></span><span>Pausar esta rotina<small>sem alertas e sem pendência enquanto estiver pausada</small></span></button>
+            <label class="field" id="routine-pause-field" style="display:none;"><span class="field-label">Pausada até (vazio = sem data para voltar)</span><input type="date" id="routine-paused-until" /></label>
+          </section>
 
-        <button type="button" class="rt-switch" id="routine-evidence" role="switch" aria-checked="false"><span class="tg"></span><span>Pedir evidência ao concluir<small>print de tela, foto ou link do OneDrive</small></span></button>
-        <button type="button" class="rt-switch" id="routine-pause" role="switch" aria-checked="false"><span class="tg"></span><span>Pausar esta rotina<small>sem alertas e sem pendência enquanto estiver pausada</small></span></button>
-        <label class="field" id="routine-pause-field" style="display:none;"><span class="field-label">Pausada até (vazio = sem data para voltar)</span><input type="date" id="routine-paused-until" /></label>
-        <label class="field">
-          <span class="field-label">Descrição</span>
-          <textarea id="routine-desc" rows="2" maxlength="400" placeholder="Detalhes ou instruções da rotina"></textarea>
-        </label>
-        <div class="modal-actions">
-          <p class="form-msg rt-msg" id="routine-msg" role="alert"></p>
-          <button type="button" class="btn-secondary" id="routine-modal-cancel">Cancelar</button>
-          <button type="submit" class="btn-primary">Salvar rotina</button>
-        </div>
-      </form>
+          <section class="rw-step" data-rwstep="4" hidden>
+            <div class="rw-review" id="rw-review"></div>
+          </section>
+
+          <div class="rw-nav">
+            <p class="form-msg rt-msg" id="routine-msg" role="alert"></p>
+            <button type="button" class="btn-secondary" id="routine-modal-cancel">Cancelar</button>
+            <button type="button" class="btn-secondary" id="rw-back" hidden>Voltar</button>
+            <span class="rw-sp"></span>
+            <button type="button" class="btn-primary" id="rw-next">Continuar</button>
+            <button type="submit" class="btn-primary" id="rw-save" hidden>Salvar rotina</button>
+          </div>
+        </form>
+      </div>
     </div>
   </div>
 
@@ -4149,10 +4282,22 @@ let lastMouseX = -9999, lastMouseY = -9999;
     ctx.fill();
   }
 
+  // Em repouso a rede é lenta: 30 quadros por segundo parecem iguais a 60 e custam metade. Nas transições
+  // (login) continua em 60. `k` compensa o intervalo para a velocidade das partículas não mudar.
+  let lastDraw = 0, lastModalCheck = 0, modalOpen = false;
   function step(){
+    const now = performance.now();
+    if(phase === "idle" && !reduceMotion){
+      if(now - lastModalCheck > 200){ lastModalCheck = now; modalOpen = !!document.querySelector(".modal-overlay.open, #global-search-overlay.open, #demand-modal-overlay.open"); }
+      if(modalOpen || (lastDraw && now - lastDraw < 30)){
+        raf = document.hidden ? null : requestAnimationFrame(step);
+        return;
+      }
+    }
+    const k = Math.min(3, lastDraw ? (now - lastDraw) / 16.7 : 1);
+    lastDraw = now;
     const w = window.innerWidth, h = window.innerHeight;
     ctx.clearRect(0, 0, w, h);
-    const now = performance.now();
 
     if(phase === "converging"){
       const t = Math.min(1, (now - phaseStart) / CONVERGE_MS);
@@ -4191,10 +4336,10 @@ let lastMouseX = -9999, lastMouseY = -9999;
         const mDist = Math.sqrt(mdx * mdx + mdy * mdy);
         if(mDist < MOUSE_RADIUS && mDist > 0.01){
           const push = (1 - mDist / MOUSE_RADIUS) * 0.7;
-          p.x += (mdx / mDist) * push;
-          p.y += (mdy / mDist) * push;
+          p.x += (mdx / mDist) * push * k;
+          p.y += (mdy / mDist) * push * k;
         }
-        p.x += p.vx; p.y += p.vy;
+        p.x += p.vx * k; p.y += p.vy * k;
         if(p.x < 0 || p.x > w) p.vx *= -1;
         if(p.y < 0 || p.y > h) p.vy *= -1;
       }
@@ -4203,26 +4348,28 @@ let lastMouseX = -9999, lastMouseY = -9999;
     const netRgb = networkRGB();
     const maxDist = 165;
     const boost = 1 + intensity * 0.7;
-    for(let i = 0; i < particles.length; i++){
-      for(let j = i + 1; j < particles.length; j++){
-        const a = particles[i], b = particles[j];
-        const dx = a.x - b.x, dy = a.y - b.y;
-        const dist = Math.sqrt(dx * dx + dy * dy);
-        if(dist < maxDist){
-          ctx.strokeStyle = `rgba(${netRgb},${(1 - dist / maxDist) * 0.35 * boost})`;
-          ctx.lineWidth = 1;
-          ctx.beginPath();
-          ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y);
-          ctx.stroke();
+    const BANDS = 5;
+    ctx.lineWidth = 1;
+    for(let band = 0; band < BANDS; band++){
+      const lo = band / BANDS, hi = (band + 1) / BANDS;     // faixa de proximidade (1 - dist/maxDist)
+      ctx.strokeStyle = `rgba(${netRgb},${((lo + hi) / 2) * 0.35 * boost})`;
+      ctx.beginPath();
+      for(let i = 0; i < particles.length; i++){
+        for(let j = i + 1; j < particles.length; j++){
+          const a = particles[i], b = particles[j];
+          const dx = a.x - b.x, dy = a.y - b.y;
+          const dist2 = dx * dx + dy * dy;
+          if(dist2 >= maxDist * maxDist) continue;
+          const near = 1 - Math.sqrt(dist2) / maxDist;
+          if(near >= lo && (near < hi || (band === BANDS - 1 && near <= 1))){ ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); }
         }
       }
+      ctx.stroke();
     }
-    for(const p of particles){
-      ctx.fillStyle = `rgba(${netRgb},${.75 * boost})`;
-      ctx.beginPath();
-      ctx.arc(p.x, p.y, 1.6, 0, Math.PI * 2);
-      ctx.fill();
-    }
+    ctx.fillStyle = `rgba(${netRgb},${.75 * boost})`;
+    ctx.beginPath();
+    for(const p of particles){ ctx.moveTo(p.x + 1.6, p.y); ctx.arc(p.x, p.y, 1.6, 0, Math.PI * 2); }
+    ctx.fill();
 
     raf = (!document.hidden && !reduceMotion) ? requestAnimationFrame(step) : null;
   }
@@ -7729,11 +7876,11 @@ document.getElementById("routine-form").addEventListener("submit", withSubmitGua
   const assigneeUid = document.getElementById("routine-assignee").value;
   const wholeSector = document.getElementById("routine-whole-sector").checked;
   const description = document.getElementById("routine-desc").value;
-  if(!title.trim()){ msgEl.textContent = "Informe o título da rotina."; return; }
-  if(!sector){ msgEl.textContent = "Selecione um setor."; return; }
-  if(!assigneeUid){ msgEl.textContent = "Selecione o responsável pela rotina — esse campo é obrigatório."; return; }
+  if(!title.trim()){ rwGo(0); msgEl.textContent = "Informe o título da rotina."; return; }
+  if(!sector){ rwGo(1); msgEl.textContent = "Selecione um setor."; return; }
+  if(!assigneeUid){ rwGo(1); msgEl.textContent = "Selecione o responsável pela rotina — esse campo é obrigatório."; return; }
   const sla = readRoutineSlaForm();
-  if(sla.error){ msgEl.textContent = sla.error; return; }
+  if(sla.error){ rwGo(/^A pausa/.test(sla.error) ? 3 : 2); msgEl.textContent = sla.error; return; }
   const fields = {title, sector, assigneeUid, wholeSector, description, ...sla.fields};
   try{
     if(editingRoutineId){
@@ -7863,6 +8010,7 @@ function refreshRoutineAssigneeOptions(){
   sel.innerHTML = '<option value="" disabled hidden>Selecione um responsável</option>'
     + options.map(u => `<option value="${u.uid}">${escapeHtml(u.name || u.email)}</option>`).join("");
   if(options.some(u => u.uid === current)) sel.value = current; else sel.value = "";
+  if(typeof rwRefresh === "function") rwRefresh(true);
 }
 
 const ROUTINE_FREQ_ICON = {
@@ -8972,6 +9120,7 @@ function renderRoutineCalendar(state, viewMonth){
   document.getElementById("routine-cal-next").innerHTML = next.length
     ? "Próximas: " + next.map(o => `<b>${RT_WD[o.date.getDay()]} ${pad2(o.date.getDate())}/${pad2(o.date.getMonth() + 1)}</b>` + (o.movedFrom ? ` <span class="was">(era ${pad2(o.movedFrom.getDate())})</span>` : "")).join(" · ")
     : "Nenhuma data escolhida ainda.";
+  if(typeof rwRefresh === "function") rwRefresh();
 }
 const refreshRoutineCalendar = () => renderRoutineCalendar(routineSched, routineCalView);
 
@@ -9004,6 +9153,158 @@ document.getElementById("routine-form").addEventListener("click", (ev) => {
   renderRoutineEscalation();
 });
 ["routine-assignee", "routine-whole-sector"].forEach(id => document.getElementById(id).addEventListener("change", renderRoutineEscalation));
+
+
+// ---------- Nova rotina: passo a passo com prévia do cartão ----------
+const RW = { step: 0, last: 4 };
+const RW_HEAD = [
+  ["O quê", "O que precisa ser feito?", "Nome curto e o passo a passo de quem executa."],
+  ["Quem", "Quem executa?", "Setor e responsável pela rotina."],
+  ["Quando", "Com que frequência?", "A prévia mostra as próximas datas em tempo real."],
+  ["Avisos", "Lembretes e atrasos", "Já vem com o padrão da empresa; ajuste só se precisar."],
+  ["Revisar", "Tudo certo?", "Confira antes de salvar. Use Editar para voltar ao passo."],
+];
+const RW_FREQ_TXT = { diaria:"diária", semanal:"semanal", mensal:"mensal", anual:"anual", datas:"em datas" };
+const RW_MONTH_TXT = { ul:"no último dia do mês", uu:"no último dia útil do mês", "1u":"no 1º dia útil do mês" };
+function rwSelectedText(id){ const el = document.getElementById(id); return el && el.selectedOptions[0] && el.value ? el.selectedOptions[0].textContent : ""; }
+function rwTime(){ return document.getElementById("routine-due").value; }
+// Frase da regra: devolve {main (texto), extra (texto)} sem HTML.
+function rwSentenceParts(){
+  const S = routineSched; if(!S) return { main: "", extra: "" };
+  const t = rwTime(), when = t ? `até as ${t}` : "(defina o horário)";
+  let main = "";
+  if(S.mode === "diaria") main = `${S.weekdaysOnly ? "Todo dia útil" : "Todo dia"}, ${when}`;
+  else if(S.mode === "semanal") main = S.weekdays.length ? `Toda ${S.weekdays.slice().sort((a, b) => a - b).map(i => WEEKDAY_ABBR[i]).join(", ")}, ${when}` : "Escolha os dias da semana";
+  else if(S.mode === "mensal"){
+    const nums = S.monthDays.filter(x => typeof x === "number").sort((a, b) => a - b).map(n => `no dia ${n}`);
+    const sp = RT_SPECIAL_DAYS.filter(x => S.monthDays.includes(x)).map(x => RW_MONTH_TXT[x]);
+    const parts = nums.concat(sp);
+    main = parts.length ? `Todo mês, ${parts.join(" e ")}, ${when}` : "Escolha o dia do mês";
+  }
+  else if(S.mode === "anual") main = S.yearDates.length ? `Todo ano em ${S.yearDates.slice().sort().map(d => d.slice(3) + "/" + d.slice(0, 2)).join(", ")}, ${when}` : "Clique no calendário nas datas do ano";
+  else main = S.dates.length ? `${S.dates.length === 1 ? "Em 1 data" : `Em ${S.dates.length} datas`}, ${when}` : "Clique no calendário nas datas";
+  const extra = [];
+  if(["mensal", "anual", "datas"].includes(S.mode)){
+    extra.push(S.shift === "antes" ? "Se cair em fim de semana ou feriado, antecipa para o dia útil anterior." : S.shift === "manter" ? "Se cair em fim de semana ou feriado, mantém no dia." : "Se cair em fim de semana ou feriado, passa para o próximo dia útil.");
+  }
+  if(S.mode === "mensal" && S.monthWindow) extra.push("Fica aberta desde o dia 1º e pode ser concluída a qualquer momento. No mês seguinte começa uma nova.");
+  return { main, extra: extra.join(" ") };
+}
+function rwNextDates(n){
+  const S = routineSched; if(!S) return [];
+  const today = todayMidnight();
+  return occurrences(S, today, addDays(today, 400)).slice(0, n);
+}
+const rwDateTxt = d => `${WEEKDAY_ABBR[d.getDay()]} ${pad2(d.getDate())}/${pad2(d.getMonth() + 1)}`;
+function rwRenderQuem(){
+  const area = document.getElementById("routine-area"), who = document.getElementById("routine-assignee");
+  const sec = document.getElementById("rw-sectors"), ppl = document.getElementById("rw-people");
+  if(!area || !who || !sec || !ppl) return;
+  sec.innerHTML = Array.from(area.options).map(o => `<button type="button" data-area="${escapeHtml(o.value)}" class="${o.value === area.value ? "on" : ""}" style="--c:${sectorColor(o.value)}"><i class="dq-dot" style="--c:${sectorColor(o.value)}"></i>${escapeHtml(o.textContent)}</button>`).join("");
+  const opts = Array.from(who.options).filter(o => o.value);
+  ppl.innerHTML = opts.length ? opts.map(o => `<button type="button" data-uid="${escapeHtml(o.value)}" class="${o.value === who.value ? "on" : ""}"><span class="av" style="--c:${personColor(o.textContent)}">${escapeHtml(initialsOf(o.textContent))}</span>${escapeHtml(o.textContent)}</button>`).join("") : '<span class="none">Ninguém disponível neste setor</span>';
+}
+function rwRefresh(requadro){
+  if(!document.getElementById("rw-pcard")) return;
+  if(requadro) rwRenderQuem();
+  const whole = document.getElementById("routine-whole-sector");
+  setRoutineSwitch("rw-whole", whole && whole.checked);
+  // frase + próximas datas (passo 3)
+  const box = document.getElementById("rw-sentence");
+  if(box && routineSched){
+    const sp = rwSentenceParts(), nx = rwNextDates(4);
+    box.innerHTML = `<b>${escapeHtml(sp.main)}</b>${sp.extra ? `<span class="sub">${escapeHtml(sp.extra)}</span>` : ""}`
+      + (nx.length ? `<div class="nx">${nx.map(o => `<span>${rwDateTxt(o.date)}</span>`).join("")}</div>` : "");
+  }
+  // prévia do cartão (rail)
+  const title = document.getElementById("routine-title").value.trim();
+  const secKey = document.getElementById("routine-area").value;
+  const who = rwSelectedText("routine-assignee") || "Sem responsável";
+  const card = document.getElementById("rw-pcard");
+  card.style.setProperty("--c", secKey ? sectorColor(secKey) : "var(--st-concluido)");
+  const t = rwTime();
+  card.innerHTML = `<div class="m"><span class="tg">Rotina</span><span>${escapeHtml(sectorLabel(secKey) || "Setor")}</span></div>`
+    + `<div class="t${title ? "" : " ph"}">${title ? escapeHtml(title) : "Título da rotina"}</div>`
+    + `<div class="m">${escapeHtml(who)} · ${routineSched ? RW_FREQ_TXT[routineSched.mode] : ""}${t ? " até " + t : ""}</div>`;
+}
+function rwGo(n){
+  RW.step = Math.max(0, Math.min(RW.last, n));
+  const st = RW.step;
+  document.querySelectorAll("#routine-form .rw-step").forEach(el => { el.hidden = +el.dataset.rwstep !== st; });
+  document.querySelectorAll("#rw-steps li").forEach(li => {
+    const i = +li.dataset.rw;
+    li.classList.toggle("cur", i === st); li.classList.toggle("done", i < st);
+    li.querySelector(".b").textContent = i < st ? "✓" : String(i + 1);
+  });
+  document.getElementById("rw-prog-i").style.width = `${(st + 1) / (RW.last + 1) * 100}%`;
+  document.getElementById("rw-stepno").textContent = `Passo ${st + 1} de ${RW.last + 1}`;
+  document.getElementById("rw-eyebrow").textContent = `${RW_HEAD[st][0]} · ${st + 1}/${RW.last + 1}`;
+  document.getElementById("rw-h").textContent = RW_HEAD[st][1];
+  document.getElementById("rw-lead").textContent = RW_HEAD[st][2];
+  document.getElementById("routine-modal-cancel").hidden = st !== 0;
+  document.getElementById("rw-back").hidden = st === 0;
+  document.getElementById("rw-next").hidden = st === RW.last;
+  document.getElementById("rw-save").hidden = st !== RW.last;
+  if(st === 2 && routineSched) refreshRoutineCalendar();
+  rwRefresh(st === 1);
+  if(st === RW.last) rwReview();
+  const msg = document.getElementById("routine-msg"); if(msg) msg.textContent = "";
+}
+function rwReview(){
+  const S = routineSched, sp = rwSentenceParts(), nx = rwNextDates(3);
+  const rows = [
+    ["Título", document.getElementById("routine-title").value.trim() || "—", 0],
+    ["Setor", sectorLabel(document.getElementById("routine-area").value) || "—", 1],
+    ["Responsável", (rwSelectedText("routine-assignee") || "—") + (document.getElementById("routine-whole-sector").checked ? " e o setor inteiro" : ""), 1],
+    ["Quando", sp.main || "—", 2],
+    ["Próximas", nx.length ? nx.map(o => rwDateTxt(o.date)).join(" · ") : "—", 2],
+    ["Aviso antes", rwSelectedText("routine-remind") || "—", 3],
+    ["Evidência", routineSwitchOn("routine-evidence") ? "Pedir ao concluir" : "Não pede", 0],
+  ];
+  if(routineSwitchOn("routine-pause")) rows.push(["Pausa", "Rotina pausada" + (document.getElementById("routine-paused-until").value ? " até " + document.getElementById("routine-paused-until").value.split("-").reverse().join("/") : ""), 3]);
+  document.getElementById("rw-review").innerHTML = rows.map(([k, v, st]) => `<div><span>${k}</span><b>${escapeHtml(v)}</b><button type="button" data-rw-edit="${st}">Editar</button></div>`).join("");
+}
+// Erro do passo (texto) ou "" — as mesmas regras do envio, só que passo a passo.
+function rwValidate(step){
+  if(step === 0 && !document.getElementById("routine-title").value.trim()) return "Informe o título da rotina.";
+  if(step === 1){
+    if(!document.getElementById("routine-area").value) return "Selecione um setor.";
+    if(!document.getElementById("routine-assignee").value) return "Selecione o responsável pela rotina — esse campo é obrigatório.";
+  }
+  if(step === 2 && routineSched){ const r = readRoutineSlaForm(); if(r.error && !/^A pausa/.test(r.error)) return r.error; }
+  if(step === 3 && routineSched){ const r = readRoutineSlaForm(); if(r.error && /^A pausa/.test(r.error)) return r.error; }
+  return "";
+}
+// Vai para o passo `n`; indo para a frente, para no primeiro passo com erro e mostra a mensagem.
+function rwTry(n){
+  for(let i = RW.step; i < n; i++){
+    const err = rwValidate(i);
+    if(err){ rwGo(i); document.getElementById("routine-msg").textContent = err; return false; }
+  }
+  rwGo(n); return true;
+}
+(function wireRoutineWizard(){
+  const form = document.getElementById("routine-form");
+  document.getElementById("rw-next").addEventListener("click", () => rwTry(RW.step + 1));
+  document.getElementById("rw-back").addEventListener("click", () => rwGo(RW.step - 1));
+  document.getElementById("rw-steps").addEventListener("click", (e) => { const li = e.target.closest("li[data-rw]"); if(li) rwTry(+li.dataset.rw); });
+  form.addEventListener("click", (e) => {
+    const ed = e.target.closest("[data-rw-edit]"); if(ed){ rwGo(+ed.dataset.rwEdit); return; }
+    const sec = e.target.closest("#rw-sectors button[data-area]");
+    if(sec){ const a = document.getElementById("routine-area"); a.value = sec.dataset.area; a.dispatchEvent(new Event("change", { bubbles: true })); return; }
+    const per = e.target.closest("#rw-people button[data-uid]");
+    if(per){ const w = document.getElementById("routine-assignee"); w.value = per.dataset.uid; w.dispatchEvent(new Event("change", { bubbles: true })); rwRefresh(true); return; }
+    if(e.target.closest("#rw-whole")){ const c = document.getElementById("routine-whole-sector"); c.checked = !c.checked; c.dispatchEvent(new Event("change", { bubbles: true })); rwRefresh(); return; }
+  });
+  form.addEventListener("input", () => rwRefresh());
+  form.addEventListener("change", () => rwRefresh());
+  // Enter nos campos de uma linha avança o passo (em vez de tentar salvar de uma vez)
+  form.addEventListener("keydown", (e) => {
+    if(e.key !== "Enter" || e.target.tagName === "TEXTAREA" || e.target.tagName === "BUTTON") return;
+    e.preventDefault();
+    if(RW.step < RW.last) rwTry(RW.step + 1);
+  });
+})();
 
 function wireRoutineScheduleForm(){
   const md = document.getElementById("routine-md");
@@ -9101,7 +9402,9 @@ function openRoutineModal(){
   document.getElementById("routine-whole-sector").checked = false;
   fillRoutineSlaForm(null);
   document.getElementById("routine-msg").textContent = "";
+  rwGo(0);
   document.getElementById("routine-modal-overlay").classList.add("open");
+  document.getElementById("routine-title").focus();
 }
 
 function startEditRoutine(id){
@@ -9119,6 +9422,7 @@ function startEditRoutine(id){
   document.getElementById("routine-desc").value = routine.description || "";
   fillRoutineSlaForm(routine);
   document.getElementById("routine-msg").textContent = "";
+  rwGo(0);
   document.getElementById("routine-modal-overlay").classList.add("open");
 }
 
@@ -9128,6 +9432,7 @@ function closeRoutineModal(){
   document.getElementById("routine-modal-overlay").classList.remove("open");
   document.getElementById("routine-form").reset();
   document.getElementById("routine-msg").textContent = "";
+  rwGo(0);
 }
 
 // Filtro de setor do board/backlog: cartões com concluídas/total das demandas e quantas estão atrasadas.
@@ -9175,8 +9480,12 @@ function refreshAssigneeOptionsForArea(){
   const area = areaSel.value;
   const options = DIRECTORY.filter(u => !u.disabled && (u.role === "admin" || (u.assignedAreas || []).includes(area)) && isAssignableByCurrentUser(u));
   const keep = Array.from(sel.querySelectorAll("button.on")).map(b => b.dataset.email);
-  sel.innerHTML = options.length ? options.map(u => `<button type="button" data-email="${escapeHtml(u.email)}" class="${keep.includes(u.email) ? "on" : ""}">${escapeHtml(u.name || u.email)}</button>`).join("") : '<span class="none">Ninguém disponível neste setor</span>';
+  sel.innerHTML = options.length ? options.map(u => `<button type="button" data-email="${escapeHtml(u.email)}" class="${keep.includes(u.email) ? "on" : ""}"><span class="av" style="--c:${personColor(u.email)}">${escapeHtml(initialsOf(u.name || u.email))}</span>${escapeHtml(u.name || u.email)}<span class="ck">✓</span></button>`).join("") : '<span class="none">Ninguém disponível neste setor</span>';
+  if(typeof dqSync === "function") dqSync();
 }
+const AVATAR_COLORS = ["#f2a1b6", "#8fd6c9", "#e6c987", "#aeb0ff", "#9cc9f0", "#f0b48f"];
+function personColor(key){ let h = 0; for(const ch of String(key)) h = (h * 31 + ch.charCodeAt(0)) >>> 0; return AVATAR_COLORS[h % AVATAR_COLORS.length]; }
+function initialsOf(name){ const p = String(name).trim().split(/\s+/); return ((p[0] || "")[0] || "").toUpperCase() + ((p.length > 1 ? p[p.length - 1][0] : "") || "").toUpperCase(); }
 
 function renderOverview(){
   const kpiEl = document.getElementById("overview-kpis");
@@ -10423,17 +10732,20 @@ async function removeCustomItem(id){
 function openModal(){
   const asgBox = document.getElementById("f-assignee"); if(asgBox) asgBox.innerHTML = "";   // abre sem ninguém marcado
   refreshAssigneeOptionsForArea();
-  const attField = document.getElementById("f-attachment-field");
-  if(attField) attField.style.display = (ATTACHMENTS_ENABLED && storageMode === "firebase" && firebaseReady) ? "" : "none";
+  const attChip = document.getElementById("dq-chip-att");
+  if(attChip) attChip.style.display = (ATTACHMENTS_ENABLED && storageMode === "firebase" && firebaseReady) ? "" : "none";
   const attHint = document.getElementById("f-attachment-hint");
   if(attHint){ attHint.textContent = ""; attHint.style.color = ""; }
+  dqReset();
   document.getElementById("modal-overlay").classList.add("open");
+  dqSync();
   document.getElementById("f-title").focus();
 }
 function closeModal(){
   document.getElementById("modal-overlay").classList.remove("open");
   document.getElementById("add-form").reset();
   dueErrorShow(false);
+  dqReset();
 }
 // Prazo obrigatório na demanda nova: mensagem e destaque no campo; atalhos preenchem a data.
 function dueErrorShow(on){
@@ -10441,6 +10753,7 @@ function dueErrorShow(on){
   document.getElementById("f-due-err").hidden = !on;
   inp.closest(".field").classList.toggle("rt-err", on);
   if(!on) document.querySelectorAll("#f-due-quick button").forEach(b => b.classList.remove("on"));
+  dqSync();
 }
 function dueQuickDate(kind){
   const d = new Date(); d.setHours(0, 0, 0, 0);
@@ -10457,11 +10770,96 @@ document.getElementById("f-due-quick").addEventListener("click", e => {
   dueErrorShow(false);
   b.classList.add("on");
 });
-document.getElementById("f-due").addEventListener("invalid", e => { e.preventDefault(); dueErrorShow(true); });
+document.getElementById("f-due").addEventListener("invalid", e => { e.preventDefault(); dueErrorShow(true); dqOpen("due"); });
 document.getElementById("f-due").addEventListener("input", () => {
   if(document.getElementById("f-due").value) dueErrorShow(false);
   else document.querySelectorAll("#f-due-quick button").forEach(b => b.classList.remove("on"));
+  dqSync();
 });
+document.getElementById("f-due-quick").addEventListener("click", () => { dqSync(); setTimeout(dqClose, 0); });
+
+
+// ---------- Nova demanda (captura rápida): botões que abrem listas ----------
+let dqOpened = null;
+const DQ_SEV = { critica:"var(--sev-critica)", alta:"var(--sev-alta)", media:"var(--sev-media)" };
+function dqFmtDate(iso){
+  const [y, m, d] = iso.split("-").map(Number); const dt = new Date(y, m - 1, d);
+  return `${["dom","seg","ter","qua","qui","sex","sáb"][dt.getDay()]} ${pad2(d)}/${pad2(m)}`;
+}
+function dqSync(){
+  const area = document.getElementById("f-area"), sev = document.getElementById("f-sev");
+  if(!area || !sev) return;
+  const pill = id => document.querySelector(`#dq-pill-${id}`);
+  const set = (id, html, cls) => { const el = pill(id); el.querySelector("span").innerHTML = html; el.classList.toggle("empty", cls === "empty"); el.classList.toggle("need", cls === "need"); };
+  const sectorKey = area.value, color = sectorKey ? sectorColor(sectorKey) : "var(--text-low)";
+  const label = area.selectedOptions[0] ? area.selectedOptions[0].textContent : "Setor";
+  document.getElementById("dq-crumb-t").textContent = label;
+  document.getElementById("dq-dot").style.setProperty("--c", color);
+  pill("area").querySelector(".dq-dot").style.setProperty("--c", color);
+  set("area", escapeHtml(label));
+  pill("sev").style.color = ""; pill("sev").querySelector("svg").style.color = DQ_SEV[sev.value] || "";
+  set("sev", escapeHtml(sev.selectedOptions[0] ? sev.selectedOptions[0].textContent : "Prioridade"));
+  const names = Array.from(document.querySelectorAll("#f-assignee button.on")).map(b => { const c = b.cloneNode(true); c.querySelectorAll(".av,.ck").forEach(x => x.remove()); return c.textContent.trim(); });
+  set("who", names.length ? escapeHtml(names.length === 1 ? names[0] : `${names[0].split(" ")[0]} +${names.length - 1}`) : "Responsáveis", names.length ? "" : "empty");
+  const due = document.getElementById("f-due").value, dueErr = !document.getElementById("f-due-err").hidden;
+  set("due", due ? dqFmtDate(due) : 'Prazo <span class="star">*</span>', due ? "" : (dueErr ? "need" : "empty"));
+  const t = document.getElementById("f-due-time").value;
+  set("time", t || "18:00", t ? "" : "empty");
+}
+function dqReset(){
+  dqClose();
+  ["dq-obs-wrap", "dq-att-wrap"].forEach(id => { const el = document.getElementById(id); if(el) el.hidden = true; });
+  document.querySelectorAll("#add-form .dq-chip").forEach(c => c.classList.remove("on"));
+}
+function dqBuildOptions(kind){
+  const sel = document.getElementById(kind === "area" ? "f-area" : "f-sev");
+  const box = document.getElementById(`dq-opts-${kind}`);
+  box.innerHTML = Array.from(sel.options).map(o => {
+    const dot = kind === "area" ? sectorColor(o.value) : DQ_SEV[o.value];
+    return `<button type="button" class="dq-opt${o.value === sel.value ? " on" : ""}" data-v="${escapeHtml(o.value)}"><i class="dq-dot" style="--c:${dot}"></i>${escapeHtml(o.textContent)}${o.value === sel.value ? '<span class="ck">✓</span>' : ""}</button>`;
+  }).join("");
+}
+function dqOpen(name){
+  if(dqOpened === name) return;
+  dqClose();
+  if(name === "area" || name === "sev") dqBuildOptions(name);
+  const pop = document.querySelector(`.dq-pop[data-dqp="${name}"]`), btn = document.getElementById(`dq-pill-${name}`), props = document.getElementById("dq-props");
+  if(!pop || !btn) return;
+  pop.hidden = false; btn.classList.add("open"); dqOpened = name;
+  const pr = props.getBoundingClientRect(), br = btn.getBoundingClientRect();
+  pop.style.top = (br.bottom - pr.top + 6) + "px";
+  pop.style.left = Math.max(10, Math.min(br.left - pr.left, pr.width - pop.offsetWidth - 10)) + "px";
+  if(name === "due" || name === "time"){ const i = pop.querySelector("input[type]"); if(i) i.focus(); }
+}
+function dqClose(){
+  document.querySelectorAll("#add-form .dq-pop").forEach(p => { p.hidden = true; });
+  document.querySelectorAll("#add-form .dq-pill.open").forEach(b => b.classList.remove("open"));
+  dqOpened = null;
+  if(typeof dqSync === "function") dqSync();
+}
+document.getElementById("add-form").addEventListener("click", (e) => {
+  const pill = e.target.closest(".dq-pill");
+  if(pill){ const n = pill.dataset.dq; if(dqOpened === n) dqClose(); else dqOpen(n); return; }
+  const opt = e.target.closest(".dq-opt");
+  if(opt){
+    const kind = opt.closest(".dq-pop").dataset.dqp, sel = document.getElementById(kind === "area" ? "f-area" : "f-sev");
+    sel.value = opt.dataset.v; sel.dispatchEvent(new Event("change", { bubbles: true }));
+    dqClose(); return;
+  }
+  const chip = e.target.closest(".dq-chip");
+  if(chip){
+    const wrap = document.getElementById(chip.dataset.dqExtra === "obs" ? "dq-obs-wrap" : "dq-att-wrap");
+    wrap.hidden = !wrap.hidden; chip.classList.toggle("on", !wrap.hidden);
+    if(!wrap.hidden){ const f = wrap.querySelector("textarea, input"); if(f) f.focus(); }
+    return;
+  }
+  if(dqOpened && !e.target.closest(".dq-pop")) dqClose();
+});
+document.getElementById("f-due-time").addEventListener("input", dqSync);
+document.getElementById("f-sev").addEventListener("change", dqSync);
+document.getElementById("f-area").addEventListener("change", dqSync);
+document.getElementById("f-title").addEventListener("keydown", (e) => { if(e.key === "Enter"){ e.preventDefault(); document.getElementById("f-hoje").focus(); } });
+document.getElementById("add-form").addEventListener("keydown", (e) => { if(e.key === "Enter" && (e.ctrlKey || e.metaKey)){ e.preventDefault(); document.getElementById("add-form").requestSubmit(); } });
 
 document.getElementById("open-add-modal").addEventListener("click", openModal);
 document.getElementById("open-add-modal-backlog").addEventListener("click", openModal);
@@ -10471,7 +10869,7 @@ document.getElementById("modal-overlay").addEventListener("click", (e) => {
   if(e.target.id === "modal-overlay") closeModal();
 });
 document.addEventListener("keydown", (e) => {
-  if(e.key === "Escape" && document.getElementById("modal-overlay").classList.contains("open")) closeModal();
+  if(e.key === "Escape" && document.getElementById("modal-overlay").classList.contains("open")){ if(dqOpened) dqClose(); else closeModal(); }
   if(e.key === "Escape" && document.getElementById("conclusion-modal-overlay").classList.contains("open")) cancelConclusionModal();
   if(e.key === "Escape" && document.getElementById("edit-access-modal-overlay").classList.contains("open")) closeEditAccessModal();
   if(e.key === "Escape" && document.getElementById("routine-modal-overlay").classList.contains("open")) closeRoutineModal();
@@ -10563,7 +10961,7 @@ document.getElementById("conclusion-form").addEventListener("submit", withSubmit
   await updateStatus(id, "concluido", reason);
 }));
 document.getElementById("f-area").addEventListener("change", refreshAssigneeOptionsForArea);
-document.getElementById("f-assignee").addEventListener("click", (e) => { const b = e.target.closest("button[data-email]"); if(b) b.classList.toggle("on"); });
+document.getElementById("f-assignee").addEventListener("click", (e) => { const b = e.target.closest("button[data-email]"); if(b){ b.classList.toggle("on"); dqSync(); } });
 
 document.getElementById("add-form").addEventListener("submit", withSubmitGuard(async (e) => {
   e.preventDefault();
@@ -10646,55 +11044,32 @@ document.getElementById("filters-area").addEventListener("click", (e) => {
 function resetBentoTilt(){
   document.querySelectorAll(".bento-tile").forEach(t => { t.style.transform = ""; });
 }
-// Brilho reflexivo no vidro: um único listener delegado no document (em vez de um por
-// elemento) já resolve, porque as superfícies de vidro são recriadas o tempo todo via
-// innerHTML -- religar listener por elemento a cada render seria um transtorno à toa.
-// mousemove pode disparar muito mais que 60x/s num mouse de alta taxa de resposta -- ler
-// getBoundingClientRect() e escrever estilo a cada evento cru desperdiça trabalho. Guarda só
-// o evento mais recente e processa no máximo uma vez por frame (requestAnimationFrame).
-const GLASS_SHEEN_SELECTOR = ".column, .card, .kpi-card, .donut-block, .sumcard, .donut-multiple-item, .main-nav, .modal";
-let pendingSheenEvent = null;
-document.addEventListener("mousemove", (e) => {
-  lastMouseX = e.clientX; lastMouseY = e.clientY; // usado pela celebração de conclusão (ver bgNetworkCelebrate)
-  if(!prefersReducedMotion()) pendingSheenEvent = e;
-});
-(function flushSheenFrame(){
-  if(pendingSheenEvent){
-    const e = pendingSheenEvent;
-    pendingSheenEvent = null;
-    const el = e.target.closest(GLASS_SHEEN_SELECTOR);
-    if(el){
-      const rect = el.getBoundingClientRect();
-      el.style.setProperty("--sheen-x", `${e.clientX - rect.left}px`);
-      el.style.setProperty("--sheen-y", `${e.clientY - rect.top}px`);
-    }
-  }
-  requestAnimationFrame(flushSheenFrame);
-})();
+// Posição do mouse: usada só pela celebração de conclusão (ver bgNetworkCelebrate). Sem trabalho por movimento.
+document.addEventListener("mousemove", (e) => { lastMouseX = e.clientX; lastMouseY = e.clientY; }, { passive:true });
 
 const bentoGrid = document.querySelector(".bento-grid");
 if(bentoGrid){
-  let pendingTiltEvent = null;
-  bentoGrid.addEventListener("mousemove", (e) => {
-    if(!prefersReducedMotion()) pendingTiltEvent = e;
-  });
-  bentoGrid.addEventListener("mouseleave", resetBentoTilt);
-  (function flushTiltFrame(){
-    if(pendingTiltEvent){
-      const e = pendingTiltEvent;
-      pendingTiltEvent = null;
-      const tile = e.target.closest(".bento-tile");
-      if(!tile){
-        resetBentoTilt();
-      }else{
-        const rect = tile.getBoundingClientRect();
-        const px = (e.clientX - rect.left) / rect.width - 0.5;
-        const py = (e.clientY - rect.top) / rect.height - 0.5;
-        tile.style.transform = `rotateX(${(-py * 7).toFixed(2)}deg) rotateY(${(px * 7).toFixed(2)}deg)`;
-      }
+  let pendingTiltEvent = null, tiltRaf = 0;
+  function flushTiltFrame(){
+    tiltRaf = 0;
+    const e = pendingTiltEvent; pendingTiltEvent = null;
+    if(!e) return;
+    const tile = e.target.closest(".bento-tile");
+    if(!tile){
+      resetBentoTilt();
+    }else{
+      const rect = tile.getBoundingClientRect();
+      const px = (e.clientX - rect.left) / rect.width - 0.5;
+      const py = (e.clientY - rect.top) / rect.height - 0.5;
+      tile.style.transform = `rotateX(${(-py * 7).toFixed(2)}deg) rotateY(${(px * 7).toFixed(2)}deg)`;
     }
-    requestAnimationFrame(flushTiltFrame);
-  })();
+  }
+  bentoGrid.addEventListener("mousemove", (e) => {
+    if(prefersReducedMotion()) return;
+    pendingTiltEvent = e;
+    if(!tiltRaf) tiltRaf = requestAnimationFrame(flushTiltFrame);
+  }, { passive:true });
+  bentoGrid.addEventListener("mouseleave", () => { pendingTiltEvent = null; resetBentoTilt(); });
 }
 
 document.getElementById("filter-assignee").addEventListener("change", (e) => {

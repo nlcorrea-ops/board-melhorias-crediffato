@@ -20,8 +20,6 @@ Em aberto
 Em andamento
 Concluído
 Sem responsável
-Natanael Correa
-Bruno Reis
 
 Problema: Protocolo às vezes gerado no sistema, mas não comunicado ao cliente; já houve sinalização gr…
 
@@ -36,8 +34,6 @@ Em aberto
 Em andamento
 Concluído
 Sem responsável
-Natanael Correa
-Bruno Reis
 
 Problema: TMA acima da meta — em alguns casos até o quádruplo — é uma das sinalizações mais recorrente…
 
@@ -54,9 +50,6 @@ Em aberto
 Em andamento
 Concluído
 Sem responsável
-Natanael Correa
-Carla Souza
-Pedro Alves
 
 Problema: Parte dos operadores ainda não acumulou as 5 monitorias recomendadas antes de decisões de la…
 
@@ -71,9 +64,6 @@ Em aberto
 Em andamento
 Concluído
 Sem responsável
-Natanael Correa
-Carla Souza
-Pedro Alves
 
 Problema: Cada ciclo gera um plano de ação novo, sem verificação sistemática se a ação anterior reduzi…
 
@@ -88,9 +78,6 @@ Em aberto
 Em andamento
 Concluído
 Sem responsável
-Natanael Correa
-Carla Souza
-Pedro Alves
 
 Problema: O treinamento mensal já existe, mas nem sempre está vinculado à sinalização mais recorrente …
 
@@ -105,9 +92,6 @@ Em aberto
 Em andamento
 Concluído
 Sem responsável
-Natanael Correa
-Carla Souza
-Pedro Alves
 
 Problema: Piso de 45 min para AUSENTAR-SE e isenção de OFERTA DE ASSISTÊNCIA no refin/PA Digital segue…
 
@@ -124,7 +108,6 @@ Em aberto
 Em andamento
 Concluído
 Sem responsável
-Natanael Correa
 
 Problema: Diversos casos de encerramento automático do chat por inatividade, sem nenhuma mensagem de d…
 
@@ -183,10 +166,15 @@ select.status-select
 option
 option
 option
-select.assignee-select.status-select
-option
-option
-option
+div.asg
+button.asg-btn.assignee-select.status-select
+div.asg-pop
+label.asg-opt
+input
+span
+label.asg-opt
+input
+span
 input.due-input.is-empty
 p.snippet
 b
@@ -211,10 +199,15 @@ select.status-select
 option
 option
 option
-select.assignee-select.status-select
-option
-option
-option
+div.asg
+button.asg-btn.assignee-select.status-select
+div.asg-pop
+label.asg-opt
+input
+span
+label.asg-opt
+input
+span
 input.due-input.is-empty
 p.snippet
 b
@@ -245,11 +238,18 @@ select.status-select
 option
 option
 option
-select.assignee-select.status-select
-option
-option
-option
-option
+div.asg
+button.asg-btn.assignee-select.status-select
+div.asg-pop
+label.asg-opt
+input
+span
+label.asg-opt
+input
+span
+label.asg-opt
+input
+span
 input.due-input.is-empty
 p.snippet
 b
@@ -274,11 +274,18 @@ select.status-select
 option
 option
 option
-select.assignee-select.status-select
-option
-option
-option
-option
+div.asg
+button.asg-btn.assignee-select.status-select
+div.asg-pop
+label.asg-opt
+input
+span
+label.asg-opt
+input
+span
+label.asg-opt
+input
+span
 input.due-input.is-empty
 p.snippet
 b
@@ -304,11 +311,18 @@ select.status-select
 option
 option
 option
-select.assignee-select.status-select
-option
-option
-option
-option
+div.asg
+button.asg-btn.assignee-select.status-select
+div.asg-pop
+label.asg-opt
+input
+span
+label.asg-opt
+input
+span
+label.asg-opt
+input
+span
 input.due-input.is-empty
 p.snippet
 b
@@ -333,11 +347,18 @@ select.status-select
 option
 option
 option
-select.assignee-select.status-select
-option
-option
-option
-option
+div.asg
+button.asg-btn.assignee-select.status-select
+div.asg-pop
+label.asg-opt
+input
+span
+label.asg-opt
+input
+span
+label.asg-opt
+input
+span
 input.due-input.is-empty
 p.snippet
 b
@@ -368,9 +389,12 @@ select.status-select
 option
 option
 option
-select.assignee-select.status-select
-option
-option
+div.asg
+button.asg-btn.assignee-select.status-select
+div.asg-pop
+label.asg-opt
+input
+span
 input.due-input.is-empty
 p.snippet
 b
