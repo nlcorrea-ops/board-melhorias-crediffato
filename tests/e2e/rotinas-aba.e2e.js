@@ -87,8 +87,8 @@ async function goRoutines(page) {
     assert.strictEqual(await text(page, row('a2') + ' .rt-sla-col small'), 'prazo 15:00');
   });
 
-  await step('mensal aparece no dia da ocorrência; datas no dia marcado', async () => {
-    assert.ok(await page.$(row('a6')), 'mensal fora da lista de hoje');
+  await step('mensal fica na aba Mensais (não na lista do dia); datas no dia marcado', async () => {
+    assert.ok(!(await page.$(row('a6'))), 'mensal apareceu na aba Diárias');
     assert.ok(!(await page.$(row('a7'))), 'datas na lista de hoje');
     await page.click('#routines-week-strip [data-agenda-day="3"]');
     await page.waitForTimeout(200);
@@ -167,7 +167,7 @@ async function goRoutines(page) {
     const o = await open({ theme: 'escuro', seedData: seedAba(), hash: '#rotina=a6', timezoneId: TZ });
     try {
       assert.ok(await o.page.isVisible('#routines-tab'), 'não abriu a aba Rotinas');
-      assert.ok(await o.page.$(row('a6')), 'linha não renderizada');
+      assert.ok(await o.page.$('#routines-periodo-groups [data-routine-row="a6"]'), 'linha não renderizada na aba Mensais');
       errs.push(...o.errs);
     } finally { await o.browser.close(); }
   });

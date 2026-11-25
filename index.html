@@ -8365,13 +8365,14 @@ function applyRotinaHash(){
   history.replaceState(null, "", location.pathname + location.search); // o mesmo link pode ser aberto de novo
   const r = ROUTINES.find(x => x.id === id);
   state.tab = "routines";
-  state.routinesView = "agenda";
+  const kind = r ? rtKindOf(r) : "dia";      // cada frequência fica na sua aba
+  state.routinesView = kind === "semanal" ? "semana" : kind === "mensal" ? "mes" : "agenda";
   state.agendaDay = null;
   if(r && state.routineArea !== "todos" && state.routineArea !== r.sector) state.routineArea = "todos";
   rtFlash = id;
   renderTabs();
   const sel = `[data-routine-row="${CSS.escape(id)}"]`;
-  const el = document.querySelector(`#routines-list-agenda ${sel}`) || document.querySelector(`#routines-hang ${sel}`);
+  const el = document.querySelector(`#routines-list-agenda ${sel}`) || document.querySelector(`#routines-hang ${sel}`) || document.querySelector(`#routines-periodo-groups ${sel}`);
   if(el) el.scrollIntoView({ block: "center", behavior: "smooth" });
   clearTimeout(rtFlashTimer);
   rtFlashTimer = setTimeout(() => {

@@ -202,6 +202,8 @@ const routines = async page => (await boardDoc(page)).routines;
   await step('editar rotina antiga abre normalizada', async () => {
     await page.click('#main-nav button[data-tab="routines"]');
     await page.waitForTimeout(300);
+    await page.click('#routines-view-toggle [data-routines-view="semana"]');   // r3 é semanal (segunda e quarta): fica na aba Semanais
+    await page.waitForTimeout(300);
     await page.evaluate(() => { const b = document.querySelector('[data-edit-routine="r3"]'); if (!b) throw new Error('sem botão editar r3'); b.click(); });
     await page.waitForSelector('#routine-modal-overlay.open', { timeout: 3000 });
     assert.strictEqual((await page.textContent('#routine-modal-title')).trim(), 'Editar rotina');

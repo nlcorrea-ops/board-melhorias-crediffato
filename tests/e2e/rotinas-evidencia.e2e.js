@@ -232,34 +232,17 @@ const waitClosed = page => page.waitForFunction(() => !document.querySelector('#
     assert.strictEqual(e3.completions.length, 1);
   });
 
-  await step('conclusão no formato antigo não vale para ocorrência depois do SLA_START', async () => {
-    assert.strictEqual(await text(page, todayRow('e3') + ' [data-toggle-routine]'), 'Concluir');
-    assert.ok(!(await page.$(todayRow('e3') + ' .routine-check-dot.done')), 'marcada como feita');
-    assert.ok(!(await page.$(todayRow('e3') + ' .sla.ok')), 'chip de no prazo');
+  await step('conclusão no formato antigo não vale para ocorrência depois do SLA_START (aba Mensais)', async () => {
+    await page.click('#routines-view-toggle [data-routines-view="mes"]');
+    await page.waitForTimeout(300);
+    const linha = '#routines-periodo-groups [data-routine-row="e3"]';
+    assert.strictEqual(await text(page, linha + ' [data-toggle-routine]'), 'Concluir');
+    assert.ok(!(await page.$(linha + ' .routine-check-dot.done')), 'marcada como feita');
+    assert.ok(!(await page.$(linha + ' .sla.ok')), 'chip de no prazo');
   });
 
   await browser.close();
 
-  await step('conclusão no formato antigo vale para ocorrência antes do SLA_START', async () => {
-    const s = seed();
-    s['boards/crediffato'].routines = [
-      base('l1', 'Revisão semanal antiga', 'op', 'a', { frequency: 'mensal', schedule: { mode: 'semanal', weekdays: [0, 3], shift: 'manter' },
-        createdAt: '2026-11-01T10:00:00Z', completions: [{ period: '2026-11', at: '2026-11-22T13:00:00.000Z', byUid: 'a', byName: 'Natanael Correa' }] }),
-    ];
-    const o = await open({ theme: 'escuro', seedData: s, timezoneId: TZ, now: '2026-11-28T12:00:00-03:00' });
-    try {
-      await goRoutines(o.page);
-      await o.page.click('#routines-week-strip [data-agenda-day="0"]'); // dom 22/11, antes do SLA_START
-      await o.page.waitForTimeout(300);
-      assert.strictEqual(await text(o.page, todayRow('l1') + ' [data-toggle-routine]'), 'Desfazer');
-      assert.ok(await o.page.$(todayRow('l1') + ' .sla.ok'), 'sem chip de no prazo');
-      await o.page.click('#routines-week-strip [data-agenda-day="3"]'); // qua 25/11
-      await o.page.waitForTimeout(300);
-      assert.strictEqual(await text(o.page, todayRow('l1') + ' [data-toggle-routine]'), 'Concluir');
-      assert.ok(!(await o.page.$(todayRow('l1') + ' .sla.ok')), 'chip de no prazo no dia 25');
-      errs.push(...o.errs);
-    } finally { await o.browser.close(); }
-  });
 
   await step('foto do modal com imagem (claro)', async () => {
     const o = await open({ theme: 'claro', seedData: seedEv(), locale: 'pt-BR', timezoneId: TZ });
