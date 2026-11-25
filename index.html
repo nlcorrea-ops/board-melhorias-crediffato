@@ -1265,6 +1265,8 @@
   .rp-gh.done h3{color:var(--st-concluido);}
   .rt-tabn{font-style:normal; margin-left:7px; padding:1px 7px; border-radius:99px; font:600 10.5px var(--font-mono); background:var(--ink-3); color:var(--text-hi);}
   .rt-tabn.late{background:var(--sev-critica); color:#fff;}
+  .rt-tab-hint{margin:14px 0 0; font-size:12.5px; color:var(--text-mid); max-width:760px;}
+  .rt-tab-hint b{color:var(--text-hi);}
   .rw-rules{display:grid; grid-template-columns:1fr 1fr; gap:8px;}
   .rw-rules button{display:grid; gap:2px; text-align:left; padding:11px 13px; border-radius:11px; border:1px solid var(--hairline); background:var(--ink-2); color:var(--text-mid); font-family:var(--font-display); cursor:pointer;}
   .rw-rules button b{font-size:13.5px; font-weight:600; color:var(--text-hi);}
@@ -3351,6 +3353,7 @@
         <button class="add-btn" id="open-add-routine-modal">+ Nova rotina</button>
       </div>
     </div>
+    <p class="rt-tab-hint" id="routines-tab-hint"></p>
     <div class="routines-layout" id="routines-view-agenda" style="margin-top:22px;">
       <div class="routines-scope">
         <div class="sc-grid" id="routines-agenda-area-filter">
@@ -8161,6 +8164,7 @@ function rtSlaInfo(r, viewDate, now){
     small = `${rtDDMM(period)} até ${escapeHtml(r.dueTime)}`;
   }else if(st.state === "late"){
     chip = `<span class="sla late"><i></i>${rtLive("late", st.dueAt, now)}</span>`;
+    if(period < agendaIso(now)) small = `era ${rtDayLabel(period)} às ${escapeHtml(r.dueTime)}`;   // atraso de outro dia: diz de qual
     cls = "rt-late"; esc = rtEscHTML(r, period, now);
   }else if(st.state === "warn"){
     chip = `<span class="sla warn"><i></i>${rtLive("warn", st.dueAt, now)}</span>`; cls = "rt-warn";
@@ -8196,8 +8200,8 @@ function routineCardHTML(r, viewDate){
   const sched = r.schedule || normalizeRoutine(r).schedule;
   const dias = ds => ds.slice().sort((a, b) => a - b).map(d => WEEKDAY_ABBR[d]).join("/");
   let freqLabel;
-  if(sched.mode === "semanal" && (sched.weekdays || []).length) freqLabel = sched.weekdays.length === 1 ? `Semanal · vence ${WEEKDAY_ABBR[sched.weekdays[0]]}` : `Dias fixos · ${dias(sched.weekdays)}`;
-  else if(sched.mode === "diaria"){ const dd = dailyDays(sched); freqLabel = dd.weekdays.join() === "1,2,3,4,5" ? "Seg–Sex" : (dd.weekdays.length === 7 ? "Todo dia" : dias(dd.weekdays)); }
+  if(sched.mode === "semanal" && (sched.weekdays || []).length) freqLabel = sched.weekdays.length === 1 ? `Semanal · vence ${WEEKDAY_ABBR[sched.weekdays[0]]}` : `Dias da semana · ${dias(sched.weekdays)}`;
+  else if(sched.mode === "diaria"){ const dd = dailyDays(sched); freqLabel = "Dias da semana · " + (dd.weekdays.join() === "1,2,3,4,5" ? "seg a sex" : (dd.weekdays.length === 7 ? "todos" : dias(dd.weekdays))); }
   else freqLabel = FREQ_LABEL[r.frequency] || r.frequency;
   const metaParts = [
     sector ? escapeHtml(sector.label) : escapeHtml(r.sector),
@@ -8243,7 +8247,7 @@ function rtHangHTML(scoped, now){
   const rows = shown.map(({ r, period, dueAt: due }) => {
     const sector = SECTORS.find(s => s.key === r.sector);
     const who = DIRECTORY.find(u => u.uid === r.assigneeUid);
-    const meta = [`Ocorrência de ${rtDayLabel(period)}`, `prazo era ${escapeHtml(r.dueTime)}`,
+    const meta = [`Era para ${rtDayLabel(period)}`, `até ${escapeHtml(r.dueTime)}`,
       escapeHtml(sector ? sector.label : r.sector), escapeHtml(who ? (who.name || who.email) : "—")];
     return `
       <div class="rt-hang-row${rtFlash === r.id ? " rt-flash" : ""}" data-routine-row="${r.id}" data-hang-period="${period}">
@@ -8285,10 +8289,7 @@ function rtDeadlinesHTML(scoped, now){
   }));
   const pct = total ? Math.round((onTime / total) * 100) : null;
   // em atraso = ocorrências (pendências de dias anteriores + a de hoje já vencida), a mesma conta do cabeçalho e das abas
-  const lateNow = scoped.reduce((n, r) => {
-    const t = todayOccurrence(r, now);
-    return n + hangingOccurrences(r, now).length + (t && t.period === agendaIso(now) && t.state === "late" ? 1 : 0);
-  }, 0);
+  const lateNow = scoped.reduce((n, r) => n + rtLateCount(r, now), 0);
   const today = scoped.map(r => ({ r, t: todayOccurrence(r, now) }))
     .filter(x => x.t && x.t.state !== "paused" && x.t.period === agendaIso(now))
     .sort((a, b) => a.t.dueAt - b.t.dueAt || (a.r.title || "").localeCompare(b.r.title || ""));
@@ -8429,23 +8430,32 @@ function renderRoutines(){
 
 // Contador nos botões das abas: atrasadas (vermelho) ou, se não há atraso, as que vencem hoje. Evita perder atraso de outra aba.
 function rtTabBadges(){
-  const now = new Date(), todayIso = agendaIso(now), c = { dia: [0, 0], semanal: [0, 0], mensal: [0, 0] };
-  for(const r of visibleRoutines()){
-    const k = c[rtKindOf(r)];
-    k[0] += hangingOccurrences(r, now).length;
-    const t = todayOccurrence(r, now);
-    if(t && t.period === todayIso && !t.done && t.state !== "paused"){ if(t.state === "late") k[0]++; else k[1]++; }
-  }
+  const now = new Date(), c = { dia: 0, semanal: 0, mensal: 0 };
+  for(const r of visibleRoutines()) c[rtKindOf(r)] += rtLateCount(r, now);
   const by = { agenda: c.dia, semana: c.semanal, mes: c.mensal };
   document.querySelectorAll("#routines-view-toggle button[data-routines-view]").forEach(b => {
-    const v = by[b.dataset.routinesView]; b.querySelector(".rt-tabn")?.remove();
-    if(!v || (!v[0] && !v[1])) return;
+    const n = by[b.dataset.routinesView]; b.querySelector(".rt-tabn")?.remove();
+    if(!n) return;
     const em = document.createElement("em");
-    em.className = "rt-tabn" + (v[0] ? " late" : "");
-    em.textContent = v[0] || v[1];
-    em.title = v[0] ? `${v[0]} atrasada(s)` : `${v[1]} vence(m) hoje`;
+    em.className = "rt-tabn late"; em.textContent = n;
+    em.title = `${n} atrasada(s) nos últimos ${RT_CONTA_DIAS} dias`;
     b.appendChild(em);
   });
+  const hint = document.getElementById("routines-tab-hint");
+  if(hint) hint.innerHTML = RT_TAB_HINT[state.routinesView] || "";
+}
+const RT_TAB_HINT = {
+  agenda: "<b>Do dia:</b> rotinas feitas em dias certos (todo dia útil, ou seg e qui). Aparecem só nesses dias e o prazo é a hora. Concluiu, sai da lista; passou do prazo, vai para pendentes até ser concluída.",
+  semana: "<b>Semanais:</b> uma entrega por semana. Fica aberta de segunda até o dia do prazo e mostra quantos dias faltam. Concluiu, sai da lista; passou do prazo, vai para Atrasadas.",
+  mes: "<b>Mensais:</b> uma entrega por mês. Fica aberta desde o dia 1º e mostra quantos dias faltam. Concluiu, sai da lista; passou do prazo, vai para Atrasadas.",
+  detail: "<b>Detalhamento:</b> andamento por setor e por pessoa.",
+};
+
+const RT_CONTA_DIAS = 7;   // contadores (abas, setores, cabeçalho) só somam atrasos dos últimos 7 dias; a lista mostra todos
+function rtLateCount(r, now){
+  const corte = agendaIso(addDays(new Date(now.getFullYear(), now.getMonth(), now.getDate()), -RT_CONTA_DIAS));
+  const t = todayOccurrence(r, now);
+  return hangingOccurrences(r, now).filter(h => h.period >= corte).length + (t && t.period === agendaIso(now) && t.state === "late" ? 1 : 0);
 }
 
 function scopedRoutines(){
@@ -8460,7 +8470,7 @@ function rtSectorStats(date, freq){
     for(const r of visibleRoutines().filter(x => rtKindOf(x) === freq)){
       const g = periodGroups([r], now, freq === "mensal" ? "mes" : "semana"), st = add(r.sector), all = add("todos");
       st.total += g.progress.total; all.total += g.progress.total; st.done += g.progress.done; all.done += g.progress.done;
-      st.late += g.groups.atrasadas.length; all.late += g.groups.atrasadas.length;
+      const lt = rtLateCount(r, now); st.late += lt; all.late += lt;
     }
     return stats;
   }
@@ -8470,7 +8480,7 @@ function rtSectorStats(date, freq){
       st.total++; all.total++;
       if(routineStatus(r, date).done){ st.done++; all.done++; }
     }
-    const h = hangingOccurrences(r, now).length;
+    const h = rtLateCount(r, now);
     st.late += h; all.late += h;
   }
   return stats;
@@ -8492,7 +8502,7 @@ function rtRenderSectorCards(groupEl, items, selectedKey, attr, caption, stats){
       btn.classList.toggle("on", it.key === selectedKey); btn.setAttribute("aria-pressed", it.key === selectedKey ? "true" : "false");
       btn.style.setProperty("--p", f.pct + "%");
       btn.querySelector(".sc-ct").textContent = f.ct; btn.querySelector(".sc-pc").textContent = f.pc;
-      const late = btn.querySelector(".sc-late"); late.textContent = f.late; late.title = f.late ? `${f.late} pendente(s) de dias anteriores` : "";
+      const late = btn.querySelector(".sc-late"); late.textContent = f.late; late.title = f.late ? `${f.late} atrasada(s) nos últimos 7 dias` : "";
     });
     return;
   }
@@ -8501,7 +8511,7 @@ function rtRenderSectorCards(groupEl, items, selectedKey, attr, caption, stats){
     const f = info(it), on = it.key === selectedKey;
     const color = it.key === "todos" ? "var(--tc, #8b8dfb)" : sectorColor(it.key);
     return `<button type="button" class="sc-card${on ? " on" : ""}" ${attr}="${escapeHtml(it.key)}" data-sc-key="${escapeHtml(it.key)}" aria-pressed="${on}" style="--c:${color};--p:${f.pct}%">`
-      + `<span class="sc-nm"><i class="sc-dot"></i><b>${escapeHtml(it.label)}</b><em class="sc-late"${f.late ? ` title="${f.late} pendente(s) de dias anteriores"` : ""}>${f.late}</em></span>`
+      + `<span class="sc-nm"><i class="sc-dot"></i><b>${escapeHtml(it.label)}</b><em class="sc-late"${f.late ? ` title="${f.late} atrasada(s) nos últimos 7 dias"` : ""}>${f.late}</em></span>`
       + `<span class="sc-mt"><span class="sc-ct">${f.ct}</span><span class="sc-pc">${f.pc}</span></span>`
       + `<span class="sc-bar"><i></i></span></button>`;
   }).join("");
@@ -8537,7 +8547,7 @@ function recentRoutineCompletions(routines, limit){
 function routineFrequencyRingsHTML(scoped, doDia){
   const groups = [
     {key:"diaria", label: doDia ? "Dias da semana" : "Diária"},
-    {key:"semanal", label: doDia ? "Dias fixos" : "Semanal"},
+    {key:"semanal", label:"Semanal"},
     {key:"mensal", label:"Mensal"},
     {key:"anual", label:"Anual"},
     {key:"datas", label:"Datas"},
@@ -8545,7 +8555,8 @@ function routineFrequencyRingsHTML(scoped, doDia){
   const r = 26, circumference = 2 * Math.PI * r;
   let visibleIndex = 0;
   const cellsHTML = groups.map(g => {
-    const items = scoped.filter(it => ((it.schedule && it.schedule.mode) || it.frequency) === g.key);
+    // na aba "Do dia", a semanal de vários dias conta junto com "Dias da semana" (é a mesma coisa para quem usa)
+    const items = scoped.filter(it => { const m = (it.schedule && it.schedule.mode) || it.frequency; return (doDia && m === "semanal" ? "diaria" : m) === g.key; });
     if(!items.length) return "";
     const doneCount = items.filter(it => routineStatus(it).done).length;
     const total = items.length;
@@ -8748,7 +8759,7 @@ const RP_GROUPS = [
   { key: "atrasadas", label: "Atrasadas", cls: "late" },
   { key: "hoje", label: "Vence hoje", cls: "today" },
   { key: "periodo", label: kind => kind === "mes" ? "Vence neste mês" : "Vence nesta semana", cls: "" },
-  { key: "adiante", label: "Mais adiante", cls: "" },
+  { key: "adiante", label: kind => kind === "mes" ? "Vence no mês que vem" : "Vence na semana que vem (dia mudou por feriado)", cls: "" },
   { key: "feitas", label: "Concluídas neste período", cls: "done" },
 ];
 function renderRoutinesPeriodo(kind){
@@ -10373,10 +10384,7 @@ function updateFocusAndPulse(vd){
     late: open.filter(d => dueInfo(d).state === "atrasado").length,
     soon: open.filter(d => dueInfo(d).state === "proximo").length,
     doing: open.filter(d => d.status === "andamento").length,
-    rlate: (() => { try { const now = new Date(), hoje = agendaIso(now); return visibleRoutines().reduce((n, r) => {
-      const t = todayOccurrence(r, now);
-      return n + hangingOccurrences(r, now).length + (t && t.period === hoje && t.state === "late" ? 1 : 0);
-    }, 0); } catch(e){ return 0; } })(),
+    rlate: (() => { try { const now = new Date(), hoje = agendaIso(now); return visibleRoutines().reduce((n, r) => n + rtLateCount(r, now), 0); } catch(e){ return 0; } })(),
   };
   const chipsEl = document.getElementById("focus-chips");
   if(chipsEl){
