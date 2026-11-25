@@ -36,17 +36,18 @@ const day = (page, i) => page.click(`#routines-week-strip [data-agenda-day="${i}
 
   await step('aba Diárias: só as diárias; semanal e mensal ficam nas abas delas', async () => {
     assert.ok(await page.$(row('d1')), 'diária de semana aparece na segunda');
-    for (const id of ['s1', 's2', 'm1']) assert.ok(!(await page.$(row(id))), id + ' apareceu na aba Diárias');
+    assert.ok(await page.$(row('s2')), 'semanal de segunda e sexta (dias fixos) aparece na aba Do dia');
+    for (const id of ['s1', 'm1']) assert.ok(!(await page.$(row(id))), id + ' apareceu na aba Do dia');
     await day(page, 0);
     assert.ok(!(await page.$(row('d1'))), 'a diária de segunda a sexta não aparece no domingo');
     await day(page, 1);
   });
-  await step('aba Semanais: só as semanais; a de sexta mostra "vence em 4 dias" e a de segunda e sexta vence hoje', async () => {
+  await step('aba Semanais: só as semanais; a de sexta mostra "vence em 4 dias" e só a de um dia', async () => {
     await aba('semana');
     assert.match(await text(page, '#routines-periodo-head'), /Rotinas semanais/);
     const nesta = await grupo('Vence nesta semana');
     assert.match(nesta, /Relatório semanal/); assert.match(nesta, /vence em 4 dias/); assert.match(nesta, /11\/12 até 18:00/);
-    assert.match(await grupo('Vence hoje'), /Dupla de dias/);
+    assert.ok(!/Dupla de dias/.test(await text(page, '#routines-periodo-groups')), 'dias fixos não ficam em Semanais');
     assert.ok(!/Fechamento mensal|Diária de semana/.test(await text(page, '#routines-periodo-groups')), 'misturou outra frequência');
   });
   await step('aba Mensais: só as mensais, com os dias que faltam', async () => {

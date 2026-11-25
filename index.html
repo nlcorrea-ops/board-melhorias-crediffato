@@ -1263,6 +1263,8 @@
   .rp-gh.late .n{background:color-mix(in srgb, var(--sev-critica) 22%, transparent); color:var(--sev-critica);}
   .rp-gh.today h3{color:var(--sev-alta);}
   .rp-gh.done h3{color:var(--st-concluido);}
+  .rt-tabn{font-style:normal; margin-left:7px; padding:1px 7px; border-radius:99px; font:600 10.5px var(--font-mono); background:var(--ink-3); color:var(--text-hi);}
+  .rt-tabn.late{background:var(--sev-critica); color:#fff;}
   .rw-rules{display:grid; grid-template-columns:1fr 1fr; gap:8px;}
   .rw-rules button{display:grid; gap:2px; text-align:left; padding:11px 13px; border-radius:11px; border:1px solid var(--hairline); background:var(--ink-2); color:var(--text-mid); font-family:var(--font-display); cursor:pointer;}
   .rw-rules button b{font-size:13.5px; font-weight:600; color:var(--text-hi);}
@@ -3341,7 +3343,7 @@
       <h2>Rotinas</h2>
       <div style="display:flex; align-items:center; gap:12px; flex-wrap:wrap;">
         <div class="view-toggle" id="routines-view-toggle" role="group" aria-label="Visão de rotinas">
-          <button type="button" data-routines-view="agenda" class="active">Diárias</button>
+          <button type="button" data-routines-view="agenda" class="active">Do dia</button>
           <button type="button" data-routines-view="semana">Semanais</button>
           <button type="button" data-routines-view="mes">Mensais</button>
           <button type="button" data-routines-view="detail">Detalhamento</button>
@@ -3373,6 +3375,7 @@
         <div class="rp-prog" id="routines-periodo-prog"></div>
         <div id="routines-periodo-groups"></div>
       </div>
+      <div class="routine-side-panel" id="routines-periodo-panel"></div>
     </div>
 
     <div class="routines-layout" id="routines-view-detail" style="display:none; margin-top:22px;">
@@ -8409,6 +8412,7 @@ function renderRoutines(){
   document.querySelectorAll("#routines-view-toggle button[data-routines-view]").forEach(b => {
     b.classList.toggle("active", b.dataset.routinesView === state.routinesView);
   });
+  rtTabBadges();
   const agendaViewEl = document.getElementById("routines-view-agenda");
   const detailEl = document.getElementById("routines-view-detail");
   const periodoEl = document.getElementById("routines-view-periodo");
@@ -8420,6 +8424,27 @@ function renderRoutines(){
   if(state.routinesView === "detail") renderRoutinesDetail();
   else if(periodo) renderRoutinesPeriodo(state.routinesView);
   else renderRoutinesAgenda();
+}
+
+// Contador nos botões das abas: atrasadas (vermelho) ou, se não há atraso, as que vencem hoje. Evita perder atraso de outra aba.
+function rtTabBadges(){
+  const now = new Date(), todayIso = agendaIso(now), c = { dia: [0, 0], semanal: [0, 0], mensal: [0, 0] };
+  for(const r of visibleRoutines()){
+    const k = c[rtKindOf(r)];
+    k[0] += hangingOccurrences(r, now).length;
+    const t = todayOccurrence(r, now);
+    if(t && t.period === todayIso && !t.done && t.state !== "paused") k[1]++;
+  }
+  const by = { agenda: c.dia, semana: c.semanal, mes: c.mensal };
+  document.querySelectorAll("#routines-view-toggle button[data-routines-view]").forEach(b => {
+    const v = by[b.dataset.routinesView]; b.querySelector(".rt-tabn")?.remove();
+    if(!v || (!v[0] && !v[1])) return;
+    const em = document.createElement("em");
+    em.className = "rt-tabn" + (v[0] ? " late" : "");
+    em.textContent = v[0] || v[1];
+    em.title = v[0] ? `${v[0]} atrasada(s)` : `${v[1]} vence(m) hoje`;
+    b.appendChild(em);
+  });
 }
 
 function scopedRoutines(){
@@ -8508,10 +8533,10 @@ function recentRoutineCompletions(routines, limit){
   });
   return items.sort((a, b) => new Date(b.at) - new Date(a.at)).slice(0, limit);
 }
-function routineFrequencyRingsHTML(scoped){
+function routineFrequencyRingsHTML(scoped, doDia){
   const groups = [
-    {key:"diaria", label:"Diária"},
-    {key:"semanal", label:"Semanal"},
+    {key:"diaria", label: doDia ? "Dias da semana" : "Diária"},
+    {key:"semanal", label: doDia ? "Dias fixos" : "Semanal"},
     {key:"mensal", label:"Mensal"},
     {key:"anual", label:"Anual"},
     {key:"datas", label:"Datas"},
@@ -8542,7 +8567,7 @@ function routineFrequencyRingsHTML(scoped){
   return cellsHTML || `<div class="rl-empty">Nenhuma rotina no filtro atual.</div>`;
 }
 
-function routineProgressPanelHTML(scoped){
+function routineProgressPanelHTML(scoped, doDia){
   const deadlines = rtDeadlinesHTML(scoped, new Date());
   const recent = recentRoutineCompletions(scoped, 4);
   const activityHTML = recent.length
@@ -8556,7 +8581,7 @@ function routineProgressPanelHTML(scoped){
     ${deadlines}
     <div class="rp-divider"></div>
     <div class="rp-title">Progresso por frequência</div>
-    <div class="rf-grid">${routineFrequencyRingsHTML(scoped)}</div>
+    <div class="rf-grid">${routineFrequencyRingsHTML(scoped, doDia)}</div>
     <div class="rp-divider"></div>
     <div class="rp-activity">
       <div class="rp-activity-title">Atividade recente</div>
@@ -8618,8 +8643,9 @@ function routineCompositionHTML(sectorRoutines){
 
 // Cada frequência na sua aba: "Diárias" (dias da semana, e também anual e datas, que só aparecem no dia), "Semanais" e "Mensais".
 function rtKindOf(r){
-  const mode = (r.schedule || normalizeRoutine(r).schedule).mode;
-  return mode === "semanal" ? "semanal" : mode === "mensal" ? "mensal" : "dia";
+  const sch = r.schedule || normalizeRoutine(r).schedule;
+  // semanal com vários dias (ex.: segunda e sexta) aparece só em cada dia: é "do dia", não semanal aberta
+  return sch.mode === "semanal" && (sch.weekdays || []).length === 1 ? "semanal" : sch.mode === "mensal" ? "mensal" : "dia";
 }
 function isRoutineOnDay(r, date){
   return rtKindOf(r) === "dia" && !!occursOn(r.schedule || normalizeRoutine(r).schedule, date);
@@ -8704,7 +8730,7 @@ function renderRoutinesAgenda(){
   if(progressPanelEl){
     progressPanelEl.style.display = scoped.length ? "" : "none";
     if(scoped.length){
-      progressPanelEl.innerHTML = routineProgressPanelHTML(scoped);
+      progressPanelEl.innerHTML = routineProgressPanelHTML(scoped.filter(r => rtKindOf(r) === "dia"), true);
       const fillCircles = progressPanelEl.querySelectorAll(".rf-ring-fill");
       requestAnimationFrame(() => requestAnimationFrame(() => {
         fillCircles.forEach(circle => { circle.style.strokeDashoffset = circle.dataset.targetOffset; });
@@ -8738,14 +8764,29 @@ function renderRoutinesPeriodo(kind){
     ? `<div class="rp-t"><span><b>${done}</b> de ${total} concluídas neste período</span><span>${pct}%</span></div><div class="rp-bar"><i style="width:${pct}%"></i></div>`
     : `<div class="rp-t"><span>Nenhuma rotina com vencimento neste período.</span></div>`;
   const box = document.getElementById("routines-periodo-groups");
+  // aba Mensais: anuais e datas fixas dos próximos 30 dias (só aparecem no dia delas na aba "Do dia")
+  const proximas = [];
+  if(kind === "mes"){
+    const hoje = todayMidnight();
+    for(const r of scopedRoutines().filter(x => ["anual", "datas"].includes((x.schedule || normalizeRoutine(x).schedule).mode))){
+      for(const o of occurrences(r.schedule || normalizeRoutine(r).schedule, addDays(hoje, 1), addDays(hoje, 30))){
+        const per = agendaIso(o.date);
+        if(!(r.completions || []).some(c => c.period === per)) proximas.push({ r, per });
+      }
+    }
+    proximas.sort((a, b) => a.per.localeCompare(b.per) || (a.r.title || "").localeCompare(b.r.title || ""));
+  }
+  const proximasHTML = proximas.length ? `<section class="rp-grp"><div class="rp-gh"><h3>Próximas datas · 30 dias</h3><span class="n">${proximas.length}</span></div><div class="routine-list">${proximas.map(x => routineCardHTML(x.r, agendaParseIso(x.per))).join("")}</div></section>` : "";
   box.innerHTML = RP_GROUPS.map(gr => {
     const items = g.groups[gr.key];
     if(!items.length) return "";
     const label = typeof gr.label === "function" ? gr.label(kind) : gr.label;
     return `<section class="rp-grp"><div class="rp-gh ${gr.cls}"><h3>${label}</h3><span class="n">${items.length}</span></div>`
       + `<div class="routine-list">` + items.map(it => routineCardHTML(it.routine, agendaParseIso(it.period))).join("") + `</div></section>`;
-  }).join("") || `<div class="admin-list-item">${scoped.length ? "Nada pendente neste período." : `Nenhuma rotina ${freq === "mensal" ? "mensal" : "semanal"} cadastrada.`}</div>`;
+  }).join("") + proximasHTML || `<div class="admin-list-item">${scoped.length ? "Nada pendente neste período." : `Nenhuma rotina ${freq === "mensal" ? "mensal" : "semanal"} cadastrada.`}</div>`;
   wireRoutineListEvents(box);
+  const panel = document.getElementById("routines-periodo-panel");
+  if(panel){ panel.style.display = scoped.length ? "" : "none"; if(scoped.length) panel.innerHTML = routineProgressPanelHTML(scoped, false); }
   rtTickSig = rtLiveSignature(scoped, now);
   rtEnsureTick();
 }

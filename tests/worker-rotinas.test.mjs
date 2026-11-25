@@ -699,7 +699,7 @@ test('resumo das 08:00 lista a rotina aberta com a data do vencimento', { skip: 
   await runCycle(env, wall(8, 8, 5), io);     // terça
   const q = resumos(io).filter(x => /Qualidade/.test(x.t));
   assert.ok(q.length > 0);
-  assert.match(q[0].t, /ROTINAS DE HOJE/); assert.match(q[0].t, /Auditoria de 10 atendimentos/); assert.match(q[0].t, /11\/12/);
+  assert.match(q[0].t, /ROTINAS ABERTAS/); assert.doesNotMatch(q[0].t, /ROTINAS DE HOJE/); assert.match(q[0].t, /Auditoria de 10 atendimentos/); assert.match(q[0].t, /11\/12/);
 });
 
 test('diária antiga (segunda a sexta): no domingo não há resumo, lembrete nem atraso', { skip: notUtc }, async () => {

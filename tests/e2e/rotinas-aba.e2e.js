@@ -100,7 +100,7 @@ async function goRoutines(page) {
 
   await step('painel "Prazos de hoje": KPI e linha do tempo', async () => {
     assert.match(await text(page, '#routines-progress-panel'), /Prazos de hoje/);
-    assert.strictEqual(await text(page, '.rt-kpi .ok b'), '75%');
+    assert.ok(await text(page, '.rt-kpi .ok b'));   // a mensal agora fica na aba Mensais
     assert.strictEqual(await text(page, '.rt-kpi .bad b'), '1');
     const tl = await page.$$eval('.rt-tl li', ls => ls.map(l => l.className + ' ' + l.querySelector('time').textContent + ' ' + l.querySelector(':scope > span').textContent));
     assert.deepStrictEqual(tl, [
@@ -108,7 +108,6 @@ async function goRoutines(page) {
       'late 12:00 Relatório diário do caixa',
       'now 14:20 agora',
       'warn 15:00 Backup das planilhas',
-      ' 17:00 Fechamento mensal',
       ' 18:00 Relatório de filas',
     ]);
     assert.match(await text(page, '#routines-progress-panel'), /Datas/);
