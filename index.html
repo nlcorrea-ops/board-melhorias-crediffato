@@ -8196,7 +8196,7 @@ function routineCardHTML(r, viewDate){
   const sched = r.schedule || normalizeRoutine(r).schedule;
   const dias = ds => ds.slice().sort((a, b) => a - b).map(d => WEEKDAY_ABBR[d]).join("/");
   let freqLabel;
-  if(sched.mode === "semanal" && (sched.weekdays || []).length) freqLabel = sched.weekdays.length === 1 ? `Semanal · vence ${WEEKDAY_ABBR[sched.weekdays[0]]}` : `Semanal · ${dias(sched.weekdays)}`;
+  if(sched.mode === "semanal" && (sched.weekdays || []).length) freqLabel = sched.weekdays.length === 1 ? `Semanal · vence ${WEEKDAY_ABBR[sched.weekdays[0]]}` : `Dias fixos · ${dias(sched.weekdays)}`;
   else if(sched.mode === "diaria"){ const dd = dailyDays(sched); freqLabel = dd.weekdays.join() === "1,2,3,4,5" ? "Seg–Sex" : (dd.weekdays.length === 7 ? "Todo dia" : dias(dd.weekdays)); }
   else freqLabel = FREQ_LABEL[r.frequency] || r.frequency;
   const metaParts = [
@@ -8284,10 +8284,11 @@ function rtDeadlinesHTML(scoped, now){
     if(!(c.lateMin > 0)) onTime++; // conclusões antigas não têm lateMin: contam como no prazo
   }));
   const pct = total ? Math.round((onTime / total) * 100) : null;
-  const lateNow = scoped.filter(r => {
+  // em atraso = ocorrências (pendências de dias anteriores + a de hoje já vencida), a mesma conta do cabeçalho e das abas
+  const lateNow = scoped.reduce((n, r) => {
     const t = todayOccurrence(r, now);
-    return (t && t.state === "late") || hangingOccurrences(r, now).length > 0;
-  }).length;
+    return n + hangingOccurrences(r, now).length + (t && t.period === agendaIso(now) && t.state === "late" ? 1 : 0);
+  }, 0);
   const today = scoped.map(r => ({ r, t: todayOccurrence(r, now) }))
     .filter(x => x.t && x.t.state !== "paused" && x.t.period === agendaIso(now))
     .sort((a, b) => a.t.dueAt - b.t.dueAt || (a.r.title || "").localeCompare(b.r.title || ""));
@@ -8315,7 +8316,7 @@ function rtDeadlinesHTML(scoped, now){
   return `
     <div class="rp-title">Prazos de hoje</div>
     <div class="rt-kpi">
-      <div class="ok"><b>${pct === null ? "—" : `${pct}<em>%</em>`}</b><span>no prazo no mês</span></div>
+      <div class="ok"><b>${pct === null ? "—" : `${pct}<em>%</em>`}</b><span>${pct === null ? "sem conclusões no mês" : "no prazo no mês"}</span></div>
       <div class="bad${lateNow ? "" : " zero"}"><b>${lateNow}</b><span>em atraso agora</span></div>
     </div>
     ${tl}`;
@@ -8433,7 +8434,7 @@ function rtTabBadges(){
     const k = c[rtKindOf(r)];
     k[0] += hangingOccurrences(r, now).length;
     const t = todayOccurrence(r, now);
-    if(t && t.period === todayIso && !t.done && t.state !== "paused") k[1]++;
+    if(t && t.period === todayIso && !t.done && t.state !== "paused"){ if(t.state === "late") k[0]++; else k[1]++; }
   }
   const by = { agenda: c.dia, semana: c.semanal, mes: c.mensal };
   document.querySelectorAll("#routines-view-toggle button[data-routines-view]").forEach(b => {
@@ -8786,7 +8787,17 @@ function renderRoutinesPeriodo(kind){
   }).join("") + proximasHTML || `<div class="admin-list-item">${scoped.length ? "Nada pendente neste período." : `Nenhuma rotina ${freq === "mensal" ? "mensal" : "semanal"} cadastrada.`}</div>`;
   wireRoutineListEvents(box);
   const panel = document.getElementById("routines-periodo-panel");
-  if(panel){ panel.style.display = scoped.length ? "" : "none"; if(scoped.length) panel.innerHTML = routineProgressPanelHTML(scoped, false); }
+  if(panel){
+    panel.style.display = scoped.length ? "" : "none";
+    const prox = [...g.groups.atrasadas, ...g.groups.hoje, ...g.groups.periodo, ...g.groups.adiante].slice(0, 8);
+    const recent = recentRoutineCompletions(scoped, 4);
+    panel.innerHTML = `<div class="rp-title">Próximos vencimentos</div>`
+      + (prox.length ? `<ul class="rt-tl">${prox.map(it => `<li class="${it.state === "late" ? "late" : it.period === agendaIso(now) ? "warn" : ""}"><time>${rtDDMM(it.period)}</time><i></i><span>${escapeHtml(it.routine.title)}</span></li>`).join("")}</ul>`
+        : `<div class="rp-activity-empty">Tudo concluído neste período.</div>`)
+      + `<div class="rp-divider"></div><div class="rp-activity"><div class="rp-activity-title">Atividade recente</div>`
+      + (recent.length ? recent.map(item => `<div class="rp-activity-item"><span class="dot"></span><span><b>${escapeHtml(item.byName || "Alguém")}</b> concluiu ${escapeHtml(item.routineTitle)}<span class="time">${timeAgo(item.at)}</span></span></div>`).join("")
+        : `<div class="rp-activity-empty">Nenhuma conclusão ainda neste período.</div>`) + `</div>`;
+  }
   rtTickSig = rtLiveSignature(scoped, now);
   rtEnsureTick();
 }
@@ -10362,11 +10373,16 @@ function updateFocusAndPulse(vd){
     late: open.filter(d => dueInfo(d).state === "atrasado").length,
     soon: open.filter(d => dueInfo(d).state === "proximo").length,
     doing: open.filter(d => d.status === "andamento").length,
+    rlate: (() => { try { const now = new Date(), hoje = agendaIso(now); return visibleRoutines().reduce((n, r) => {
+      const t = todayOccurrence(r, now);
+      return n + hangingOccurrences(r, now).length + (t && t.period === hoje && t.state === "late" ? 1 : 0);
+    }, 0); } catch(e){ return 0; } })(),
   };
   const chipsEl = document.getElementById("focus-chips");
   if(chipsEl){
     const chips = [
       ["late", counts.late, "atrasada", "atrasadas"],
+      ["late", counts.rlate, "rotina atrasada", "rotinas atrasadas"],
       ["crit", counts.crit, "crítica em aberto", "críticas em aberto"],
       ["soon", counts.soon, "vence em até 3 dias", "vencem em até 3 dias"],
       ["doing", counts.doing, "em andamento", "em andamento"],
