@@ -37,7 +37,7 @@ function toWall(s) {
 
 function legacySchedule(r) {
   switch (r.frequency) {
-    case 'diaria': return { mode: 'diaria' };
+    case 'diaria': return { mode: 'diaria', weekdays: [1, 2, 3, 4, 5], skipHolidays: true };
     case 'semanal': {
       const days = Array.isArray(r.scheduledDays) && r.scheduledDays.length ? r.scheduledDays.slice() : [5];
       return { mode: 'semanal', weekdays: days };
@@ -100,6 +100,12 @@ function counts(r, period, due) {
   return period >= SLA_START && !isPaused(r, period) && !createdAfterDue(r, period, due);
 }
 
+// Dias de calendário de hoje até `period` (0 = hoje; negativo = já passou).
+export function daysUntil(period, now) {
+  const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  return Math.round((parseIso(period) - today) / 864e5);
+}
+
 export function occurrenceState(r, period, now) {
   const n = normalizeRoutine(r);
   const due = dueAt(n, period);
@@ -114,7 +120,7 @@ export function occurrenceState(r, period, now) {
   else if (!counts(n, period, due)) { state = 'ok'; lateMin = 0; }
   else if (diff > 0) state = leftMin <= n.remindBeforeMin ? 'warn' : 'ok';
   else state = 'late';
-  return { period, dueAt: due, done, completion, state, leftMin, lateMin };
+  return { period, dueAt: due, done, completion, state, leftMin, lateMin, daysLeft: Math.max(0, daysUntil(period, now)) };
 }
 
 // Ocorrências anteriores a hoje, não concluídas, dentro da janela

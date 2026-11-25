@@ -4,7 +4,7 @@ import { iso, parseIso, addDays } from '../rotinas-agenda.js';
 import {
   SLA_START, normalizeRoutine, dueAt, isPaused, occurrenceState, hangingOccurrences,
   todayOccurrence, escalationLevelsReached, reminderDue, recipients, alertKey, setWallClockOffset,
-  pruneCompletions, alertsForUser,
+  pruneCompletions, alertsForUser, daysUntil,
 } from '../rotinas-sla.js';
 
 const now = new Date(2026, 11, 7, 14, 20); // seg 07/12/2026 14:20
@@ -16,7 +16,7 @@ const base = (extra = {}) => ({
 
 test('normalizeRoutine: 5 formatos antigos', () => {
   const sch = f => normalizeRoutine(base(f)).schedule;
-  assert.deepEqual(sch({ frequency: 'diaria' }), { mode: 'diaria' });
+  assert.deepEqual(sch({ frequency: 'diaria' }), { mode: 'diaria', weekdays: [1, 2, 3, 4, 5], skipHolidays: true });
   assert.deepEqual(sch({ frequency: 'semanal', scheduledDays: [1, 3] }), { mode: 'semanal', weekdays: [1, 3] });
   assert.deepEqual(sch({ frequency: 'semanal', scheduledDays: [] }), { mode: 'semanal', weekdays: [5] });
   assert.deepEqual(sch({ frequency: 'semanal', scheduledDays: undefined }), { mode: 'semanal', weekdays: [5] });
@@ -305,4 +305,25 @@ test('lembrete de 1 hora vale já em 24/11; atraso e escalonamento só a partir 
   assert.equal(reminderDue(r, dia, new Date(2026, 10, 24, 18, 5)), false, 'depois do prazo não é lembrete');
   assert.deepEqual(escalationLevelsReached(r, dia, new Date(2026, 10, 24, 21, 30)), [], 'atraso de hoje ainda não escala');
   assert.equal(reminderDue(r, '2026-11-23', new Date(2026, 10, 23, 17, 30)), false, 'antes de LEMBRETE_START nada');
+});
+
+test('daysUntil e daysLeft: dias de calendário até o vencimento', () => {
+  assert.equal(daysUntil('2026-12-11', new Date(2026, 11, 8, 10, 0)), 3);
+  assert.equal(daysUntil('2026-12-08', new Date(2026, 11, 8, 23, 59)), 0);
+  assert.equal(daysUntil('2026-12-07', new Date(2026, 11, 8, 10, 0)), -1);
+  const sexta = base({ schedule: { mode: 'semanal', weekdays: [5] }, dueTime: '18:00', createdAt: '2026-12-01T08:00:00' });
+  const ter = todayOccurrence(sexta, new Date(2026, 11, 8, 10, 0));
+  assert.equal(ter.period, '2026-12-11');
+  assert.equal(ter.daysLeft, 3);
+  assert.equal(ter.state, 'ok', 'antes do dia do vencimento não é "vencendo"');
+  const sex = todayOccurrence(sexta, new Date(2026, 11, 11, 17, 30));
+  assert.equal(sex.state, 'warn');
+  assert.equal(sex.daysLeft, 0);
+});
+
+test('diária só de segunda a sexta: domingo não aparece e não vira pendência', () => {
+  const r = base({ schedule: { mode: 'diaria', weekdays: [1, 2, 3, 4, 5], skipHolidays: true }, dueTime: '12:00', createdAt: '2026-11-25T08:00:00' });
+  assert.equal(todayOccurrence(r, new Date(2026, 11, 6, 15, 0)), null, 'domingo 06/12');
+  const pend = hangingOccurrences(r, new Date(2026, 11, 8, 9, 0)).map(h => h.period);
+  assert.ok(!pend.includes('2026-12-06') && !pend.includes('2026-12-05'), pend.join(','));
 });
