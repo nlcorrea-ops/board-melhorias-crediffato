@@ -68,10 +68,9 @@ async function goRoutines(page) {
     assert.ok(await page.$(row('a1') + '.rt-late'), 'linha sem rt-late');
     assert.strictEqual(await text(page, row('a1') + ' .sla.late'), 'atrasada 2h20');
     const st = await page.$$eval(row('a1') + ' .esc .st', s => s.map(x => x.className + ':' + x.textContent.trim()));
-    assert.strictEqual(st.length, 3);
+    assert.strictEqual(st.length, 2, 'só supervisor e gestor: o admin não tem mais aviso de atraso');
     assert.match(st[0], /done/); assert.match(st[0], /Supervisor · 12:00/);
     assert.match(st[1], /done/); assert.match(st[1], /Gestor · 13:30/);
-    assert.match(st[2], /next/); assert.match(st[2], /Admin às 15:00/);
     assert.ok(await page.$(row('a1') + ' .esc .st.sent'), 'aviso do supervisor não marcado como enviado');
   });
 

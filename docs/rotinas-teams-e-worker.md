@@ -22,8 +22,10 @@ A cada 15 minutos, o GitHub roda um programa pequeno (o workflow **Avisos de rot
 
 As mensagens são estas:
 
-- **Lembrete**, antes do prazo, para o responsável. Se a rotina é do setor inteiro, vai também para todo mundo do setor.
-- **Em atraso**, para o supervisor do setor. Depois vai para o gestor e, por último, para o admin, nos tempos configurados em cada rotina.
+- **Lembrete**, antes do prazo, para quem vai executar: o responsável e, se a rotina é do setor inteiro, os demais do setor. Supervisor e gestor não recebem o lembrete (só os admins, que também executam).
+- **Em atraso**, para o supervisor do setor e, depois, para o gestor, nos tempos configurados em cada rotina. O admin não recebe mais aviso de atraso: recebe os resumos abaixo.
+- **Resumo do setor**, de segunda a sexta às 08:00 (até as 12:00, se o robô atrasar): para os colaboradores do setor e para os admins, um por setor que tenha algo para o dia. Setor sem nada não recebe.
+- **Relatório de atrasos do Head**, de segunda a sexta às 08:00: uma mensagem só, para `mpreiss@muffatocombr.onmicrosoft.com`, com a lista do que venceu no dia anterior e continua pendente, por setor (rotinas e demandas juntas). Na segunda-feira cobre sexta, sábado e domingo. Sem atraso, ele recebe "Operação sem atrasos". O endereço está em `HEAD_TEAMS_EMAIL`, no `worker.js`; para trocar, mude ali e rode `node cloudflare-worker-rotinas/build.mjs`.
 
 Cada pessoa recebe cada aviso uma vez só. O programa guarda o que já avisou no documento `boards/crediffato-rotinas-avisos`.
 

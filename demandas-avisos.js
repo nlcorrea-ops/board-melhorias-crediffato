@@ -12,6 +12,8 @@
 // Demanda concluída, no Backlog ou com prazo anterior a DEMANDAS_START não gera aviso; depois de 7 dias de atraso
 // o robô para de escalar.
 
+import { normalizeRoutine, hangingOccurrences } from './rotinas-sla.js';
+
 export const DEMANDAS_START = '2026-11-24';
 export const DEMANDAS_DIAS_ESCALA = 7;
 export const DEMANDAS_HORA_PADRAO = '18:00';
@@ -99,7 +101,7 @@ export function demandAlerts(board, now) {
 }
 
 // ---------- resumo diário do setor ----------
-export const RESUMO_HORA = 9;        // sai a partir das 09:00...
+export const RESUMO_HORA = 8;        // sai a partir das 08:00...
 export const RESUMO_ATE_HORA = 12;   // ...e, se o robô atrasar, ainda sai até as 12:00 (depois disso, só no dia seguinte)
 
 // Dia útil (segunda a sexta) e dentro da janela do resumo. Fim de semana não recebe.
@@ -124,4 +126,46 @@ export function demandSummary(board, sectorKey, now) {
   today_.sort((a, b) => a.dueTime.localeCompare(b.dueTime) || a.title.localeCompare(b.title));
   overdue.sort((a, b) => a.due.localeCompare(b.due) || a.title.localeCompare(b.title));
   return { today: today_, overdue };
+}
+
+// ---------- relatório de atrasos do dia anterior (vai para o Head) ----------
+// Janela do relatório: terça a sexta = ontem; segunda = sexta, sábado e domingo.
+export function lateWindow(now) {
+  const day = n => new Date(now.getFullYear(), now.getMonth(), now.getDate() - n);
+  if (now.getDay() === 1) return { from: isoDay(day(3)), to: isoDay(day(1)), label: 'de sexta a domingo' };
+  return { from: isoDay(day(1)), to: isoDay(day(1)), label: 'ontem' };
+}
+
+// O que venceu na janela e continua pendente na hora do relatório, por setor (na ordem de board.sectors).
+// Rotina: ocorrência dentro da janela, não concluída, não pausada, a partir de SLA_START (regras de hangingOccurrences).
+// Demanda: prazo na janela, não concluída, no board (não no backlog), a partir de DEMANDAS_START.
+// -> { from, to, label, total, sectors: [{ key, items: [{ kind: 'rotina'|'demanda', id, title, assigneeName, due, dueTime }] }] }
+export function lateReport(board, now) {
+  const b = board || {};
+  const { from, to, label } = lateWindow(now);
+  const bySector = {};
+  const add = (key, item) => { (bySector[key] = bySector[key] || []).push(item); };
+  const directory = b.directory || [];
+  for (const raw of b.routines || []) {
+    if (!raw || !raw.id) continue;
+    const r = normalizeRoutine(raw);
+    const person = directory.find(u => u && u.uid === r.assigneeUid);
+    for (const h of hangingOccurrences(r, now)) {
+      if (h.period < from || h.period > to) continue;
+      add(r.sector, { kind: 'rotina', id: r.id, title: r.title || 'Rotina', assigneeName: person ? (person.name || person.email) : '', due: h.period, dueTime: r.dueTime });
+    }
+  }
+  for (const d of openDemands(b)) {
+    if (d.due < from || d.due > to || d.due < DEMANDAS_START) continue;
+    add(d.it.area, { kind: 'demanda', id: d.it.id, title: d.it.title || ('Demanda ' + d.it.id), assigneeName: d.assigneeName, due: d.due, dueTime: d.time });
+  }
+  const order = (b.sectors || []).map(x => x && x.key).filter(Boolean);
+  const keys = Object.keys(bySector).sort((x, y) => {
+    const ix = order.indexOf(x), iy = order.indexOf(y);
+    return (ix < 0 ? 999 : ix) - (iy < 0 ? 999 : iy) || x.localeCompare(y);
+  });
+  const sectors = keys.map(key => ({
+    key, items: bySector[key].sort((x, y) => x.due.localeCompare(y.due) || x.dueTime.localeCompare(y.dueTime) || x.title.localeCompare(y.title)),
+  }));
+  return { from, to, label, total: sectors.reduce((n, sct) => n + sct.items.length, 0), sectors };
 }

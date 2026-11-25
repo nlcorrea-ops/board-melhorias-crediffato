@@ -1351,7 +1351,6 @@
   .rt-esc-edit .r b{display:grid; place-items:center; width:24px; height:24px; border-radius:50%; background:var(--ink-3); color:var(--text-hi); font:600 10px/1 var(--font-mono);}
   .rt-esc-edit .r:nth-child(1) b{background:color-mix(in srgb, var(--sev-alta) 30%, transparent); color:var(--sev-alta);}
   .rt-esc-edit .r:nth-child(2) b{background:color-mix(in srgb, var(--sev-critica) 25%, transparent); color:var(--sev-critica);}
-  .rt-esc-edit .r:nth-child(3) b{background:var(--sev-critica); color:#fff;}
   .rt-esc-edit .r .who{font-size:12.5px; color:var(--text-hi);}
   .rt-esc-edit .r .who small{display:block; font-size:11px; color:var(--text-low);}
   .rt-esc-edit select{width:100%; background:var(--ink-2); color:var(--text-hi); border:1px solid var(--hairline); border-radius:8px; padding:7px 8px; font:12px var(--font-mono);}
@@ -3898,7 +3897,6 @@
               <div class="rt-esc-edit" id="routine-esc">
             <div class="r"><b>1</b><div class="who">Supervisor do setor<small data-esc-who="sup"></small></div><select id="routine-esc-sup" aria-label="Quando avisar o supervisor"><option value="0" selected>assim que atrasar</option><option value="15">15 min depois</option><option value="30">30 min depois</option></select><div class="rt-pick" data-pick="sup"></div></div>
             <div class="r"><b>2</b><div class="who">Gestor<small data-esc-who="gestor"></small></div><select id="routine-esc-gestor" aria-label="Quando avisar o gestor"><option value="90" selected>1h30 depois</option><option value="60">1 hora depois</option><option value="120">2 horas depois</option></select><div class="rt-pick" data-pick="gestor"></div></div>
-            <div class="r"><b>3</b><div class="who">Admin<small data-esc-who="admin"></small></div><select id="routine-esc-admin" aria-label="Quando avisar o admin"><option value="180" selected>3 horas depois</option><option value="240">4 horas depois</option><option value="1440">no dia seguinte</option></select><div class="rt-pick" data-pick="admin"></div></div>
           </div>
             </div>
             <button type="button" class="rt-switch" id="routine-pause" role="switch" aria-checked="false"><span class="tg"></span><span>Pausar esta rotina<small>sem alertas e sem pendência enquanto estiver pausada</small></span></button>
@@ -5096,7 +5094,7 @@ function startAlertsInterval(){
 const RT_ALERT_EVERY_MS = 5 * 60 * 1000;
 const RT_SNOOZE_MS = 30 * 60 * 1000;
 const RT_TOAST_MS = 8000;
-const RT_LEVEL_ORDER = ["sup", "gestor", "admin"];
+const RT_LEVEL_ORDER = ["sup", "gestor"];   // o admin não tem mais aviso de atraso: recebe o resumo diário
 let rtAlertTimer = null;
 let rtAlertShown = []; // alertKeys do pop-up aberto (o principal e os "+N")
 const ICON_RT_ALERT = '<svg width="22" height="22" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M8 1.8 14.6 13.5H1.4Z" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/><path d="M8 6.2v3.3M8 11.4v.3" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>';
@@ -8033,7 +8031,7 @@ let rtFlash = null;       // rotina destacada por #rotina=<id>
 let rtFlashTimer = null;
 let rtHangAll = false;    // bloco "Ficou pendente" mostrando todas as pendências
 const RT_HANG_LIMIT = 4;
-const RT_LEVEL = { sup: ["S", "Supervisor"], gestor: ["G", "Gestor"], admin: ["A", "Admin"] };
+const RT_LEVEL = { sup: ["S", "Supervisor"], gestor: ["G", "Gestor"] };
 const ICON_PAUSE_SMALL = '<svg width="13" height="13" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M5.5 3.5v9M10.5 3.5v9" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>';
 
 function rtHM(d){ return pad2(d.getHours()) + ":" + pad2(d.getMinutes()); }
@@ -8067,7 +8065,7 @@ const rtLive = (kind, due, now) => `<span data-rt-live="${kind}" data-rt-due="${
 function rtEscHTML(r, period, now){
   const due = dueAt(r, period);
   const reached = escalationLevelsReached(r, period, now);
-  const levels = ["sup", "gestor", "admin"].filter(l => typeof r.escalation[l] === "number");
+  const levels = ["sup", "gestor"].filter(l => typeof r.escalation[l] === "number");
   if(!levels.length) return "";
   let nextGiven = false;
   return `<div class="esc">${levels.map((l, i) => {
@@ -9347,8 +9345,8 @@ function fillRoutineSlaForm(r){
   document.getElementById("routine-shift").value = routineSched.shift;
   document.getElementById("routine-due").value = r ? r.dueTime : "";
   setSelectValue(document.getElementById("routine-remind"), r ? r.remindBeforeMin : 60, r ? `${r.remindBeforeMin} min antes` : "");
-  const esc = r ? r.escalation : {sup: 0, gestor: 90, admin: 180};
-  ["sup", "gestor", "admin"].forEach(l => setSelectValue(document.getElementById(`routine-esc-${l}`), esc[l], `${esc[l]} min depois`));
+  const esc = r ? r.escalation : {sup: 0, gestor: 90};
+  ["sup", "gestor"].forEach(l => setSelectValue(document.getElementById(`routine-esc-${l}`), esc[l], `${esc[l]} min depois`));
   setRoutineSwitch("routine-evidence", r && r.requireEvidence);
   const todayIso = agendaIso(today);
   const paused = !!(r && r.pausedFrom && (!r.pausedUntil || r.pausedUntil >= todayIso));
@@ -9387,9 +9385,9 @@ function readRoutineSlaForm(){
   const num = id => parseInt(document.getElementById(id).value, 10);
   return {fields: {
     schedule, dueTime, remindBeforeMin: num("routine-remind"),
-    escalation: {sup: num("routine-esc-sup"), gestor: num("routine-esc-gestor"), admin: num("routine-esc-admin")},
+    escalation: {sup: num("routine-esc-sup"), gestor: num("routine-esc-gestor")},
     requireEvidence: routineSwitchOn("routine-evidence"), pausedFrom, pausedUntil,
-    notifyTo: Object.fromEntries(Object.entries(routinePick).filter(([, v]) => v && v.length)),
+    notifyTo: Object.fromEntries(Object.entries(routinePick).filter(([k, v]) => k !== "admin" && v && v.length)),
   }};
 }
 

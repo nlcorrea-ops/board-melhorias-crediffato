@@ -47,7 +47,7 @@ const text = (page, sel) => page.$eval(sel, e => e.textContent.replace(/\s+/g, '
     assert.strictEqual(await text(page, '.rt-alert .card .t'), 'Auditoria de 10 atendimentos');
     assert.strictEqual(await text(page, '.rt-alert .card .m'), 'Qualidade · Pedro Alves · prazo 12:00 · atrasada 1h31');
     const st = await page.$$eval('.rt-alert .esc .st', x => x.map(e => e.className + ':' + e.textContent.trim()));
-    assert.deepStrictEqual(st.map(x => x.replace(/^st /, '')), ['done:SSupervisor', 'done:GVocê', 'next:AAdmin às 15:00']);
+    assert.deepStrictEqual(st.map(x => x.replace(/^st /, '')), ['done:SSupervisor', 'done:GVocê']);
     assert.strictEqual(await text(page, '.rt-alert .more'), 'Mais 1 rotina em atraso');
     const btns = await page.$$eval('.rt-alert .acts button', b => b.map(x => x.textContent.trim()));
     assert.deepStrictEqual(btns, ['Lembrar em 30 min', 'Ver rotina']);

@@ -21,7 +21,7 @@ import {
   normalizeRoutine, todayOccurrence, hangingOccurrences, escalationLevelsReached, reminderDue,
   recipients, recipientsFor, alertKey, setWallClockOffset,
 } from '../rotinas-sla.js';
-import { demandAlerts, demandSummary, summaryDue, isoDay, DEMANDAS_LEMBRETE_MIN, DEMANDAS_REPETE_MIN, DEMANDAS_ESCALONAMENTO } from '../demandas-avisos.js';
+import { demandAlerts, demandSummary, lateReport, summaryDue, isoDay, DEMANDAS_LEMBRETE_MIN, DEMANDAS_REPETE_MIN, DEMANDAS_ESCALONAMENTO } from '../demandas-avisos.js';
 
 const WALL_OFFSET_MIN = -180;
 setWallClockOffset(WALL_OFFSET_MIN);
@@ -130,6 +130,8 @@ async function saveAvisos(env, io, token, sent, purgaAte) {
 // E-mail que recebe no Teams: o "E-mail do Teams" do cadastro (Acessos) ou, se vazio,
 // o início do e-mail do board + @muffatocombr.onmicrosoft.com (padrão da empresa).
 export const TEAMS_DOMAIN = 'muffatocombr.onmicrosoft.com';
+// O Head (liderança máxima) recebe todo dia útil, às 08:00, a lista do que atrasou no dia anterior. Não precisa estar no board.
+export const HEAD_TEAMS_EMAIL = 'mpreiss@' + TEAMS_DOMAIN;
 export function teamsEmailFor(person, directory) {
   const u = (person && person.uid && (directory || []).find(x => x && x.uid === person.uid)) || person || {};
   if (u.teamsEmail) return String(u.teamsEmail).trim().toLowerCase();
@@ -341,6 +343,50 @@ function section(title, color, rows) {
   return out;
 }
 
+// Relatório de atrasos do dia anterior (Head). report = lateReport(...); sectorLabels = { chave: nome do setor }.
+// Sem atraso: cartão de sucesso. Com atraso: contadores e a lista por setor.
+export function lateReportCard(report, sectorLabels, boardUrl, now) {
+  const quando = report.label;                                   // 'ontem' | 'de sexta a domingo'
+  const data = `${WEEKDAY[now.getDay()]}, ${ddmm(now)}`;
+  const nada = report.total === 0;
+  const rotinas = report.sectors.reduce((n, s) => n + s.items.filter(i => i.kind === 'rotina').length, 0);
+  const demandas = report.total - rotinas;
+  const body = [header('Relatório de atrasos', nada ? 'Good' : 'Attention')];
+  if (nada) {
+    body.push({
+      type: 'Container', style: 'emphasis', bleed: true, spacing: 'None', items: [
+        { type: 'TextBlock', text: 'Operação sem atrasos', size: 'ExtraLarge', weight: 'Bolder', color: 'Good', wrap: true },
+        { type: 'TextBlock', text: data, color: 'Accent', weight: 'Bolder', spacing: 'None' },
+        { type: 'TextBlock', text: quando === 'ontem'
+          ? 'Ontem a equipe fechou tudo no prazo: nenhuma rotina ou demanda ficou para trás. Bom trabalho, time!'
+          : 'De sexta a domingo a equipe fechou tudo no prazo: nenhuma rotina ou demanda ficou para trás.', wrap: true, spacing: 'Small' },
+      ],
+    });
+  } else {
+    body.push({
+      type: 'Container', style: 'emphasis', bleed: true, spacing: 'None', items: [
+        { type: 'TextBlock', text: `Atrasos ${quando === 'ontem' ? 'de ontem' : quando}`, size: 'ExtraLarge', weight: 'Bolder', wrap: true },
+        { type: 'TextBlock', text: data, color: 'Accent', weight: 'Bolder', spacing: 'None' },
+        { type: 'TextBlock', text: report.total === 1 ? '1 item ficou para trás e continua pendente.' : `${report.total} itens ficaram para trás e continuam pendentes.`, isSubtle: true, wrap: true, spacing: 'Small' },
+      ],
+    }, {
+      type: 'ColumnSet', spacing: 'Medium', columns: [
+        tile(rotinas, rotinas === 1 ? 'rotina atrasada' : 'rotinas atrasadas', rotinas ? 'Attention' : 'Good'),
+        tile(demandas, demandas === 1 ? 'demanda atrasada' : 'demandas atrasadas', demandas ? 'Attention' : 'Good'),
+      ],
+    });
+    for (const s of report.sectors) {
+      body.push(...section(`${sectorLabels[s.key] || s.key} · ${s.items.length}`, 'Attention', s.items.map(i =>
+        row(`${i.due.slice(8)}/${i.due.slice(5, 7)}`, 'Attention', i.title, `${i.assigneeName || 'sem responsável'} · ${i.dueTime} · ${i.kind}`))));
+    }
+  }
+  body.push({ type: 'TextBlock', text: 'Você recebe este relatório todo dia útil, às 08:00.', size: 'Small', isSubtle: true, wrap: true, spacing: 'Medium' });
+  return {
+    type: 'AdaptiveCard', $schema: 'http://adaptivecards.io/schemas/adaptive-card.json', version: '1.4', body,
+    actions: [{ type: 'Action.OpenUrl', title: 'Abrir no board', url: boardUrl || DEFAULT_BOARD_URL }],
+  };
+}
+
 // Resumo do dia de um setor. data = { today:[demandas que vencem hoje], overdue:[atrasadas], routines:[{title,dueTime,assigneeName}], routinesLate:n }.
 export function summaryCard(sectorLabel, data, boardUrl, now) {
   const hoje = data.today.length, atras = data.overdue.length, rot = data.routines.length, rotAtras = data.routinesLate || 0;
@@ -366,7 +412,7 @@ export function summaryCard(sectorLabel, data, boardUrl, now) {
     ...section('Rotinas de hoje', 'Default', data.routines.map(r => row(r.dueTime, 'Default', r.title, r.assigneeName))),
   ];
   if (rotAtras) body.push({ type: 'TextBlock', text: `Rotinas pendentes de dias anteriores: ${rotAtras}`, color: 'Attention', size: 'Small', weight: 'Bolder', spacing: 'Medium', wrap: true });
-  body.push({ type: 'TextBlock', text: `Você recebe porque é do setor ${sectorLabel}. O resumo sai às 09:00, de segunda a sexta.`, size: 'Small', isSubtle: true, wrap: true, spacing: 'Medium', separator: true });
+  body.push({ type: 'TextBlock', text: `Você recebe porque é do setor ${sectorLabel}. O resumo sai às 08:00, de segunda a sexta.`, size: 'Small', isSubtle: true, wrap: true, spacing: 'Medium', separator: true });
   return {
     type: 'AdaptiveCard', $schema: 'http://adaptivecards.io/schemas/adaptive-card.json', version: '1.4', body,
     actions: [{ type: 'Action.OpenUrl', title: 'Abrir no board', url: boardUrl || DEFAULT_BOARD_URL }],
@@ -532,7 +578,7 @@ export async function runCycle(env, nowWall, rawIo, opts = {}) {
       } catch (e) { if (!error) error = e; }
     }
 
-    // Resumo do dia por setor: de segunda a sexta, a partir das 09:00, para os colaboradores do setor (admin não entra).
+    // Resumo do dia por setor: de segunda a sexta, a partir das 08:00, para os colaboradores do setor e para os admins (todos os setores).
     if (summaryDue(nowWall)) {
       const day = isoDay(nowWall);
       for (const sec of sectors) {
@@ -552,11 +598,17 @@ export async function runCycle(env, nowWall, rawIo, opts = {}) {
           }
           data.routines.sort((a, b) => a.dueTime.localeCompare(b.dueTime) || a.title.localeCompare(b.title));
           if (!data.today.length && !data.overdue.length && !data.routines.length && !data.routinesLate) continue;
-          const people = directory.filter(u => u && !u.disabled && u.email && u.role !== 'admin' && (u.assignedAreas || []).indexOf(sec.key) >= 0)
+          const people = directory.filter(u => u && !u.disabled && u.email && (u.role === 'admin' || (u.assignedAreas || []).indexOf(sec.key) >= 0))
             .map(u => ({ uid: u.uid, email: u.email, name: u.name }));
           await deliverKey('resumo:' + sec.key + '|' + day + '|dia', people, () => summaryCard(sec.label || sec.key, data, boardUrl, nowWall));
         } catch (e) { if (!error) error = e; }
       }
+      // Relatório de atrasos do dia anterior, só para o Head (uma mensagem por dia útil; sem atraso, a de sucesso).
+      try {
+        const report = lateReport(board, nowWall);
+        const labels = Object.fromEntries(sectors.filter(s => s && s.key).map(s => [s.key, s.label || s.key]));
+        await deliverKey('cabeca|' + day, [{ email: HEAD_TEAMS_EMAIL, name: 'Head' }], () => lateReportCard(report, labels, boardUrl, nowWall));
+      } catch (e) { if (!error) error = e; }
     }
 
     if (nowWall.getHours() >= PURGE_HOUR && !sent['purga|' + iso(nowWall)] && io.can(2)) {

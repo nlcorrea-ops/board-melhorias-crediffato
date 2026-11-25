@@ -40,7 +40,7 @@ const fields = obj => toFs(obj).mapValue.fields;
 
 // Firestore + Teams falsos. Registra todas as chamadas.
 function fakeIo({ routines = [routine()], avisos = null, hookStatus = () => 202, evDocs = [], writeStatus = 200, queryStatus = 200, dir = directory, board = {}, keepSummary = false } = {}) {
-  const store = { avisos, calls: [], posts: [], summaries: [], patches: [], queries: [] };
+  const store = { avisos, calls: [], posts: [], summaries: [], heads: [], patches: [], queries: [] };
   const json = (status, body) => new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } });
   store.fetch = async (url, init = {}) => {
     const method = init.method || 'GET';
@@ -51,7 +51,8 @@ function fakeIo({ routines = [routine()], avisos = null, hookStatus = () => 202,
         ? json(200, { idToken: 'tok' }) : json(400, { error: { message: 'INVALID_PASSWORD' } });
     }
     if (url === HOOK) {
-      // O resumo do dia (09:00–12:00, seg–sex) é testado à parte; aqui ele não entra na conta dos outros avisos.
+      // O resumo do dia e o relatório do Head (08:00–12:00, seg–sex) são testados à parte; aqui não entram na conta dos outros avisos.
+      if (!keepSummary && body.email === 'mpreiss@muffatocombr.onmicrosoft.com') { store.heads.push(body); return new Response('', { status: 202 }); }
       if (!keepSummary && JSON.stringify(body.card).includes('Resumo do dia')) { store.summaries.push(body); return new Response('', { status: 202 }); }
       store.posts.push(body);
       const s = hookStatus(body);
@@ -196,7 +197,7 @@ test('pendência de ontem escala uma vez', { skip: notUtc }, async () => {
     { period: '2026-12-05' }, { period: '2026-12-06' }] })] });
   const r1 = await runCycle(env, wall(8, 9, 0), io);
   assert.deepEqual(io.posts.map(p => p.email).sort(), ['gina@muffatocombr.onmicrosoft.com', 'pedro@muffatocombr.onmicrosoft.com']);
-  assert.deepEqual(r1.sent.filter(k => !k.startsWith('resumo:')).sort(), ['rt_a|2026-12-07|gestor', 'rt_a|2026-12-07|sup']);
+  assert.deepEqual(r1.sent.filter(k => !k.startsWith('resumo:') && !k.startsWith('cabeca|')).sort(), ['rt_a|2026-12-07|gestor', 'rt_a|2026-12-07|sup']);
   assert.match(JSON.stringify(io.posts.find(p => p.email === 'gina@muffatocombr.onmicrosoft.com').card), /ontem, 12:00/);
   const n = io.posts.length;
   await runCycle(env, wall(8, 9, 15), io);
@@ -606,33 +607,34 @@ const resumoBoard = () => demandBoard({
 });
 const resumos = io => io.summaries.map(b => ({ to: b.email, t: JSON.stringify(b.card) }));
 
-test('resumo do dia: seg a sex às 09:00, só para os colaboradores do setor, sem admin e sem repetir', { skip: notUtc }, async () => {
+test('resumo do dia: seg a sex às 08:00, para os colaboradores do setor e para os admins, sem repetir', { skip: notUtc }, async () => {
   const dir = [...directory, { uid: 'u_sam2', email: 'sam2@x.com', name: 'Sam Dois', role: 'operador', assignedAreas: ['op'] }];
   const io = fakeIo({ routines: [routine({ dueTime: '12:00', completions: [{ period: '2026-12-07' }] })], dir, board: resumoBoard() });
-  await runCycle(env, wall(8, 8, 55), io);
-  assert.equal(io.summaries.length, 0, 'antes das 09:00 não sai');
-  await runCycle(env, wall(8, 9, 5), io);
+  await runCycle(env, wall(8, 7, 55), io);
+  assert.equal(io.summaries.length, 0, 'antes das 08:00 não sai');
+  await runCycle(env, wall(8, 8, 5), io);
   const q = resumos(io).filter(x => /Qualidade/.test(x.t));
-  assert.deepEqual(q.map(x => x.to).sort(), ['carla@muffatocombr.onmicrosoft.com', 'gina@muffatocombr.onmicrosoft.com', 'pedro@muffatocombr.onmicrosoft.com', 'rui@muffatocombr.onmicrosoft.com'], 'só do setor, sem admin nem desativado');
+  assert.deepEqual(q.map(x => x.to).sort(), ['ana@muffatocombr.onmicrosoft.com', 'carla@muffatocombr.onmicrosoft.com', 'gina@muffatocombr.onmicrosoft.com', 'pedro@muffatocombr.onmicrosoft.com', 'rui@muffatocombr.onmicrosoft.com'], 'colaboradores do setor mais o admin; sem desativado nem gente de outro setor');
+  assert.match(q[0].t, /às 08:00/, 'o rodapé diz 08:00');
   assert.match(q[0].t, /Revisar scripts de cobrança/); assert.match(q[0].t, /15:00/);
   assert.match(q[0].t, /Atrasada de ontem/); assert.match(q[0].t, /DEMANDAS ATRASADAS/);
   assert.doesNotMatch(q[0].t, /Demanda de Operações/, 'demanda de outro setor não aparece');
   assert.match(q[0].t, /ROTINAS DE HOJE/); assert.match(q[0].t, /Auditoria de 10 atendimentos/); assert.match(q[0].t, /Carla Souza/);
   const n = io.summaries.length;
-  await runCycle(env, wall(8, 9, 40), io);
+  await runCycle(env, wall(8, 8, 40), io);
   await runCycle(env, wall(8, 11, 30), io);
   assert.equal(io.summaries.length, n, 'uma vez por dia');
-  await runCycle(env, wall(9, 9, 5), io);
+  await runCycle(env, wall(9, 8, 5), io);
   assert.ok(io.summaries.length > n, 'no dia seguinte sai de novo');
 });
 
 test('resumo do dia: fim de semana não recebe; setor sem nada para o dia não recebe; atrasado robô ainda manda até as 12:00', { skip: notUtc }, async () => {
   const sab = fakeIo({ routines: [], board: resumoBoard() });
-  await runCycle(env, wall(12, 9, 10), sab);   // 12/12/2026 é sábado
+  await runCycle(env, wall(12, 8, 10), sab);   // 12/12/2026 é sábado
   await runCycle(env, wall(13, 10, 0), sab);   // domingo
   assert.equal(sab.summaries.length, 0);
   const vazio = fakeIo({ routines: [], board: demandBoard({ customItems: [], dueDates: {}, assignees: {}, stages: {} }) });
-  await runCycle(env, wall(8, 9, 10), vazio);
+  await runCycle(env, wall(8, 8, 10), vazio);
   assert.equal(vazio.summaries.length, 0);
   const tarde = fakeIo({ routines: [], board: resumoBoard() });
   await runCycle(env, wall(8, 11, 50), tarde);
@@ -640,4 +642,41 @@ test('resumo do dia: fim de semana não recebe; setor sem nada para o dia não r
   const fora = fakeIo({ routines: [], board: resumoBoard() });
   await runCycle(env, wall(8, 12, 5), fora);
   assert.equal(fora.summaries.length, 0, 'depois das 12:00 não manda mais');
+});
+
+// ---------- relatório de atrasos do dia anterior para o Head ----------
+const HEAD = 'mpreiss@muffatocombr.onmicrosoft.com';
+const lateRoutineBoard = () => demandBoard({ customItems: [], dueDates: {}, assignees: {}, stages: {} });
+const doneYesterday = () => routine({ dueTime: '12:00', completions: [{ period: '2026-12-07' }] });
+
+test('Head: às 08:00 recebe a lista do que atrasou ontem, por setor, uma vez por dia', { skip: notUtc }, async () => {
+  const io = fakeIo({ routines: [routine({ dueTime: '12:00', createdAt: '2026-12-01T08:00:00.000Z', completions: [{ period: '2026-12-01' }, { period: '2026-12-02' }, { period: '2026-12-03' }, { period: '2026-12-04' }, { period: '2026-12-05' }, { period: '2026-12-06' }] })], board: lateRoutineBoard() });
+  await runCycle(env, wall(8, 7, 55), io);
+  assert.equal(io.heads.length, 0, 'antes das 08:00 não sai');
+  await runCycle(env, wall(8, 8, 5), io);
+  assert.equal(io.heads.length, 1);
+  assert.equal(io.heads[0].email, HEAD);
+  const t = JSON.stringify(io.heads[0].card);
+  assert.match(t, /Atrasos de ontem/); assert.match(t, /QUALIDADE · 1/); assert.match(t, /Auditoria de 10 atendimentos/); assert.match(t, /Carla Souza/);
+  await runCycle(env, wall(8, 8, 40), io);
+  await runCycle(env, wall(8, 11, 30), io);
+  assert.equal(io.heads.length, 1, 'uma vez por dia');
+  assert.equal(io.posts.some(p => p.email === HEAD), false, 'o Head não entra nos avisos comuns');
+});
+
+test('Head: sem atraso recebe a mensagem de sucesso; na segunda, a de sexta a domingo', { skip: notUtc }, async () => {
+  const io = fakeIo({ routines: [doneYesterday()], board: lateRoutineBoard() });
+  await runCycle(env, wall(8, 8, 5), io);
+  const t = JSON.stringify(io.heads[0].card);
+  assert.match(t, /Operação sem atrasos/); assert.match(t, /Ontem a equipe fechou tudo no prazo: nenhuma rotina ou demanda ficou para trás\. Bom trabalho, time!/);
+  const seg = fakeIo({ routines: [routine({ dueTime: '12:00', createdAt: '2026-12-07T08:00:00.000Z', completions: [{ period: '2026-12-11' }, { period: '2026-12-12' }, { period: '2026-12-13' }] })], board: lateRoutineBoard() });
+  await runCycle(env, wall(14, 8, 5), seg);   // segunda 14/12: sexta a domingo concluídos
+  assert.match(JSON.stringify(seg.heads[0].card), /De sexta a domingo a equipe fechou tudo no prazo: nenhuma rotina ou demanda ficou para trás\./);
+});
+
+test('Head: fim de semana não recebe', { skip: notUtc }, async () => {
+  const io = fakeIo({ routines: [], board: lateRoutineBoard() });
+  await runCycle(env, wall(12, 8, 10), io);
+  await runCycle(env, wall(13, 9, 0), io);
+  assert.equal(io.heads.length, 0);
 });
