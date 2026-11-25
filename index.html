@@ -1253,6 +1253,9 @@
   .rp-bar{height:8px; border-radius:99px; background:var(--ink-3); overflow:hidden;}
   .rp-bar i{display:block; height:100%; background:linear-gradient(90deg, var(--tc), var(--st-concluido)); border-radius:99px; transition:width .4s;}
   .rp-grp{margin-bottom:20px;}
+  .rt-open-h{display:flex; align-items:center; gap:10px; padding:14px 4px 6px; font:600 11px/1 var(--font-mono); letter-spacing:.12em; text-transform:uppercase; color:var(--text-mid);}
+  .rt-open-h em{font-style:normal; padding:2px 8px; border-radius:99px; background:var(--ink-3); color:var(--text-hi);}
+  .rt-open-h.open{margin-top:6px; border-top:1px solid var(--hairline); padding-top:18px;}
   .rp-gh{display:flex; align-items:center; gap:10px; margin:0 0 8px;}
   .rp-gh h3{margin:0; font:600 11px/1 var(--font-mono); letter-spacing:.12em; text-transform:uppercase; color:var(--text-mid);}
   .rp-gh .n{font:600 11px var(--font-mono); padding:2px 8px; border-radius:99px; background:var(--ink-3); color:var(--text-hi);}
@@ -1589,12 +1592,10 @@
   .esc .ln{width:14px; height:1px; background:var(--hairline);}
   .esc .ln.done{background:var(--sev-critica);}
 
-  .rt-hang{position:relative; border-radius:16px; padding:2px; margin:0 0 22px; overflow:hidden; isolation:isolate;}
-  .rt-hang::before{content:""; position:absolute; inset:-60%; z-index:-1;
-    background:conic-gradient(from 0deg, transparent 0 55%, var(--sev-critica) 70%, #ff9a7a 76%, transparent 86%);
-    animation:rtSpin 4s linear infinite;}
+  .rt-hang{position:relative; border-radius:16px; padding:0; margin:0 0 22px; border:1px solid color-mix(in srgb, var(--sev-critica) 40%, var(--hairline));}
+  .rt-hang::before{display:none;}
   @keyframes rtSpin{to{transform:rotate(1turn);}}
-  .rt-hang-in{border-radius:14px; background:linear-gradient(180deg, color-mix(in srgb, var(--sev-critica) 14%, var(--ink-1)), var(--ink-1) 70%); padding:16px 18px;}
+  .rt-hang-in{border-radius:15px; background:linear-gradient(180deg, color-mix(in srgb, var(--sev-critica) 14%, var(--ink-1)), var(--ink-1) 70%); padding:16px 18px;}
   .rt-hang-top{display:flex; align-items:center; gap:10px; margin-bottom:12px; flex-wrap:wrap;}
   .rt-hang-top .badge{font-family:var(--font-mono); font-size:10px; letter-spacing:.1em; text-transform:uppercase; color:#fff; background:var(--sev-critica); padding:4px 9px; border-radius:6px;
     box-shadow:0 0 0 0 var(--sev-critica); animation:rtPulse 1.8s ease-out infinite;}
@@ -3358,7 +3359,7 @@
         <div class="week-strip" id="routines-week-strip"></div>
         <div class="routine-list" id="routines-list-agenda"></div>
       </div>
-      <div class="routine-side-panel beam" id="routines-progress-panel"></div>
+      <div class="routine-side-panel" id="routines-progress-panel"></div>
     </div>
 
     <div class="routines-layout" id="routines-view-periodo" style="display:none; margin-top:22px;">
@@ -8677,8 +8678,16 @@ function renderRoutinesAgenda(){
 
   const listEl = document.getElementById("routines-list-agenda");
   if(listEl){
+    // "Para hoje" (diárias e o que vence no dia) separado das rotinas abertas que só vencem nos próximos dias
+    const periodOf = r => routineSlaPeriod(r, selectedDate) || "";
+    const abertas = dayRoutines.filter(r => periodOf(r) > selIso)
+      .sort((a, b) => periodOf(a).localeCompare(periodOf(b)) || (a.dueTime || "").localeCompare(b.dueTime || "") || (a.title || "").localeCompare(b.title || ""));
+    const paraHoje = dayRoutines.filter(r => !(periodOf(r) > selIso));
+    const head = (txt, n, cls) => `<div class="rt-open-h ${cls}"><span>${txt}</span><em>${n}</em></div>`;
     listEl.innerHTML = dayRoutines.length
-      ? dayRoutines.map(r => routineCardHTML(r, selectedDate)).join("")
+      ? (abertas.length ? head(isToday ? "Para hoje" : "Para este dia", paraHoje.length, "") : "")
+        + paraHoje.map(r => routineCardHTML(r, selectedDate)).join("")
+        + (abertas.length ? head("Abertas · vencem nos próximos dias", abertas.length, "open") + abertas.map(r => routineCardHTML(r, selectedDate)).join("") : "")
       : `<div class="admin-list-item">${scoped.length ? "Nada programado para este dia." : "Nenhuma rotina cadastrada ainda."}</div>`;
     listEl.dataset.day = selIso;
     wireRoutineListEvents(listEl);
@@ -8725,7 +8734,7 @@ function renderRoutinesPeriodo(kind){
     if(!items.length) return "";
     const label = typeof gr.label === "function" ? gr.label(kind) : gr.label;
     return `<section class="rp-grp"><div class="rp-gh ${gr.cls}"><h3>${label}</h3><span class="n">${items.length}</span></div>`
-      + items.map(it => routineCardHTML(it.routine, agendaParseIso(it.period))).join("") + `</section>`;
+      + `<div class="routine-list">` + items.map(it => routineCardHTML(it.routine, agendaParseIso(it.period))).join("") + `</div></section>`;
   }).join("") || `<div class="admin-list-item">${scoped.length ? "Nada pendente neste período." : "Nenhuma rotina cadastrada ainda."}</div>`;
   wireRoutineListEvents(box);
   rtTickSig = rtLiveSignature(scoped, now);
