@@ -75,7 +75,7 @@ test('conclusão tira a pendência', () => {
 });
 
 test('pausada de 01/12 a 05/12: nada pendura dessas datas', () => {
-  const r = base({ schedule: { mode: 'diaria' }, dueTime: '12:00', pausedFrom: '2026-12-01', pausedUntil: '2026-12-05' });
+  const r = base({ schedule: { mode: 'diaria', weekdaysOnly: false }, dueTime: '12:00', pausedFrom: '2026-12-01', pausedUntil: '2026-12-05' });
   const ps = hangingOccurrences(r, now).map(x => x.period);
   assert.ok(ps.length > 0);
   for (const p of ps) assert.ok(p < '2026-12-01' || p > '2026-12-05', p);
@@ -85,7 +85,7 @@ test('pausada de 01/12 a 05/12: nada pendura dessas datas', () => {
 });
 
 test('criada depois do prazo no dia: ok, sem pendência', () => {
-  const r = base({ schedule: { mode: 'diaria' }, dueTime: '12:00', createdAt: '2026-12-07T15:00:00' });
+  const r = base({ schedule: { mode: 'diaria', weekdaysOnly: false }, dueTime: '12:00', createdAt: '2026-12-07T15:00:00' });
   const later = new Date(2026, 11, 7, 16, 0);
   assert.equal(todayOccurrence(r, later).state, 'ok');
   assert.equal(todayOccurrence(r, later).leftMin, 0);
@@ -94,22 +94,22 @@ test('criada depois do prazo no dia: ok, sem pendência', () => {
 });
 
 test('warn, late e níveis', () => {
-  const w = base({ schedule: { mode: 'diaria' }, dueTime: '15:00' });
+  const w = base({ schedule: { mode: 'diaria', weekdaysOnly: false }, dueTime: '15:00' });
   const sw = todayOccurrence(w, now);
   assert.equal(sw.period, '2026-12-07');
   assert.equal(sw.state, 'warn');
   assert.equal(sw.leftMin, 40);
-  const ok = todayOccurrence(base({ schedule: { mode: 'diaria' }, dueTime: '18:00' }), now);
+  const ok = todayOccurrence(base({ schedule: { mode: 'diaria', weekdaysOnly: false }, dueTime: '18:00' }), now);
   assert.equal(ok.state, 'ok');
 
-  const l = base({ schedule: { mode: 'diaria' }, dueTime: '12:00' });
+  const l = base({ schedule: { mode: 'diaria', weekdaysOnly: false }, dueTime: '12:00' });
   const sl = todayOccurrence(l, now);
   assert.equal(sl.state, 'late');
   assert.equal(sl.lateMin, 140);
   assert.deepEqual(escalationLevelsReached(l, '2026-12-07', now), ['sup', 'gestor']);
   assert.deepEqual(escalationLevelsReached(l, '2026-12-07', new Date(2026, 11, 7, 15, 0)), ['sup', 'gestor']);
   // rotina antiga com escalation.admin gravado: ignorado, e o admin não escala nem 3 horas depois
-  const velha = base({ schedule: { mode: 'diaria' }, dueTime: '12:00', escalation: { sup: 0, gestor: 90, admin: 180 } });
+  const velha = base({ schedule: { mode: 'diaria', weekdaysOnly: false }, dueTime: '12:00', escalation: { sup: 0, gestor: 90, admin: 180 } });
   assert.equal('admin' in normalizeRoutine(velha).escalation, false);
   assert.deepEqual(escalationLevelsReached(velha, '2026-12-07', new Date(2026, 11, 7, 16, 0)), ['sup', 'gestor']);
   assert.ok(!hangingOccurrences(l, now).some(x => x.period === '2026-12-07'));
@@ -121,7 +121,7 @@ test('todayOccurrence null quando não há ocorrência hoje', () => {
 });
 
 test('reminderDue', () => {
-  const r = base({ schedule: { mode: 'diaria' }, dueTime: '15:00' });
+  const r = base({ schedule: { mode: 'diaria', weekdaysOnly: false }, dueTime: '15:00' });
   assert.equal(reminderDue(r, '2026-12-07', new Date(2026, 11, 7, 14, 0)), true);
   assert.equal(reminderDue(r, '2026-12-07', new Date(2026, 11, 7, 13, 59)), false);
   assert.equal(reminderDue(r, '2026-12-07', new Date(2026, 11, 7, 15, 0)), false);
@@ -153,7 +153,7 @@ test('alertKey', () => {
 test('antes de SLA_START nada pendura', () => {
   assert.match(SLA_START, /^\d{4}-\d{2}-\d{2}$/);
   const start = parseIso(SLA_START);
-  const r = base({ schedule: { mode: 'diaria' }, dueTime: '12:00', createdAt: iso(addDays(start, -30)) + 'T08:00:00' });
+  const r = base({ schedule: { mode: 'diaria', weekdaysOnly: false }, dueTime: '12:00', createdAt: iso(addDays(start, -30)) + 'T08:00:00' });
   // na véspera do SLA_START: nada
   assert.deepEqual(hangingOccurrences(r, new Date(start.getFullYear(), start.getMonth(), start.getDate() - 1, 20, 0)), []);
   // dois dias depois: só a partir de SLA_START
@@ -162,7 +162,7 @@ test('antes de SLA_START nada pendura', () => {
 });
 
 test('janela de 60 dias', () => {
-  const r = base({ schedule: { mode: 'diaria' }, dueTime: '12:00', createdAt: '2026-11-01T08:00:00' });
+  const r = base({ schedule: { mode: 'diaria', weekdaysOnly: false }, dueTime: '12:00', createdAt: '2026-11-01T08:00:00' });
   const later = new Date(2027, 2, 1, 9, 0);
   const ps = hangingOccurrences(r, later).map(x => x.period);
   assert.equal(ps[0], iso(addDays(parseIso('2027-03-01'), -60)));
@@ -183,7 +183,7 @@ const workerNow = utcMs => new Date(utcMs - 180 * 60000);
 test('Worker: criada 11:00 Brasília (14:00Z) com prazo 12:00 escala às 14:20', { skip: notUtc }, () => {
   setWallClockOffset(-180);
   try {
-    const r = base({ schedule: { mode: 'diaria' }, dueTime: '12:00', createdAt: '2026-12-07T14:00:00.000Z' });
+    const r = base({ schedule: { mode: 'diaria', weekdaysOnly: false }, dueTime: '12:00', createdAt: '2026-12-07T14:00:00.000Z' });
     const n = workerNow(Date.UTC(2026, 11, 7, 17, 20)); // 14:20 Brasília
     assert.deepEqual(escalationLevelsReached(r, '2026-12-07', n), ['sup', 'gestor']);
     assert.equal(todayOccurrence(r, n).state, 'late');
@@ -195,7 +195,7 @@ test('Worker: janela de pendências começa na data de Brasília do createdAt', 
   try {
     // 06/12 22:30 Brasília = 07/12 01:30Z, antes do prazo das 23:00: 06/12 e 07/12 penduram.
     // Sem o deslocamento, a janela começaria em 07/12 (data UTC) e 06/12 sumiria.
-    const r = base({ schedule: { mode: 'diaria' }, dueTime: '23:00', createdAt: '2026-12-07T01:30:00.000Z' });
+    const r = base({ schedule: { mode: 'diaria', weekdaysOnly: false }, dueTime: '23:00', createdAt: '2026-12-07T01:30:00.000Z' });
     const n = workerNow(Date.UTC(2026, 11, 8, 12, 0)); // 08/12 09:00 Brasília
     assert.deepEqual(hangingOccurrences(r, n).map(x => x.period), ['2026-12-06', '2026-12-07']);
   } finally { setWallClockOffset(null); }
@@ -204,7 +204,7 @@ test('Worker: janela de pendências começa na data de Brasília do createdAt', 
 test('setWallClockOffset(null) volta a ler instantes como estão', () => {
   setWallClockOffset(-180);
   setWallClockOffset(null);
-  const r = base({ schedule: { mode: 'diaria' }, dueTime: '12:00', createdAt: '2026-12-07T15:00:00' });
+  const r = base({ schedule: { mode: 'diaria', weekdaysOnly: false }, dueTime: '12:00', createdAt: '2026-12-07T15:00:00' });
   assert.equal(todayOccurrence(r, new Date(2026, 11, 7, 16, 0)).state, 'ok');
 });
 
@@ -235,8 +235,8 @@ test('alertsForUser: só os níveis em que o usuário é destinatário, mais o l
     { uid: 'q', email: 'q@x', role: 'operador', assignedAreas: ['ql'] },
   ];
   const t = new Date(2026, 11, 7, 13, 31);
-  const late = base({ id: 'L', schedule: { mode: 'diaria' }, dueTime: '12:00', createdAt: '2026-12-07T08:00:00', assigneeUid: 'q' });
-  const soon = base({ id: 'S', schedule: { mode: 'diaria' }, dueTime: '14:00', createdAt: '2026-12-07T08:00:00', assigneeUid: 'q' });
+  const late = base({ id: 'L', schedule: { mode: 'diaria', weekdaysOnly: false }, dueTime: '12:00', createdAt: '2026-12-07T08:00:00', assigneeUid: 'q' });
+  const soon = base({ id: 'S', schedule: { mode: 'diaria', weekdaysOnly: false }, dueTime: '14:00', createdAt: '2026-12-07T08:00:00', assigneeUid: 'q' });
   const all = [late, soon];
   const pick = u => alertsForUser(u, all, dir, t).map(a => a.kind + ':' + a.routine.id + ':' + a.occ.period);
   assert.deepEqual(pick(dir[0]), ['gestor:L:2026-12-07']);
@@ -255,12 +255,12 @@ test('alertsForUser: só os níveis em que o usuário é destinatário, mais o l
 test('alertsForUser: setor inteiro recebe o lembrete; pendente de ontem entra; concluída não', () => {
   const dir = [{ uid: 'g', email: 'g@x', role: 'gestor', assignedAreas: ['ql'] }];
   const t = new Date(2026, 11, 7, 13, 31);
-  const ws = base({ id: 'W', schedule: { mode: 'diaria' }, dueTime: '14:00', createdAt: '2026-12-07T08:00:00', assigneeUid: 'x', wholeSector: true });
+  const ws = base({ id: 'W', schedule: { mode: 'diaria', weekdaysOnly: false }, dueTime: '14:00', createdAt: '2026-12-07T08:00:00', assigneeUid: 'x', wholeSector: true });
   const op = { uid: 'q', email: 'q@x', role: 'operador', assignedAreas: ['ql'] };
   assert.deepEqual(alertsForUser(op, [ws], [...dir, op], t).map(a => a.kind), ['lembrete']);
   const opOut = { ...op, assignedAreas: ['op'] };
   assert.deepEqual(alertsForUser(opOut, [ws], [...dir, opOut], t), []);
-  const y = base({ id: 'Y', schedule: { mode: 'diaria' }, dueTime: '18:00', createdAt: '2026-12-06T08:00:00',
+  const y = base({ id: 'Y', schedule: { mode: 'diaria', weekdaysOnly: false }, dueTime: '18:00', createdAt: '2026-12-06T08:00:00',
     completions: [{ period: '2026-12-07', at: '2026-12-07T09:00:00' }] });
   const got = alertsForUser(dir[0], [y], dir, t);
   assert.deepEqual(got.map(a => a.kind + ':' + a.occ.period), ['gestor:2026-12-06']);

@@ -32,7 +32,7 @@ const directory = [
 
 const routine = (extra = {}) => ({
   id: 'rt_a', title: 'Auditoria de 10 atendimentos', sector: 'ql', assigneeUid: 'u_carla',
-  wholeSector: false, frequency: 'diaria', schedule: { mode: 'diaria' }, dueTime: '12:00',
+  wholeSector: false, frequency: 'diaria', schedule: { mode: 'diaria', weekdaysOnly: false }, dueTime: '12:00',
   createdAt: '2026-12-07T08:00:00.000Z', completions: [], ...extra,
 });
 

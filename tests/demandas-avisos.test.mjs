@@ -52,7 +52,7 @@ import { lateWindow, lateReport, summaryDue, RESUMO_HORA } from '../demandas-avi
 const lateBoard = (extra = {}) => ({
   sectors: [{ key: 'op', label: 'Operações' }, { key: 'ql', label: 'Qualidade' }],
   directory: [{ uid: 'c', email: 'carla@x.com', name: 'Carla' }],
-  routines: [{ id: 'rt1', title: 'Conferência de caixa', sector: 'ql', assigneeUid: 'c', frequency: 'diaria', schedule: { mode: 'diaria' },
+  routines: [{ id: 'rt1', title: 'Conferência de caixa', sector: 'ql', assigneeUid: 'c', frequency: 'diaria', schedule: { mode: 'diaria', weekdaysOnly: false },
     dueTime: '12:00', createdAt: '2026-12-01T08:00:00', completions: [] }],
   customItems: [{ id: 'N1', title: 'Régua de cobrança', area: 'op', status: 'aberto', custom: true }],
   stages: { N1: 'board' }, assignees: { N1: 'carla@x.com' }, dueDates: { N1: '2026-12-07' }, dueTimes: { N1: '15:00' }, statuses: {},

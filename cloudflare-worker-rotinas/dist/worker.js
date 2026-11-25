@@ -47,15 +47,28 @@ const __agenda = (() => {
   function firstBiz(y, m) { let d = new Date(y, m, 1); while (!isBusinessDay(d)) d = addDays(d, 1); return d.getDate(); }
   function lastBiz(y, m) { let d = new Date(y, m, lastDay(y, m)); while (!isBusinessDay(d)) d = addDays(d, -1); return d.getDate(); }
 
+  // Dias em que uma rotina "diária" vale. Antiga sem `weekdays`: segunda a sexta (pulando feriados), exceto quando
+  // foi escolhido "todo dia" de forma explícita (`weekdaysOnly: false`).
+  function dailyDays(s) {
+    if (Array.isArray(s.weekdays)) return { weekdays: s.weekdays.slice(), skipHolidays: s.skipHolidays !== false };
+    if (s.weekdaysOnly === false) return { weekdays: [0, 1, 2, 3, 4, 5, 6], skipHolidays: false };
+    return { weekdays: [1, 2, 3, 4, 5], skipHolidays: true };
+  }
+
   // Dia "no papel", antes de mover por fim de semana/feriado.
   function rawMatch(s, d) {
     const y = d.getFullYear(), m = d.getMonth(), day = d.getDate();
     switch (s.mode) {
-      case 'diaria': return s.weekdaysOnly ? isBusinessDay(d) : true;
+      case 'diaria': {
+        const dd = dailyDays(s);
+        return dd.weekdays.indexOf(d.getDay()) >= 0 && !(dd.skipHolidays && isHoliday(d));
+      }
       case 'semanal': return (s.weekdays || []).indexOf(d.getDay()) >= 0;
       case 'mensal': {
         const md = s.monthDays || [], L = lastDay(y, m);
         return md.some(x => {
+          const w = /^w(\d|L)-(\d)$/.exec(String(x));   // n-ésimo dia da semana: 'w2-1' = 2ª segunda; 'wL-5' = última sexta
+          if (w) return d.getDay() === +w[2] && (w[1] === 'L' ? day + 7 > L : Math.ceil(day / 7) === +w[1]);
           if (x === 'ul') return day === L;
           if (x === '1u') return day === firstBiz(y, m);
           if (x === 'uu') return day === lastBiz(y, m);
@@ -88,23 +101,36 @@ const __agenda = (() => {
     return out.sort((a, b) => a.date - b.date);
   }
 
-  // Mensal "aberta o mês todo" (s.monthWindow): a ocorrência vence no dia da regra (ex.: último dia do mês), mas
-  // fica aberta desde o dia 1º do mês dela; no dia seguinte ao vencimento começa a do mês seguinte.
-  // Devolve a ocorrência (com date = dia do vencimento) cuja janela contém `day`.
+  // Janela de uma ocorrência: do primeiro dia em que ela já pode ser feita até o vencimento.
+  // Mensal: do dia 1º (ou do dia seguinte ao vencimento anterior do mesmo mês) até o vencimento.
+  // Semanal de um dia só: da segunda-feira até o vencimento. `raw` é a data da regra, antes de mover por fim de semana/feriado.
+  function openFromFor(s, raw) {
+    if (s.mode === 'semanal') return addDays(raw, -((raw.getDay() + 6) % 7));
+    for (let n = raw.getDate() - 1; n >= 1; n--) {
+      const d = new Date(raw.getFullYear(), raw.getMonth(), n);
+      if (rawMatch(s, d)) return addDays(d, 1);
+    }
+    return new Date(raw.getFullYear(), raw.getMonth(), 1);
+  }
+
+  // A ocorrência aberta em `day` (a de vencimento mais próximo a partir de `day`), se a janela dela já começou.
   function windowOn(s, day) {
     for (const o of occurrences(s, day, addDays(day, 62))) {
-      const ref = o.movedFrom || o.date;
-      return new Date(ref.getFullYear(), ref.getMonth(), 1) <= day ? o : null;
+      const openFrom = openFromFor(s, o.movedFrom || o.date);
+      return openFrom <= day ? { ...o, openFrom } : null;
     }
     return null;
   }
 
+  // -> { date: dia do vencimento, movedFrom, openFrom: primeiro dia da janela } ou null.
+  // Mensal e semanal de um dia só têm janela (aparecem do começo do período até o vencimento); os demais só no dia.
   function occursOn(s, d) {
     const day = new Date(d.getFullYear(), d.getMonth(), d.getDate());
-    if (s && s.mode === 'mensal' && s.monthWindow) return windowOn(s, day);
-    return occurrences(s, day, day)[0] || null;
+    if (s && (s.mode === 'mensal' || (s.mode === 'semanal' && (s.weekdays || []).length === 1))) return windowOn(s, day);
+    const o = occurrences(s, day, day)[0];
+    return o ? { ...o, openFrom: o.date } : null;
   }
-  return { iso, parseIso, addDays, isHoliday, isBusinessDay, occurrences, occursOn };
+  return { iso, parseIso, addDays, isHoliday, isBusinessDay, dailyDays, occurrences, occursOn };
 })();
 
 // ===== rotinas-sla.js =====
