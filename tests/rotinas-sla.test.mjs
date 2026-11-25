@@ -4,7 +4,7 @@ import { iso, parseIso, addDays } from '../rotinas-agenda.js';
 import {
   SLA_START, normalizeRoutine, dueAt, isPaused, occurrenceState, hangingOccurrences,
   todayOccurrence, escalationLevelsReached, reminderDue, recipients, alertKey, setWallClockOffset,
-  pruneCompletions, alertsForUser, daysUntil,
+  pruneCompletions, alertsForUser, daysUntil, periodGroups,
 } from '../rotinas-sla.js';
 
 const now = new Date(2026, 11, 7, 14, 20); // seg 07/12/2026 14:20
@@ -326,4 +326,42 @@ test('diária só de segunda a sexta: domingo não aparece e não vira pendênci
   assert.equal(todayOccurrence(r, new Date(2026, 11, 6, 15, 0)), null, 'domingo 06/12');
   const pend = hangingOccurrences(r, new Date(2026, 11, 8, 9, 0)).map(h => h.period);
   assert.ok(!pend.includes('2026-12-06') && !pend.includes('2026-12-05'), pend.join(','));
+});
+
+// ---------- visões Semana e Mês ----------
+const per = (id, extra) => base({ id, frequency: 'semanal', dueTime: '18:00', createdAt: '2026-12-01T08:00:00', ...extra });
+const done = (...ps) => ps.map(period => ({ period, at: period + 'T12:00:00.000Z' }));
+const agora = new Date(2026, 11, 7, 14, 20);   // segunda 07/12
+const ids = list => list.map(i => i.routine.id + ':' + i.period);
+
+test('periodGroups: grupos da semana (atrasadas, hoje, nesta semana, mais adiante) e progresso', () => {
+  const rs = [
+    per('sex', { schedule: { mode: 'semanal', weekdays: [5] }, completions: done('2026-12-04') }),                       // vence sexta 11/12
+    per('mes', { frequency: 'mensal', schedule: { mode: 'mensal', monthDays: ['uu'], shift: 'manter' }, completions: done('2026-11-30') }), // fim do mês: 31/12
+    per('hoje', { frequency: 'diaria', schedule: { mode: 'diaria', weekdays: [1, 2, 3, 4, 5], skipHolidays: true }, completions: done('2026-12-01', '2026-12-02', '2026-12-03', '2026-12-04') }),
+    per('atr', { frequency: 'diaria', schedule: { mode: 'diaria', weekdays: [1, 2, 3, 4, 5], skipHolidays: true }, completions: done('2026-12-01', '2026-12-02', '2026-12-03') }),  // sexta 04/12 não feita
+  ];
+  const g = periodGroups(rs, agora, 'semana');
+  assert.equal(g.from, '2026-12-07'); assert.equal(g.to, '2026-12-13');
+  assert.deepEqual(ids(g.groups.atrasadas), ['atr:2026-12-04']);
+  assert.deepEqual(ids(g.groups.hoje), ['atr:2026-12-07', 'hoje:2026-12-07']);
+  assert.deepEqual(ids(g.groups.periodo), ['sex:2026-12-11'], 'diária não lista os dias futuros, só semanal/mensal etc.');
+  assert.deepEqual(ids(g.groups.adiante), ['mes:2026-12-31']);
+  // progresso: ocorrências com vencimento de 07 a 13/12 (2 diárias × 5 dias + semanal de sexta); nenhuma concluída ainda
+  assert.deepEqual(g.progress, { done: 0, total: 11 });
+});
+
+test('periodGroups: no mês a mensal e a semanal entram em "neste mês"; concluída sai da lista e conta no progresso', () => {
+  const rs = [
+    per('sex', { schedule: { mode: 'semanal', weekdays: [5] }, completions: done('2026-12-04', '2026-12-11') }),
+    per('mes', { frequency: 'mensal', schedule: { mode: 'mensal', monthDays: ['uu'], shift: 'manter' }, completions: done('2026-11-30') }),
+  ];
+  const g = periodGroups(rs, agora, 'mes');
+  assert.equal(g.from, '2026-12-01'); assert.equal(g.to, '2026-12-31');
+  assert.deepEqual(ids(g.groups.periodo), ['sex:2026-12-18', 'sex:2026-12-28', 'mes:2026-12-31']);   // 25/12 é feriado: a de sexta passa para 28/12
+  assert.deepEqual(g.groups.adiante, []);
+  // semanais de 04/12 (concluída), 11/12 (concluída), 18/12 e 25/12 (25 é feriado: passa para 28/12) + mensal = 5; 2 concluídas
+  assert.equal(g.progress.total, 5);
+  assert.equal(g.progress.done, 2);
+  assert.deepEqual(periodGroups([], agora, 'mes').groups, { atrasadas: [], hoje: [], periodo: [], adiante: [] });
 });

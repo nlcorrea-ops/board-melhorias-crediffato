@@ -262,3 +262,42 @@ export function alertsForUser(user, routines, directory, now) {
   }
   return out;
 }
+
+// Visões Semana e Mês: o que está atrasado, vence hoje, vence no resto do período e vence depois dele (já aberta hoje).
+// `kind`: 'semana' (segunda a domingo da semana atual) ou 'mes' (o mês de calendário). Item = { routine, period, dueAt, state }.
+//  atrasadas: pendências vencidas (de qualquer data) · hoje: vence hoje e não concluída ·
+//  periodo: vence depois de hoje até o fim do período (semanal/mensal/anual/datas; os dias futuros das diárias não são listados) ·
+//  adiante: aberta hoje mas com vencimento depois do fim do período.
+// progress = concluídas e total das ocorrências com vencimento dentro do período (sem pausadas nem anteriores a SLA_START).
+export function periodGroups(routines, now, kind) {
+  const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  const from = kind === 'mes' ? new Date(today.getFullYear(), today.getMonth(), 1) : addDays(today, -((today.getDay() + 6) % 7));
+  const to = kind === 'mes' ? new Date(today.getFullYear(), today.getMonth() + 1, 0) : addDays(from, 6);
+  const todayIso = iso(today), toIso = iso(to);
+  const groups = { atrasadas: [], hoje: [], periodo: [], adiante: [] };
+  const progress = { done: 0, total: 0 };
+  const item = (n, period, state) => ({ routine: n, period, dueAt: dueAt(n, period), state });
+  for (const raw of routines || []) {
+    if (!raw || !raw.id) continue;
+    const n = normalizeRoutine(raw);
+    for (const h of hangingOccurrences(n, now)) groups.atrasadas.push(item(n, h.period, 'late'));
+    for (const o of occurrences(n.schedule, from, to)) {
+      const period = iso(o.date);
+      if (period < SLA_START || isPaused(n, period)) continue;
+      const st = occurrenceState(n, period, now);
+      progress.total++;
+      if (st.done) { progress.done++; continue; }
+      if (period < todayIso) continue;                       // vencida e não feita: já está em "atrasadas"
+      if (period === todayIso) groups.hoje.push(item(n, period, st.state));
+      else if (n.schedule.mode !== 'diaria') groups.periodo.push(item(n, period, st.state));
+    }
+    const aberta = occursOn(n.schedule, today);
+    if (aberta) {
+      const period = iso(aberta.date);
+      if (period > toIso && period >= SLA_START && !completionFor(n, period) && !isPaused(n, period)) groups.adiante.push(item(n, period, occurrenceState(n, period, now).state));
+    }
+  }
+  const byDue = (a, b) => a.dueAt - b.dueAt || (a.routine.title || '').localeCompare(b.routine.title || '') || a.routine.id.localeCompare(b.routine.id);
+  for (const k of Object.keys(groups)) groups[k].sort(byDue);
+  return { from: iso(from), to: toIso, progress, groups };
+}

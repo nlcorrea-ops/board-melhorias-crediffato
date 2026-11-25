@@ -72,6 +72,36 @@ const day = (page, i) => page.click(`#routines-week-strip [data-agenda-day="${i}
     await day(page, 2);
     assert.ok(await page.$(row('s1')), 'não reabriu');
   });
+  await step('visão Semana: grupos, progresso e cartões', async () => {
+    await day(page, 1);
+    await page.click('#routines-view-toggle [data-routines-view="semana"]');
+    await page.waitForTimeout(300);
+    const head = await text(page, '#routines-periodo-head');
+    assert.match(head, /Semana · 7 a 13 de dezembro/);
+    assert.match(await text(page, '#routines-periodo-prog'), /de \d+ concluídas neste período/);
+    const grupos = await page.$$eval('#routines-periodo-groups .rp-gh h3', h => h.map(x => x.textContent.trim()));
+    assert.ok(grupos.includes('Vence hoje') && grupos.includes('Vence nesta semana'), grupos.join('|'));
+    const nesta = await text(page, '#routines-periodo-groups .rp-grp:has(.rp-gh:has-text("Vence nesta semana"))');
+    assert.match(nesta, /Relatório semanal/); assert.match(nesta, /vence em 4 dias/);
+    assert.match(nesta, /Dupla de dias/);   // a de segunda e sexta tem o vencimento de sexta nesta semana
+  });
+  await step('visão Mês: mensal em "Vence neste mês" e dá para concluir pelo cartão', async () => {
+    await page.click('#routines-view-toggle [data-routines-view="mes"]');
+    await page.waitForTimeout(300);
+    assert.match(await text(page, '#routines-periodo-head'), /Mês · dezembro de 2026/);
+    const neste = await text(page, '#routines-periodo-groups .rp-grp:has(.rp-gh:has-text("Vence neste mês"))');
+    assert.match(neste, /Fechamento mensal/);
+    await page.click('#routines-periodo-groups [data-routine-row="m1"] [data-toggle-routine]');
+    await page.click('#routine-done-submit');
+    await page.waitForTimeout(500);
+    assert.strictEqual((await boardDoc(page)).routines.find(x => x.id === 'm1').completions[0].period, '2026-12-31');
+    assert.ok(!(await page.$('#routines-periodo-groups [data-routine-row="m1"]')), 'concluída continuou na lista');
+  });
+  await step('Dia volta à lista do dia', async () => {
+    await page.click('#routines-view-toggle [data-routines-view="agenda"]');
+    await page.waitForTimeout(250);
+    assert.ok(await page.isVisible('#routines-list-agenda'));
+  });
   await step('sem erros de página', async () => assert.deepStrictEqual(errs, []));
   await browser.close();
   const fails = results.filter(r => r[0] === 'FAIL').length;

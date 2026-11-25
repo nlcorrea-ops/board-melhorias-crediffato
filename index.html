@@ -1247,6 +1247,18 @@
   .rw-sentence .nx span:first-child{border-color:var(--brand-red); color:var(--text-hi);}
   .rw #routine-cal-next{display:none;}
   .rw-due{max-width:none;}
+  .rp-prog{border:1px solid var(--hairline); background:var(--ink-1); border-radius:14px; padding:14px 16px; margin:14px 0 18px; display:grid; gap:8px;}
+  .rp-t{display:flex; justify-content:space-between; font-size:13px; color:var(--text-mid);}
+  .rp-t b{color:var(--text-hi);}
+  .rp-bar{height:8px; border-radius:99px; background:var(--ink-3); overflow:hidden;}
+  .rp-bar i{display:block; height:100%; background:linear-gradient(90deg, var(--tc), var(--st-concluido)); border-radius:99px; transition:width .4s;}
+  .rp-grp{margin-bottom:20px;}
+  .rp-gh{display:flex; align-items:center; gap:10px; margin:0 0 8px;}
+  .rp-gh h3{margin:0; font:600 11px/1 var(--font-mono); letter-spacing:.12em; text-transform:uppercase; color:var(--text-mid);}
+  .rp-gh .n{font:600 11px var(--font-mono); padding:2px 8px; border-radius:99px; background:var(--ink-3); color:var(--text-hi);}
+  .rp-gh.late h3{color:var(--sev-critica);}
+  .rp-gh.late .n{background:color-mix(in srgb, var(--sev-critica) 22%, transparent); color:var(--sev-critica);}
+  .rp-gh.today h3{color:var(--sev-alta);}
   .rw-rules{display:grid; grid-template-columns:1fr 1fr; gap:8px;}
   .rw-rules button{display:grid; gap:2px; text-align:left; padding:11px 13px; border-radius:11px; border:1px solid var(--hairline); background:var(--ink-2); color:var(--text-mid); font-family:var(--font-display); cursor:pointer;}
   .rw-rules button b{font-size:13.5px; font-weight:600; color:var(--text-hi);}
@@ -3327,7 +3339,9 @@
       <h2>Rotinas</h2>
       <div style="display:flex; align-items:center; gap:12px; flex-wrap:wrap;">
         <div class="view-toggle" id="routines-view-toggle" role="group" aria-label="Visão de rotinas">
-          <button type="button" data-routines-view="agenda" class="active">Rotinas</button>
+          <button type="button" data-routines-view="agenda" class="active">Dia</button>
+          <button type="button" data-routines-view="semana">Semana</button>
+          <button type="button" data-routines-view="mes">Mês</button>
           <button type="button" data-routines-view="detail">Detalhamento</button>
         </div>
         <button class="add-btn" id="open-add-routine-modal">+ Nova rotina</button>
@@ -3345,6 +3359,18 @@
         <div class="routine-list" id="routines-list-agenda"></div>
       </div>
       <div class="routine-side-panel beam" id="routines-progress-panel"></div>
+    </div>
+
+    <div class="routines-layout" id="routines-view-periodo" style="display:none; margin-top:22px;">
+      <div class="routines-scope">
+        <div class="sc-grid" id="routines-periodo-area-filter">
+          <span class="fg-label">Setor:</span>
+          <button class="filter-btn active" data-routine-area="todos">Todos</button>
+        </div>
+        <div class="agenda-head" id="routines-periodo-head"></div>
+        <div class="rp-prog" id="routines-periodo-prog"></div>
+        <div id="routines-periodo-groups"></div>
+      </div>
     </div>
 
     <div class="routines-layout" id="routines-view-detail" style="display:none; margin-top:22px;">
@@ -3956,7 +3982,7 @@
 <script type="module">
 // Regras de calendário e prazo das rotinas (os mesmos arquivos que o Worker usa).
 import { occurrences, occursOn, dailyDays, iso as agendaIso, parseIso as agendaParseIso, isHoliday, addDays } from "./rotinas-agenda.js";
-import { SLA_START, normalizeRoutine, recipients, recipientsFor, eligibleFor, isPaused, occurrenceState, hangingOccurrences, todayOccurrence, escalationLevelsReached, alertKey, dueAt, pruneCompletions, alertsForUser } from "./rotinas-sla.js";
+import { periodGroups, SLA_START, normalizeRoutine, recipients, recipientsFor, eligibleFor, isPaused, occurrenceState, hangingOccurrences, todayOccurrence, escalationLevelsReached, alertKey, dueAt, pruneCompletions, alertsForUser } from "./rotinas-sla.js";
 
 // ---------- Verificação de versão publicada ----------
 // Quem já está com a aba aberta continua rodando o código antigo em memória até fechar/recarregar
@@ -6505,12 +6531,12 @@ document.getElementById("routines-view-toggle").addEventListener("click", (e) =>
   state.routinesView = btn.dataset.routinesView;
   renderRoutines();
 });
-document.getElementById("routines-agenda-area-filter").addEventListener("click", (e) => {
+["routines-agenda-area-filter", "routines-periodo-area-filter"].forEach(id => document.getElementById(id).addEventListener("click", (e) => {
   const btn = e.target.closest("button[data-routine-area]");
   if(!btn) return;
   state.routineArea = btn.dataset.routineArea;
   renderRoutines();
-});
+}));
 document.getElementById("routines-week-strip").addEventListener("click", (e) => {
   const btn = e.target.closest("[data-agenda-day]");
   if(!btn) return;
@@ -8309,7 +8335,7 @@ function rtEnsureTick(){
   rtTickTimer = setInterval(() => {
     const tab = document.getElementById("routines-tab");
     if(state.tab !== "routines" || !tab || tab.style.display === "none"){ rtStopTick(); return; }
-    if(state.routinesView !== "agenda") return;
+    if(state.routinesView === "detail") return;
     const now = new Date();
     const sig = rtLiveSignature(scopedRoutines(), now);
     if(sig !== rtTickSig){ renderRoutines(); return; }
@@ -8382,10 +8408,14 @@ function renderRoutines(){
   });
   const agendaViewEl = document.getElementById("routines-view-agenda");
   const detailEl = document.getElementById("routines-view-detail");
+  const periodoEl = document.getElementById("routines-view-periodo");
+  const periodo = state.routinesView === "semana" || state.routinesView === "mes";
   if(agendaViewEl) agendaViewEl.style.display = state.routinesView === "agenda" ? "" : "none";
+  if(periodoEl) periodoEl.style.display = periodo ? "" : "none";
   if(detailEl) detailEl.style.display = state.routinesView === "detail" ? "" : "none";
 
   if(state.routinesView === "detail") renderRoutinesDetail();
+  else if(periodo) renderRoutinesPeriodo(state.routinesView);
   else renderRoutinesAgenda();
 }
 
@@ -8666,6 +8696,38 @@ function renderRoutinesAgenda(){
     }
   }
 
+  rtTickSig = rtLiveSignature(scoped, now);
+  rtEnsureTick();
+}
+
+// Visões Semana e Mês: grupos (atrasadas, hoje, resto do período, mais adiante) e progresso do período.
+const RP_GROUPS = [
+  { key: "atrasadas", label: "Atrasadas", cls: "late" },
+  { key: "hoje", label: "Vence hoje", cls: "today" },
+  { key: "periodo", label: kind => kind === "mes" ? "Vence neste mês" : "Vence nesta semana", cls: "" },
+  { key: "adiante", label: "Mais adiante", cls: "" },
+];
+function renderRoutinesPeriodo(kind){
+  const now = new Date();
+  syncRoutineAreaFilter(document.getElementById("routines-periodo-area-filter"), todayMidnight());
+  const scoped = scopedRoutines();
+  const g = periodGroups(scoped, now, kind);
+  const from = agendaParseIso(g.from), to = agendaParseIso(g.to);
+  const eyebrow = kind === "mes" ? `Mês · ${MONTH_NAMES[from.getMonth()]} de ${from.getFullYear()}` : `Semana · ${from.getDate()} a ${to.getDate()} de ${MONTH_NAMES[to.getMonth()]}`;
+  document.getElementById("routines-periodo-head").innerHTML = `<div><p class="agenda-eyebrow">${escapeHtml(eyebrow)}</p><h2 class="agenda-title">${kind === "mes" ? "O que tem este mês" : "O que tem esta semana"}</h2></div>`;
+  const { done, total } = g.progress, pct = total ? Math.round(done / total * 100) : 0;
+  document.getElementById("routines-periodo-prog").innerHTML = total
+    ? `<div class="rp-t"><span><b>${done}</b> de ${total} concluídas neste período</span><span>${pct}%</span></div><div class="rp-bar"><i style="width:${pct}%"></i></div>`
+    : `<div class="rp-t"><span>Nenhuma rotina com vencimento neste período.</span></div>`;
+  const box = document.getElementById("routines-periodo-groups");
+  box.innerHTML = RP_GROUPS.map(gr => {
+    const items = g.groups[gr.key];
+    if(!items.length) return "";
+    const label = typeof gr.label === "function" ? gr.label(kind) : gr.label;
+    return `<section class="rp-grp"><div class="rp-gh ${gr.cls}"><h3>${label}</h3><span class="n">${items.length}</span></div>`
+      + items.map(it => routineCardHTML(it.routine, agendaParseIso(it.period))).join("") + `</section>`;
+  }).join("") || `<div class="admin-list-item">${scoped.length ? "Nada pendente neste período." : "Nenhuma rotina cadastrada ainda."}</div>`;
+  wireRoutineListEvents(box);
   rtTickSig = rtLiveSignature(scoped, now);
   rtEnsureTick();
 }
