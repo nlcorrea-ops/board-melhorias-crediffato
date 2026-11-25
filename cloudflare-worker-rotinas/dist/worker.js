@@ -965,7 +965,7 @@ export function lateReportCard(report, sectorLabels, boardUrl, now) {
   };
 }
 
-// Resumo do dia de um setor. data = { today:[demandas que vencem hoje], overdue:[atrasadas], routines:[{title,dueTime,assigneeName}], routinesLate:n }.
+// Resumo do dia de um setor. data = { today:[demandas que vencem hoje], overdue:[atrasadas], routines:[{title,dueTime,due?,assigneeName}], routinesLate:n }.
 export function summaryCard(sectorLabel, data, boardUrl, now) {
   const hoje = data.today.length, atras = data.overdue.length, rot = data.routines.length, rotAtras = data.routinesLate || 0;
   const problema = atras > 0 || rotAtras > 0;
@@ -987,7 +987,8 @@ export function summaryCard(sectorLabel, data, boardUrl, now) {
     },
     ...section('Demandas que vencem hoje', 'Accent', data.today.map(d => row(d.dueTime, 'Accent', d.title, d.assigneeName))),
     ...section('Demandas atrasadas', 'Attention', data.overdue.map(d => row(`${d.due.slice(8)}/${d.due.slice(5, 7)}`, 'Attention', d.title, d.assigneeName))),
-    ...section('Rotinas de hoje', 'Default', data.routines.map(r => row(r.dueTime, 'Default', r.title, r.assigneeName))),
+    // rotina aberta (semanal/mensal): antes do dia do vencimento a coluna mostra a data, no dia mostra a hora
+    ...section('Rotinas de hoje', 'Default', data.routines.map(r => row(r.due && r.due !== isoDay(now) ? `${r.due.slice(8)}/${r.due.slice(5, 7)}` : r.dueTime, 'Default', r.title, r.assigneeName))),
   ];
   if (rotAtras) body.push({ type: 'TextBlock', text: `Rotinas pendentes de dias anteriores: ${rotAtras}`, color: 'Attention', size: 'Small', weight: 'Bolder', spacing: 'Medium', wrap: true });
   body.push({ type: 'TextBlock', text: `Você recebe porque é do setor ${sectorLabel}. O resumo sai às 08:00, de segunda a sexta.`, size: 'Small', isSubtle: true, wrap: true, spacing: 'Medium', separator: true });
@@ -1170,7 +1171,7 @@ export async function runCycle(env, nowWall, rawIo, opts = {}) {
             const t = todayOccurrence(r, nowWall);
             if (t && !t.done && t.state !== 'paused') {
               const u = directory.find(x => x && x.uid === r.assigneeUid);
-              data.routines.push({ title: r.title, dueTime: r.dueTime, assigneeName: u ? (u.name || u.email) : '' });
+              data.routines.push({ title: r.title, dueTime: r.dueTime, due: t.period, assigneeName: u ? (u.name || u.email) : '' });
             }
             data.routinesLate += hangingOccurrences(r, nowWall).length;
           }

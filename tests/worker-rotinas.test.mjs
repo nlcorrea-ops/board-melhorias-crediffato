@@ -680,3 +680,32 @@ test('Head: fim de semana não recebe', { skip: notUtc }, async () => {
   await runCycle(env, wall(13, 9, 0), io);
   assert.equal(io.heads.length, 0);
 });
+
+// ---------- rotinas abertas (semanal de um dia, mensal) e diária por dia da semana ----------
+const semanalSexta = () => routine({ frequency: 'semanal', schedule: { mode: 'semanal', weekdays: [5] }, dueTime: '18:00', createdAt: '2026-12-07T08:00:00.000Z' });
+const semDemandas = () => demandBoard({ customItems: [], dueDates: {}, assignees: {}, stages: {} });
+
+test('semanal de sexta: sem lembrete de segunda a quinta; o lembrete de 1 h antes sai na sexta', { skip: notUtc }, async () => {
+  const io = fakeIo({ routines: [semanalSexta()], board: semDemandas() });
+  await runCycle(env, wall(9, 17, 5), io);    // quarta
+  assert.equal(io.posts.length, 0, 'quarta: nada');
+  await runCycle(env, wall(11, 17, 5), io);   // sexta, 55 min antes
+  assert.deepEqual(io.posts.map(p => p.email), ['carla@muffatocombr.onmicrosoft.com']);
+  assert.match(JSON.stringify(io.posts[0].card), /Vence em/);
+});
+
+test('resumo das 08:00 lista a rotina aberta com a data do vencimento', { skip: notUtc }, async () => {
+  const io = fakeIo({ routines: [semanalSexta()], board: semDemandas() });
+  await runCycle(env, wall(8, 8, 5), io);     // terça
+  const q = resumos(io).filter(x => /Qualidade/.test(x.t));
+  assert.ok(q.length > 0);
+  assert.match(q[0].t, /ROTINAS DE HOJE/); assert.match(q[0].t, /Auditoria de 10 atendimentos/); assert.match(q[0].t, /11\/12/);
+});
+
+test('diária antiga (segunda a sexta): no domingo não há resumo, lembrete nem atraso', { skip: notUtc }, async () => {
+  const io = fakeIo({ routines: [routine({ dueTime: '12:00', schedule: { mode: 'diaria' }, createdAt: '2026-12-01T08:00:00.000Z', completions: ['2026-12-01', '2026-12-02', '2026-12-03', '2026-12-04'].map(period => ({ period })) })], board: semDemandas() });
+  await runCycle(env, wall(6, 11, 5), io);    // domingo, 55 min antes do prazo
+  await runCycle(env, wall(6, 13, 0), io);    // domingo, depois do prazo
+  assert.equal(io.posts.length, 0);
+  assert.equal(io.summaries.length, 0);
+});
