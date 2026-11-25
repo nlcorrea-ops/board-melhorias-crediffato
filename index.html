@@ -1247,6 +1247,21 @@
   .rw-sentence .nx span:first-child{border-color:var(--brand-red); color:var(--text-hi);}
   .rw #routine-cal-next{display:none;}
   .rw-due{max-width:none;}
+  .rw-rules{display:grid; grid-template-columns:1fr 1fr; gap:8px;}
+  .rw-rules button{display:grid; gap:2px; text-align:left; padding:11px 13px; border-radius:11px; border:1px solid var(--hairline); background:var(--ink-2); color:var(--text-mid); font-family:var(--font-display); cursor:pointer;}
+  .rw-rules button b{font-size:13.5px; font-weight:600; color:var(--text-hi);}
+  .rw-rules button small{font-size:11.5px; color:var(--text-low);}
+  .rw-rules button.on{border-color:var(--brand-red); background:var(--brand-red-dim);}
+  .rw-rule-extra{display:flex; gap:8px; align-items:center; margin-top:10px;}
+  .rw-rule-extra input, .rw-rule-extra select{background:var(--ink-2); color:var(--text-hi); border:1px solid var(--hairline); border-radius:8px; padding:8px 10px; font-family:var(--font-display); font-size:13.5px;}
+  .rw-rule-extra input{width:90px;}
+  .rw-rule-extra[hidden], #routine-freq-extra[hidden], [data-onlymode][hidden]{display:none;}
+  #routine-freq-extra{display:contents;}
+  .rw-more{border:1px dashed var(--hairline); border-radius:12px; padding:0 14px; margin:4px 0 14px;}
+  .rw-more summary{padding:11px 0; cursor:pointer; color:var(--text-mid); font-size:13px;}
+  .rw-more[open] summary{color:var(--text-hi); margin-bottom:6px;}
+  #routine-freq-more{flex:0 0 auto;}
+  @media (max-width:560px){ .rw-rules{grid-template-columns:1fr;} }
   .rw-review{border:1px solid var(--hairline); border-radius:14px; overflow:hidden;}
   .rw-review > div{display:grid; grid-template-columns:140px minmax(0,1fr) auto; gap:10px; padding:11px 15px; border-bottom:1px solid var(--hairline); font-size:13.5px; align-items:baseline;}
   .rw-review > div:last-child{border:0;}
@@ -3862,24 +3877,34 @@
 
           <section class="rw-step" data-rwstep="2" hidden>
             <div class="field"><span class="field-label">Frequência <span class="req">*</span></span>
-            <div class="rt-seg" id="routine-freq" role="group" aria-label="Frequência"><button type="button" data-f="diaria">Diária</button><button type="button" data-f="semanal">Semanal</button><button type="button" data-f="mensal">Mensal</button><button type="button" data-f="anual">Anual</button><button type="button" data-f="datas">Datas</button></div>
-          </div>
-          <div class="rt-fp" data-fp="diaria"><button type="button" class="rt-switch" id="routine-uteis" role="switch" aria-checked="false"><span class="tg"></span><span>Só dias úteis<small>segunda a sexta, sem feriados</small></span></button></div>
-          <div class="rt-fp" data-fp="semanal"><div class="field"><span class="field-label">Dias de entrega <span class="req">*</span></span>
-            <div class="day-picker" id="routine-wd"><button type="button" class="day-chip" data-wd="0">D</button><button type="button" class="day-chip" data-wd="1">S</button><button type="button" class="day-chip" data-wd="2">T</button><button type="button" class="day-chip" data-wd="3">Q</button><button type="button" class="day-chip" data-wd="4">Q</button><button type="button" class="day-chip" data-wd="5">S</button><button type="button" class="day-chip" data-wd="6">S</button></div></div></div>
-          <div class="rt-fp" data-fp="mensal"><div class="field"><span class="field-label">Todo dia <span class="req">*</span></span>
-            <div class="rt-md" id="routine-md"></div>
-            <div class="rt-md-x"><button type="button" data-md="1u">1º dia útil</button><button type="button" data-md="uu">Último dia útil</button><button type="button" data-md="ul">Último dia do mês</button></div></div>
-            <button type="button" class="rt-switch" id="routine-window" role="switch" aria-checked="false"><span class="tg"></span><span>Aberta o mês todo<small>pode ser concluída desde o dia 1º e vence no dia escolhido; no mês seguinte começa uma nova</small></span></button></div>
-          <div class="rt-fp" data-fp="anual"><p class="rt-hint" style="margin:0 0 12px;">Clique no calendário nas datas que se repetem todo ano (ex.: 10/01 e 10/07).</p></div>
-          <div class="rt-fp" data-fp="datas"><p class="rt-hint" style="margin:0 0 12px;">Clique no calendário em cada data em que a rotina acontece. Vale só para essas datas.</p></div>
-
-          
-            <div class="rw-sentence" id="rw-sentence"></div>
-                        <div class="field-row">
-              <label class="field rw-due"><span class="field-label">Entregar até <span class="req">*</span></span><input type="time" id="routine-due" /></label>
-              <label class="field"><span class="field-label">Se cair em fim de semana ou feriado</span><select id="routine-shift"><option value="depois" selected>Passa para o próximo dia útil</option><option value="antes">Antecipa para o dia útil anterior</option><option value="manter">Mantém no dia</option></select></label>
+              <div class="rt-seg" id="routine-freq" role="group" aria-label="Frequência"><button type="button" data-f="diaria">Dias da semana</button><button type="button" data-f="semanal">Semanal</button><button type="button" data-f="mensal">Mensal</button><button type="button" id="routine-freq-more" aria-expanded="false">Outras ▾</button><span id="routine-freq-extra" hidden><button type="button" data-f="anual">Anual</button><button type="button" data-f="datas">Datas</button></span></div>
             </div>
+            <div class="rt-fp" data-fp="diaria"><div class="field"><span class="field-label">Em quais dias a rotina vale? <span class="req">*</span></span>
+              <div class="day-picker" id="routine-dwd"><button type="button" class="day-chip" data-wd="0">D</button><button type="button" class="day-chip" data-wd="1">S</button><button type="button" class="day-chip" data-wd="2">T</button><button type="button" class="day-chip" data-wd="3">Q</button><button type="button" class="day-chip" data-wd="4">Q</button><button type="button" class="day-chip" data-wd="5">S</button><button type="button" class="day-chip" data-wd="6">S</button></div>
+              <p class="rt-hint">Nos dias que ficarem desmarcados a rotina não aparece e não conta atraso.</p></div>
+              <button type="button" class="rt-switch" id="routine-skip-holidays" role="switch" aria-checked="true"><span class="tg"></span><span>Pular feriados<small>nos feriados a rotina não vale</small></span></button></div>
+            <div class="rt-fp" data-fp="semanal"><div class="field"><span class="field-label">Vence em <span class="req">*</span></span>
+              <div class="day-picker" id="routine-wd"><button type="button" class="day-chip" data-wd="0">D</button><button type="button" class="day-chip" data-wd="1">S</button><button type="button" class="day-chip" data-wd="2">T</button><button type="button" class="day-chip" data-wd="3">Q</button><button type="button" class="day-chip" data-wd="4">Q</button><button type="button" class="day-chip" data-wd="5">S</button><button type="button" class="day-chip" data-wd="6">S</button></div>
+              <p class="rt-hint">Um dia só: a rotina fica aberta a semana toda e vence nesse dia. Vários dias: aparece só em cada um deles.</p></div></div>
+            <div class="rt-fp" data-fp="mensal"><div class="field"><span class="field-label">Quando vence <span class="req">*</span></span>
+              <div class="rw-rules" id="routine-mrule">
+                <button type="button" data-rule="uu"><b>Fim do mês</b><small>último dia útil</small></button>
+                <button type="button" data-rule="dia"><b>Dia fixo</b><small>ex.: dia 10</small></button>
+                <button type="button" data-rule="1u"><b>1º dia útil</b><small>começo do mês</small></button>
+                <button type="button" data-rule="nth"><b>Uma semana do mês</b><small>ex.: 2ª segunda</small></button>
+              </div>
+              <div class="rw-rule-extra" id="routine-mday-box" hidden><label>Dia do mês <input type="number" id="routine-mday" min="1" max="31" inputmode="numeric" /></label></div>
+              <div class="rw-rule-extra" id="routine-nth-box" hidden><select id="routine-nth" aria-label="Qual semana"><option value="1">1ª</option><option value="2">2ª</option><option value="3">3ª</option><option value="4">4ª</option><option value="L">última</option></select><select id="routine-nthwd" aria-label="Qual dia da semana"><option value="0">domingo</option><option value="1">segunda</option><option value="2">terça</option><option value="3">quarta</option><option value="4">quinta</option><option value="5">sexta</option><option value="6">sábado</option></select></div>
+              <p class="rt-hint">Fica aberta o mês todo e vence na data escolhida; no mês seguinte começa uma nova.</p></div></div>
+            <div class="rt-fp" data-fp="anual"><p class="rt-hint" style="margin:0 0 12px;">Clique no calendário nas datas que se repetem todo ano (ex.: 10/01 e 10/07).</p></div>
+            <div class="rt-fp" data-fp="datas"><p class="rt-hint" style="margin:0 0 12px;">Clique no calendário em cada data em que a rotina acontece. Vale só para essas datas.</p></div>
+
+            <div class="rw-sentence" id="rw-sentence"></div>
+            <label class="field rw-due"><span class="field-label" id="routine-due-label">Até que horas <span class="req">*</span></span><input type="time" id="routine-due" /></label>
+            <details class="rw-more" id="routine-more"><summary>Mais opções</summary>
+              <label class="field"><span class="field-label">Se cair em fim de semana ou feriado</span><select id="routine-shift"><option value="depois" selected>Passa para o próximo dia útil</option><option value="antes">Antecipa para o dia útil anterior</option><option value="manter">Mantém no dia</option></select></label>
+              <div class="field" data-onlymode="mensal"><span class="field-label">Vários dias do mês</span><div class="rt-md" id="routine-md"></div><p class="rt-hint">Marque mais de um dia para a rotina vencer em cada um deles (ex.: dia 5 e dia 20).</p></div>
+            </details>
             <div class="rt-cal">
             <div class="rt-cal-h"><button type="button" data-cal="-1" aria-label="Mês anterior">‹</button><b id="routine-cal-t"></b><button type="button" data-cal="1" aria-label="Próximo mês">›</button></div>
             <div class="rt-cal-g rt-cal-wd"><span>D</span><span>S</span><span>T</span><span>Q</span><span>Q</span><span>S</span><span>S</span></div>
@@ -9075,13 +9100,14 @@ function blankRoutineSchedule(s){
   s = s || {};
   return {
     mode: s.mode || "diaria",
-    weekdaysOnly: s.weekdaysOnly === undefined ? !s.mode : !!s.weekdaysOnly, // rotina nova: só dias úteis; antiga sem o campo: todo dia
-    weekdays: Array.isArray(s.weekdays) ? s.weekdays.slice() : [],
+    // diária: dias em que vale (rotina nova e antiga sem `weekdays`: segunda a sexta, pulando feriados)
+    dweek: s.mode === "diaria" || !s.mode ? dailyDays(s).weekdays : [1, 2, 3, 4, 5],
+    skipHolidays: s.mode === "diaria" || !s.mode ? dailyDays(s).skipHolidays : true,
+    weekdays: s.mode === "semanal" && Array.isArray(s.weekdays) ? s.weekdays.slice() : [],
     monthDays: Array.isArray(s.monthDays) ? s.monthDays.slice() : [],
     yearDates: Array.isArray(s.yearDates) ? s.yearDates.slice() : [],
     dates: Array.isArray(s.dates) ? s.dates.slice() : [],
     shift: s.shift || "depois",
-    monthWindow: !!s.monthWindow,
   };
 }
 
@@ -9107,12 +9133,25 @@ function setSelectValue(sel, value, label){
 function renderRoutineCalendar(state, viewMonth){
   document.querySelectorAll("#routine-modal-overlay .rt-fp").forEach(f => f.classList.toggle("on", f.dataset.fp === state.mode));
   document.querySelectorAll("#routine-freq button").forEach(b => b.classList.toggle("on", b.dataset.f === state.mode));
-  document.querySelectorAll("#routine-md button[data-md], #routine-modal-overlay .rt-md-x button[data-md]").forEach(b => {
+  document.querySelectorAll("#routine-md button[data-md]").forEach(b => {
     b.classList.toggle("on", state.monthDays.some(x => String(x) === b.dataset.md));
   });
   document.querySelectorAll("#routine-wd .day-chip").forEach(b => b.classList.toggle("active", state.weekdays.includes(+b.dataset.wd)));
-  setRoutineSwitch("routine-uteis", state.weekdaysOnly);
-  setRoutineSwitch("routine-window", state.monthWindow);
+  document.querySelectorAll("#routine-dwd .day-chip").forEach(b => b.classList.toggle("active", state.dweek.includes(+b.dataset.wd)));
+  setRoutineSwitch("routine-skip-holidays", state.skipHolidays);
+  // mensal: cartão da regra escolhida (só quando há uma regra só) e os campos dela
+  const md1 = state.monthDays.length === 1 ? state.monthDays[0] : null;
+  const rule = md1 === null ? null : md1 === "uu" ? "uu" : md1 === "1u" ? "1u" : typeof md1 === "number" ? "dia" : /^w/.test(String(md1)) ? "nth" : null;
+  document.querySelectorAll("#routine-mrule [data-rule]").forEach(b => b.classList.toggle("on", b.dataset.rule === rule));
+  const dayBox = document.getElementById("routine-mday-box"), nthBox = document.getElementById("routine-nth-box");
+  dayBox.hidden = rule !== "dia"; nthBox.hidden = rule !== "nth";
+  if(rule === "dia" && document.activeElement !== document.getElementById("routine-mday")) document.getElementById("routine-mday").value = md1;
+  if(rule === "nth"){ const m = /^w(\d|L)-(\d)$/.exec(md1); if(m){ document.getElementById("routine-nth").value = m[1]; document.getElementById("routine-nthwd").value = m[2]; } }
+  document.querySelectorAll("#routine-modal-overlay [data-onlymode]").forEach(el => { el.hidden = el.dataset.onlymode !== state.mode; });
+  document.getElementById("routine-due-label").innerHTML = (state.mode === "semanal" || state.mode === "mensal" ? "Até que horas, no dia do vencimento" : "Até que horas") + ' <span class="req">*</span>';
+  const extra = document.getElementById("routine-freq-extra"), more = document.getElementById("routine-freq-more");
+  if(state.mode === "anual" || state.mode === "datas") extra.hidden = false;
+  more.setAttribute("aria-expanded", extra.hidden ? "false" : "true");
   const y = viewMonth.getFullYear(), m = viewMonth.getMonth(), today = todayMidnight();
   document.getElementById("routine-cal-t").textContent = `${RT_MONTHS[m]} ${y}`;
   const first = new Date(y, m, 1), last = new Date(y, m + 1, 0), occ = {}, moved = {};
@@ -9177,7 +9216,7 @@ const RW_HEAD = [
   ["Avisos", "Lembretes e atrasos", "Já vem com o padrão da empresa; ajuste só se precisar."],
   ["Revisar", "Tudo certo?", "Confira antes de salvar. Use Editar para voltar ao passo."],
 ];
-const RW_FREQ_TXT = { diaria:"diária", semanal:"semanal", mensal:"mensal", anual:"anual", datas:"em datas" };
+const RW_FREQ_TXT = { diaria:"dias da semana", semanal:"semanal", mensal:"mensal", anual:"anual", datas:"em datas" };
 const RW_MONTH_TXT = { ul:"no último dia do mês", uu:"no último dia útil do mês", "1u":"no 1º dia útil do mês" };
 function rwSelectedText(id){ const el = document.getElementById(id); return el && el.selectedOptions[0] && el.value ? el.selectedOptions[0].textContent : ""; }
 function rwTime(){ return document.getElementById("routine-due").value; }
@@ -9185,22 +9224,33 @@ function rwTime(){ return document.getElementById("routine-due").value; }
 function rwSentenceParts(){
   const S = routineSched; if(!S) return { main: "", extra: "" };
   const t = rwTime(), when = t ? `até as ${t}` : "(defina o horário)";
-  let main = "";
-  if(S.mode === "diaria") main = `${S.weekdaysOnly ? "Todo dia útil" : "Todo dia"}, ${when}`;
-  else if(S.mode === "semanal") main = S.weekdays.length ? `Toda ${S.weekdays.slice().sort((a, b) => a - b).map(i => WEEKDAY_ABBR[i]).join(", ")}, ${when}` : "Escolha os dias da semana";
-  else if(S.mode === "mensal"){
+  const dn = i => WEEKDAY_FULL[i];
+  let main = "", extra = [];
+  if(S.mode === "diaria"){
+    const d = S.dweek.slice().sort((a, b) => a - b);
+    if(!d.length) main = "Escolha os dias da semana";
+    else if(d.join() === "1,2,3,4,5") main = `De segunda a sexta, ${when}`;
+    else if(d.length === 7) main = `Todo dia, ${when}`;
+    else main = `${d.map(i => WEEKDAY_ABBR[i]).join(", ")}, ${when}`;
+    if(d.length) extra.push(`Aparece só ${d.length === 7 ? "todo dia" : "nesses dias"}${S.skipHolidays ? ", fora feriados" : ""}, e nos outros dias não conta atraso.`);
+  }else if(S.mode === "semanal"){
+    const d = S.weekdays.slice().sort((a, b) => a - b);
+    if(!d.length) main = "Escolha o dia em que vence";
+    else if(d.length === 1){ main = `Vence toda ${dn(d[0])}, ${when}`; extra.push("Fica aberta a semana toda e antes do vencimento mostra quantos dias faltam."); }
+    else { main = `Toda ${d.map(i => WEEKDAY_ABBR[i]).join(", ")}, ${when}`; extra.push("Aparece só nesses dias, com prazo no mesmo dia."); }
+  }else if(S.mode === "mensal"){
     const nums = S.monthDays.filter(x => typeof x === "number").sort((a, b) => a - b).map(n => `no dia ${n}`);
-    const sp = RT_SPECIAL_DAYS.filter(x => S.monthDays.includes(x)).map(x => RW_MONTH_TXT[x]);
-    const parts = nums.concat(sp);
-    main = parts.length ? `Todo mês, ${parts.join(" e ")}, ${when}` : "Escolha o dia do mês";
+    const sp = RT_SPECIAL_DAYS.filter(x => S.monthDays.includes(x)).map(x => x === "uu" ? "no último dia útil do mês" : x === "1u" ? "no 1º dia útil do mês" : "no último dia do mês");
+    const nth = S.monthDays.filter(x => typeof x === "string" && /^w(\d|L)-\d$/.test(x)).map(x => { const m = /^w(\d|L)-(\d)$/.exec(x); return `na ${m[1] === "L" ? "última" : m[1] + "ª"} ${dn(+m[2])} do mês`; });
+    const parts = nums.concat(sp, nth);
+    main = parts.length ? `Todo mês, ${parts.join(" e ")}, ${when}` : "Escolha quando vence";
+    if(parts.length) extra.push("Fica aberta desde o dia 1º e antes do vencimento mostra quantos dias faltam. No mês seguinte começa uma nova.");
   }
   else if(S.mode === "anual") main = S.yearDates.length ? `Todo ano em ${S.yearDates.slice().sort().map(d => d.slice(3) + "/" + d.slice(0, 2)).join(", ")}, ${when}` : "Clique no calendário nas datas do ano";
   else main = S.dates.length ? `${S.dates.length === 1 ? "Em 1 data" : `Em ${S.dates.length} datas`}, ${when}` : "Clique no calendário nas datas";
-  const extra = [];
-  if(["mensal", "anual", "datas"].includes(S.mode)){
+  if(["mensal", "anual", "datas"].includes(S.mode) || (S.mode === "semanal" && S.weekdays.length)){
     extra.push(S.shift === "antes" ? "Se cair em fim de semana ou feriado, antecipa para o dia útil anterior." : S.shift === "manter" ? "Se cair em fim de semana ou feriado, mantém no dia." : "Se cair em fim de semana ou feriado, passa para o próximo dia útil.");
   }
-  if(S.mode === "mensal" && S.monthWindow) extra.push("Fica aberta desde o dia 1º e pode ser concluída a qualquer momento. No mês seguinte começa uma nova.");
   return { main, extra: extra.join(" ") };
 }
 function rwNextDates(n){
@@ -9327,12 +9377,22 @@ function wireRoutineScheduleForm(){
     const t = ev.target, S = routineSched;
     const f = t.closest("#routine-freq button[data-f]");
     if(f){ S.mode = f.dataset.f; refreshRoutineCalendar(); return; }
-    const mb = t.closest("[data-md]");
-    if(mb){ rtToggle(S.monthDays, /^\d+$/.test(mb.dataset.md) ? +mb.dataset.md : mb.dataset.md); refreshRoutineCalendar(); return; }
+    if(t.closest("#routine-freq-more")){ const x = document.getElementById("routine-freq-extra"); x.hidden = !x.hidden; refreshRoutineCalendar(); return; }
+    const mb = t.closest("#routine-md [data-md]");
+    if(mb){ rtToggle(S.monthDays, +mb.dataset.md); refreshRoutineCalendar(); return; }
+    const rb = t.closest("#routine-mrule [data-rule]");
+    if(rb){
+      const r = rb.dataset.rule;
+      if(r === "dia"){ const v = parseInt(document.getElementById("routine-mday").value, 10); S.monthDays = [v >= 1 && v <= 31 ? v : 10]; }
+      else if(r === "nth") S.monthDays = [`w${document.getElementById("routine-nth").value}-${document.getElementById("routine-nthwd").value}`];
+      else S.monthDays = [r];
+      refreshRoutineCalendar(); return;
+    }
     const w = t.closest("#routine-wd [data-wd]");
     if(w){ rtToggle(S.weekdays, +w.dataset.wd); refreshRoutineCalendar(); return; }
-    if(t.closest("#routine-uteis")){ S.weekdaysOnly = !S.weekdaysOnly; refreshRoutineCalendar(); return; }
-    if(t.closest("#routine-window")){ S.monthWindow = !S.monthWindow; refreshRoutineCalendar(); return; }
+    const dw = t.closest("#routine-dwd [data-wd]");
+    if(dw){ rtToggle(S.dweek, +dw.dataset.wd); refreshRoutineCalendar(); return; }
+    if(t.closest("#routine-skip-holidays")){ S.skipHolidays = !S.skipHolidays; refreshRoutineCalendar(); return; }
     const c = t.closest("[data-cal]");
     if(c){ routineCalView = new Date(routineCalView.getFullYear(), routineCalView.getMonth() + (+c.dataset.cal), 1); refreshRoutineCalendar(); return; }
     const d = t.closest("#routine-cal-g .d[data-day]");
@@ -9340,8 +9400,7 @@ function wireRoutineScheduleForm(){
       const k = d.dataset.day;
       if(S.mode === "datas") rtToggle(S.dates, k);
       else if(S.mode === "anual") rtToggle(S.yearDates, k.slice(5));
-      else if(S.mode === "mensal") rtToggle(S.monthDays, +k.slice(8));
-      else return;
+      else return;   // diária, semanal e mensal: o calendário é só pré-visualização
       refreshRoutineCalendar();
       return;
     }
@@ -9349,12 +9408,23 @@ function wireRoutineScheduleForm(){
     if(sw) setRoutineSwitch(sw.id, !routineSwitchOn(sw.id));
   });
   document.getElementById("routine-shift").addEventListener("change", (e) => { if(routineSched){ routineSched.shift = e.target.value; refreshRoutineCalendar(); } });
+  document.getElementById("routine-mday").addEventListener("input", (e) => {
+    const v = parseInt(e.target.value, 10);
+    if(routineSched && v >= 1 && v <= 31){ routineSched.monthDays = [v]; refreshRoutineCalendar(); }
+  });
+  ["routine-nth", "routine-nthwd"].forEach(id => document.getElementById(id).addEventListener("change", () => {
+    if(routineSched && document.querySelector("#routine-mrule [data-rule=\"nth\"].on")){
+      routineSched.monthDays = [`w${document.getElementById("routine-nth").value}-${document.getElementById("routine-nthwd").value}`]; refreshRoutineCalendar();
+    }
+  }));
 }
 
 // Preenche a parte de calendário/prazo da janela a partir de uma rotina já normalizada (ou null = nova).
 function fillRoutineSlaForm(r){
   document.querySelectorAll("#routine-modal-overlay option[data-extra]").forEach(o => o.remove());
   routineSched = blankRoutineSchedule(r ? r.schedule : null);
+  document.getElementById("routine-freq-extra").hidden = true;      // "Outras" (anual/datas) e "Mais opções" começam recolhidos
+  const maisOp = document.getElementById("routine-more"); if(maisOp) maisOp.open = false;
   const today = todayMidnight();
   routineCalView = new Date(today.getFullYear(), today.getMonth(), 1);
   document.getElementById("routine-shift").value = routineSched.shift;
@@ -9378,12 +9448,14 @@ function readRoutineSlaForm(){
   const S = routineSched;
   const numSort = (a, b) => a - b;
   const monthDays = S.monthDays.filter(x => typeof x === "number").sort(numSort)
-    .concat(RT_SPECIAL_DAYS.filter(x => S.monthDays.includes(x)));
+    .concat(RT_SPECIAL_DAYS.filter(x => S.monthDays.includes(x)))
+    .concat(S.monthDays.filter(x => typeof x === "string" && /^w(\d|L)-\d$/.test(x)));
   const schedule = {
-    mode: S.mode, weekdaysOnly: !!S.weekdaysOnly, weekdays: S.weekdays.slice().sort(numSort), monthDays,
+    mode: S.mode, weekdays: S.weekdays.slice().sort(numSort), monthDays,
     yearDates: S.yearDates.slice().sort(), dates: S.dates.slice().sort(), shift: S.shift || "depois",
   };
-  if(schedule.mode === "mensal" && S.monthWindow) schedule.monthWindow = true;
+  if(schedule.mode === "diaria"){ schedule.weekdays = S.dweek.slice().sort(numSort); schedule.skipHolidays = !!S.skipHolidays; }
+  if(schedule.mode === "diaria" && !schedule.weekdays.length) return {error: "Escolha pelo menos um dia da semana."};
   if(schedule.mode === "semanal" && !schedule.weekdays.length) return {error: "Escolha pelo menos um dia da semana."};
   if(schedule.mode === "mensal" && !schedule.monthDays.length) return {error: "Escolha pelo menos um dia do mês."};
   if(schedule.mode === "anual" && !schedule.yearDates.length) return {error: "Clique no calendário em pelo menos uma data do ano."};

@@ -53,7 +53,7 @@ const item = { id: 'C-901', area: 'ql', sev: 'media', title: 'Demanda com dois r
     const opts = await page.$$eval('#filter-assignee option', o => o.map(x => x.value));
     assert.ok(opts.includes('pedro@exemplo.com'));
   });
-  await step('rotina mensal: a opção "Aberta o mês todo" existe e liga', async () => {
+  await step('rotina mensal: cartões de regra no lugar da chave "Aberta o mês todo"', async () => {
     await page.click('#main-nav button[data-tab="routines"]');
     await page.waitForTimeout(300);
     await page.click('#open-add-routine-modal');
@@ -62,9 +62,9 @@ const item = { id: 'C-901', area: 'ql', sev: 'media', title: 'Demanda com dois r
     await page.click('#rw-people button[data-uid="b"]');
     await page.click('#rw-next');
     await page.click('#routine-freq button[data-f="mensal"]');
-    assert.ok(await page.isVisible('#routine-window'));
-    await page.click('#routine-window');
-    assert.strictEqual(await page.getAttribute('#routine-window', 'aria-checked'), 'true');
+    assert.ok(!(await page.$('#routine-window')), 'a chave antiga ainda existe');
+    await page.click('#routine-mrule [data-rule="uu"]');
+    assert.ok(await page.$('#routine-mrule [data-rule="uu"].on'));
   });
   await step('sem erros de página', async () => assert.deepStrictEqual(errs, []));
   await browser.close();

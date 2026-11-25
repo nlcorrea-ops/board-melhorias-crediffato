@@ -40,6 +40,7 @@ const routines = async page => (await boardDoc(page)).routines;
     await openNew(page);
     await fillBasics(page, { title: 'Auditoria mensal', sector: 'ql', assignee: 'c' });
     await page.click('#routine-freq button[data-f="mensal"]');
+    await page.click('#routine-more summary');   // vários dias do mês ficam em "Mais opções"
     await page.click('#routine-md button[data-md="1"]');
     await page.click('#routine-md button[data-md="20"]');
     await page.fill('#routine-due', '');
@@ -110,6 +111,7 @@ const routines = async page => (await boardDoc(page)).routines;
   });
 
   await step('datas sem data e semanal sem dia não gravam', async () => {
+    await page.click('#routine-freq-more');
     await page.click('#routine-freq button[data-f="datas"]');
     await submit(page); await page.waitForTimeout(200);
     assert.match(await msg(page), /data/i);
@@ -146,6 +148,7 @@ const routines = async page => (await boardDoc(page)).routines;
   await step('datas: clique no calendário grava as datas e a aba continua abrindo', async () => {
     await openNew(page);
     await fillBasics(page, { title: 'Inventário avulso', sector: 'op', assignee: 'b' });
+    await page.click('#routine-freq-more');
     await page.click('#routine-freq button[data-f="datas"]');
     await page.click('#routine-cal-g .d[data-day="2026-12-15"]');
     await page.click('#routine-cal-g .d[data-day="2026-12-19"]'); // sábado: passa para segunda 21
@@ -159,6 +162,41 @@ const routines = async page => (await boardDoc(page)).routines;
     await page.click('#main-nav button[data-tab="board"]');
     await page.click('#main-nav button[data-tab="routines"]');
     await page.waitForTimeout(300);
+  });
+
+  await step('diária (dias da semana): padrão segunda a sexta, grava weekdays e skipHolidays', async () => {
+    await openNew(page);
+    await fillBasics(page, { title: 'Diária de semana', sector: 'op', assignee: 'b' });
+    assert.deepStrictEqual(await page.$$eval('#routine-dwd .day-chip.active', bs => bs.map(b => b.dataset.wd)), ['1', '2', '3', '4', '5']);
+    await page.click('#routine-dwd [data-wd="6"]');            // inclui o sábado
+    await page.fill('#routine-due', '10:00');
+    await submit(page);
+    await page.waitForFunction(() => !document.querySelector('#routine-modal-overlay.open'), null, { timeout: 3000 });
+    const r = (await routines(page)).find(x => x.title === 'Diária de semana');
+    assert.deepStrictEqual(r.schedule, { mode: 'diaria', weekdays: [1, 2, 3, 4, 5, 6], skipHolidays: true, yearDates: [], dates: [], monthDays: [], shift: 'depois' });
+  });
+
+  await step('mensal: dia fixo 15 e "2ª segunda" gravam a regra certa', async () => {
+    await openNew(page);
+    await fillBasics(page, { title: 'Mensal dia 15', sector: 'op', assignee: 'b' });
+    await page.click('#routine-freq button[data-f="mensal"]');
+    await page.click('#routine-mrule [data-rule="dia"]');
+    await page.fill('#routine-mday', '15');
+    await page.fill('#routine-due', '17:00');
+    await submit(page);
+    await page.waitForFunction(() => !document.querySelector('#routine-modal-overlay.open'), null, { timeout: 3000 });
+    assert.deepStrictEqual((await routines(page)).find(x => x.title === 'Mensal dia 15').schedule.monthDays, [15]);
+    await openNew(page);
+    await fillBasics(page, { title: 'Mensal 2a segunda', sector: 'op', assignee: 'b' });
+    await page.click('#routine-freq button[data-f="mensal"]');
+    await page.click('#routine-mrule [data-rule="nth"]');
+    await page.selectOption('#routine-nth', '2');
+    await page.selectOption('#routine-nthwd', '1');
+    await page.fill('#routine-due', '17:00');
+    assert.ok((await page.textContent('#rw-sentence')).includes('na 2ª segunda-feira do mês'));
+    await submit(page);
+    await page.waitForFunction(() => !document.querySelector('#routine-modal-overlay.open'), null, { timeout: 3000 });
+    assert.deepStrictEqual((await routines(page)).find(x => x.title === 'Mensal 2a segunda').schedule.monthDays, ['w2-1']);
   });
 
   await step('editar rotina antiga abre normalizada', async () => {
@@ -196,6 +234,7 @@ const routines = async page => (await boardDoc(page)).routines;
       await openNew(p);
       await fillBasics(p, { title: 'Auditoria de 10 atendimentos', sector: 'ql', assignee: 'c' });
       await p.click('#routine-freq button[data-f="mensal"]');
+      await p.click('#routine-more summary');
       await p.click('#routine-md button[data-md="1"]');
       await p.click('#routine-md button[data-md="20"]');
       await p.fill('#routine-due', '12:00');

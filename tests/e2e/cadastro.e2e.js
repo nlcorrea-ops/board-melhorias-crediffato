@@ -90,34 +90,33 @@ async function step(name, fn) {
     await page.click('#rw-next');
     assert.ok(await page.isVisible('.rw-step[data-rwstep="2"]'));
   });
-  await step('rotina: mensal, último dia do mês, aberta o mês todo — frase e próximas datas', async () => {
+  await step('rotina: mensal, fim do mês — frase, aberta o mês todo e próximas datas', async () => {
     await page.click('#routine-freq button[data-f="mensal"]');
-    await page.click('[data-md="ul"]');
-    await page.click('#routine-window');
+    await page.click('#routine-mrule [data-rule="uu"]');
     await page.fill('#routine-due', '17:00');
     const t = await page.textContent('#rw-sentence');
-    assert.ok(t.includes('Todo mês, no último dia do mês, até as 17:00'), t);
-    assert.ok(t.includes('Fica aberta desde o dia 1º'), t);
+    assert.ok(t.includes('Todo mês, no último dia útil do mês, até as 17:00'), t);
+    assert.ok(t.includes('Fica aberta desde o dia 1º') && t.includes('mostra quantos dias faltam'), t);
     assert.ok(t.includes('qui 31/12'), t);
   });
   await step('rotina: revisão lista tudo e Editar volta ao passo', async () => {
     await page.click('#rw-next'); await page.click('#rw-next');
     const rev = await page.textContent('#rw-review');
-    assert.ok(rev.includes('Fechamento do mês') && rev.includes('Carla Souza') && rev.includes('último dia do mês'), rev);
+    assert.ok(rev.includes('Fechamento do mês') && rev.includes('Carla Souza') && rev.includes('último dia útil do mês'), rev);
     await page.click('#rw-review [data-rw-edit="0"]');
     assert.ok(await page.isVisible('#routine-title'));
     await page.click('#rw-next'); await page.click('#rw-next'); await page.click('#rw-next'); await page.click('#rw-next');
     assert.ok(await page.isVisible('#rw-save'));
   });
-  await step('rotina: Salvar grava no formato novo, com "aberta o mês todo"', async () => {
+  await step('rotina: Salvar grava o fim do mês (último dia útil), sem a chave antiga', async () => {
     await page.click('#rw-save');
     await page.waitForFunction(() => !document.querySelector('#routine-modal-overlay.open'), null, { timeout: 4000 });
     const r = (await boardDoc(page)).routines.find(x => x.title === 'Fechamento do mês');
     assert.ok(r, 'rotina não gravada');
     assert.strictEqual(r.sector, 'ql');
     assert.strictEqual(r.assigneeUid, 'c');
-    assert.deepStrictEqual(r.schedule.monthDays, ['ul']);
-    assert.strictEqual(r.schedule.monthWindow, true);
+    assert.deepStrictEqual(r.schedule.monthDays, ['uu']);
+    assert.strictEqual('monthWindow' in r.schedule, false);
     assert.strictEqual(r.dueTime, '17:00');
   });
 
