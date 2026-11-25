@@ -7,8 +7,7 @@
 //   lembrete1 30 min antes (repete a cada 30 min enquanto não concluir)
 //   lembrete2 no horário do prazo ("vence agora")
 //   sup       assim que atrasar            \
-//   gestor    1h30 depois do prazo          >  HIERARQUIA do setor da demanda (perfis supervisor, gestor, admin)
-//   admin     3 horas depois do prazo      /
+//   gestor    1h30 depois do prazo          >  HIERARQUIA do setor da demanda (perfis supervisor e gestor)
 // Cada aviso sai uma vez por demanda e prazo. Perdeu a vez de um lembrete (robô atrasou)? Manda só o da vez atual.
 // Demanda concluída, no Backlog ou com prazo anterior a DEMANDAS_START não gera aviso; depois de 7 dias de atraso
 // o robô para de escalar.
@@ -18,7 +17,7 @@ export const DEMANDAS_DIAS_ESCALA = 7;
 export const DEMANDAS_HORA_PADRAO = '18:00';
 export const DEMANDAS_LEMBRETE_MIN = 60;   // primeiro lembrete: 1 hora antes
 export const DEMANDAS_REPETE_MIN = 30;     // depois, a cada 30 min até o prazo
-export const DEMANDAS_ESCALONAMENTO = { sup: 0, gestor: 90, admin: 180 };
+export const DEMANDAS_ESCALONAMENTO = { sup: 0, gestor: 90 };
 const MIN = 60000;
 
 // Demandas fixas do board (as que vêm no código, fora do banco). Só id, setor e título.
@@ -42,7 +41,7 @@ export function demandDueAt(due, time) {
 export function demandKey(id, due, kind) { return 'd:' + id + '|' + due + '|' + kind; }
 
 // Avisos que valem agora para um prazo: o lembrete da vez ('lembrete0' 1 h antes, 'lembrete1' 30 min antes, 'lembrete2' no prazo
-// até 30 min depois) e, depois do prazo, os níveis já alcançados da hierarquia ['sup','gestor','admin'] (cumulativo: o robô
+// até 30 min depois) e, depois do prazo, os níveis já alcançados da hierarquia ['sup','gestor'] (cumulativo: o robô
 // atrasado manda os que já passaram, uma vez cada, pelas chaves).
 export function demandKindsNow(due, time, now) {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(due || '') || due < DEMANDAS_START) return [];

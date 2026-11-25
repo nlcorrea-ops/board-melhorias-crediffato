@@ -36,8 +36,8 @@ const KEEP_SENT_DAYS = 30;     // registro de aviso some depois disso...
 const KEEP_PERIOD_DAYS = 62;   // ...desde que a ocorrência já tenha saído da janela de pendências (60 dias)
 const PURGE_HOUR = 3;
 const DEFAULT_BOARD_URL = 'https://nlcorrea-ops.github.io/board-melhorias-crediffato/';
-const LEVEL_NAME = { sup: 'Supervisor', gestor: 'Gestor', admin: 'Admin' };
-const LEVELS = ['sup', 'gestor', 'admin'];
+const LEVEL_NAME = { sup: 'Supervisor', gestor: 'Gestor' };
+const LEVELS = ['sup', 'gestor'];
 
 // ---------- relógio ----------
 
@@ -227,7 +227,7 @@ function adaptiveCard({ label, warn, title, facts, url, subtitle, trail, why, bo
   };
 }
 
-// kind: 'lembrete' | 'sup' | 'gestor' | 'admin'. `routine` pode trazer assigneeName e sectorLabel
+// kind: 'lembrete' | 'sup' | 'gestor'. `routine` pode trazer assigneeName e sectorLabel
 // (o runCycle preenche pelo diretório e pelos setores). `now` (opcional) troca a data por "hoje"/"ontem".
 export function cardFor(kind, routine, occ, recipient, boardUrl, now) {
   const r = normalizeRoutine(routine);
@@ -250,7 +250,7 @@ export function cardFor(kind, routine, occ, recipient, boardUrl, now) {
   } else {
     label = kind === 'sup' ? 'Em atraso' : 'Em atraso há ' + duration(occ.lateMin);
     subtitle = `Prazo era ${prazo} e ainda não foi concluída`;
-    why = `Você recebe porque é ${LEVEL_NAME[kind].toLowerCase()}${kind === 'admin' ? '' : ' do setor ' + sector}.`;
+    why = `Você recebe porque é ${LEVEL_NAME[kind].toLowerCase()}${' do setor ' + sector}.`;
     add('Responsável', r.assigneeName);
     add('Setor', sector);
     add('Prazo', prazo);
@@ -278,7 +278,7 @@ export function cardFor(kind, routine, occ, recipient, boardUrl, now) {
   });
 }
 
-// Cartão do aviso de prazo de uma demanda do board (a = item de demandAlerts). kind: lembrete | sup | gestor | admin.
+// Cartão do aviso de prazo de uma demanda do board (a = item de demandAlerts). kind: lembrete | sup | gestor.
 export function demandCard(a, sectorLabel, assigneeName, boardUrl, now) {
   const prazo = `${dayLabel(a.dueAt, now)}, ${hm(a.dueAt)}`;
   const facts = [];
@@ -296,7 +296,7 @@ export function demandCard(a, sectorLabel, assigneeName, boardUrl, now) {
   } else {
     label = a.kind === 'sup' ? 'Em atraso' : 'Em atraso há ' + duration(a.lateMin);
     subtitle = `Prazo era ${prazo} e a demanda ainda não foi concluída`;
-    why = `Você recebe porque é ${LEVEL_NAME[a.kind].toLowerCase()}${a.kind === 'admin' ? '' : ' do setor ' + (sectorLabel || '')}.`;
+    why = `Você recebe porque é ${LEVEL_NAME[a.kind].toLowerCase()}${' do setor ' + (sectorLabel || '')}.`;
     const i = LEVELS.indexOf(a.kind);
     const before = LEVELS.slice(0, i).map(l => LEVEL_NAME[l]);
     if (before.length) facts.push({ title: 'Já avisados', value: before.join(', ') });

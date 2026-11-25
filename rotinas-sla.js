@@ -15,11 +15,12 @@ export const SLA_START = '2026-11-25';
 // O lembrete "falta 1 hora" começa um dia antes do resto (atraso e escalonamento): avisar quem ainda vai entregar não incomoda ninguém.
 export const LEMBRETE_START = '2026-11-24';
 
-const LEVELS = ['sup', 'gestor', 'admin'];
-const ROLE = { sup: 'supervisor', gestor: 'gestor', admin: 'admin' };
+// Só supervisor e gestor recebem o aviso de atraso na hora; o admin recebe o resumo diário (não há mais nível 'admin').
+const LEVELS = ['sup', 'gestor'];
+const ROLE = { sup: 'supervisor', gestor: 'gestor' };
 const MIN = 60000;
 const LOOKBACK_DAYS = 60;
-const DEFAULT_ESCALATION = { sup: 0, gestor: 90, admin: 180 };
+const DEFAULT_ESCALATION = { sup: 0, gestor: 90 };
 
 let wallOffsetMin = null;
 
@@ -207,7 +208,7 @@ export function recipientsFor(r, kind, directory) {
   return chosen.length ? chosen : base;
 }
 
-// kind: 'lembrete' | 'sup' | 'gestor' | 'admin'
+// kind: 'lembrete' | 'sup' | 'gestor'
 export function alertKey(routineId, period, kind) {
   return routineId + '|' + period + '|' + kind;
 }
@@ -224,7 +225,7 @@ export function pruneCompletions(completions, now) {
   });
 }
 
-// Avisos do board para um usuário: [{kind, routine, occ}], kind 'sup' | 'gestor' | 'admin' | 'lembrete'.
+// Avisos do board para um usuário: [{kind, routine, occ}], kind 'sup' | 'gestor' | 'lembrete'.
 // Nível: só os já alcançados em que o usuário é destinatário (uid ou e-mail), na ocorrência de hoje
 // e nas pendentes. Lembrete: só hoje, para o responsável (ou o setor, se a rotina é do setor inteiro).
 // occ = {period, dueAt, lateMin, leftMin}.

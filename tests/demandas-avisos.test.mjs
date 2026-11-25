@@ -14,7 +14,7 @@ test('lembretes a cada 30 min a partir de 1 h antes; hierarquia depois do prazo'
   assert.deepEqual(demandKindsNow(due, time, T(8, 15)), ['lembrete2', 'sup']);
   assert.deepEqual(demandKindsNow(due, time, T(8, 15, 31)), ['sup']);
   assert.deepEqual(demandKindsNow(due, time, T(8, 16, 30)), ['sup', 'gestor']);
-  assert.deepEqual(demandKindsNow(due, time, T(8, 18)), ['sup', 'gestor', 'admin']);
+  assert.deepEqual(demandKindsNow(due, time, T(8, 18)), ['sup', 'gestor'], 'o admin não recebe mais o aviso de atraso');
   assert.deepEqual(demandKindsNow(due, time, T(15, 15)), [], 'depois de 7 dias para');
   assert.deepEqual(demandKindsNow('', time, T(8, 14)), []);
   assert.deepEqual(demandKindsNow('2026-11-20', time, T(8, 14)), [], 'prazo anterior ao início não avisa');

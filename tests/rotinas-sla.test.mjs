@@ -25,7 +25,7 @@ test('normalizeRoutine: 5 formatos antigos', () => {
   const n = normalizeRoutine(base({ frequency: 'diaria' }));
   assert.equal(n.dueTime, '18:00');
   assert.equal(n.remindBeforeMin, 60);
-  assert.deepEqual(n.escalation, { sup: 0, gestor: 90, admin: 180 });
+  assert.deepEqual(n.escalation, { sup: 0, gestor: 90 });
   assert.equal(n.requireEvidence, false);
   assert.equal(n.pausedFrom, null);
   assert.equal(n.pausedUntil, null);
@@ -107,7 +107,11 @@ test('warn, late e níveis', () => {
   assert.equal(sl.state, 'late');
   assert.equal(sl.lateMin, 140);
   assert.deepEqual(escalationLevelsReached(l, '2026-12-07', now), ['sup', 'gestor']);
-  assert.deepEqual(escalationLevelsReached(l, '2026-12-07', new Date(2026, 11, 7, 15, 0)), ['sup', 'gestor', 'admin']);
+  assert.deepEqual(escalationLevelsReached(l, '2026-12-07', new Date(2026, 11, 7, 15, 0)), ['sup', 'gestor']);
+  // rotina antiga com escalation.admin gravado: ignorado, e o admin não escala nem 3 horas depois
+  const velha = base({ schedule: { mode: 'diaria' }, dueTime: '12:00', escalation: { sup: 0, gestor: 90, admin: 180 } });
+  assert.equal('admin' in normalizeRoutine(velha).escalation, false);
+  assert.deepEqual(escalationLevelsReached(velha, '2026-12-07', new Date(2026, 11, 7, 16, 0)), ['sup', 'gestor']);
   assert.ok(!hangingOccurrences(l, now).some(x => x.period === '2026-12-07'));
 });
 
@@ -138,7 +142,7 @@ test('recipients', () => {
     { uid: 'o1', email: 'o1@x', name: 'O1', role: 'operador', assignedAreas: ['ql'] },
   ];
   assert.deepEqual(recipients('gestor', 'ql', dir), [{ uid: 'g1', email: 'g1@x', name: 'G1' }]);
-  assert.deepEqual(recipients('admin', 'ql', dir).map(x => x.uid), ['a1', 'a2']);
+  assert.deepEqual(recipients('admin', 'ql', dir), [], 'não há mais aviso de atraso para admin');
   assert.deepEqual(recipients('sup', 'ql', dir).map(x => x.uid), ['s1']);
 });
 
@@ -167,8 +171,8 @@ test('janela de 60 dias', () => {
 });
 
 test('normalizeRoutine mescla escalation com os padrões', () => {
-  assert.deepEqual(normalizeRoutine(base({ escalation: { sup: 0 } })).escalation, { sup: 0, gestor: 90, admin: 180 });
-  assert.deepEqual(normalizeRoutine(base({ escalation: { gestor: 30 } })).escalation, { sup: 0, gestor: 30, admin: 180 });
+  assert.deepEqual(normalizeRoutine(base({ escalation: { sup: 0 } })).escalation, { sup: 0, gestor: 90 });
+  assert.deepEqual(normalizeRoutine(base({ escalation: { gestor: 30 } })).escalation, { sup: 0, gestor: 30 });
 });
 
 // Referencial do Worker: runtime em UTC, now = parede de Brasília (Date.now() - 3h),

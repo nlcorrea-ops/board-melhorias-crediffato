@@ -126,11 +126,12 @@ const __sla = (() => {
   // O lembrete "falta 1 hora" começa um dia antes do resto (atraso e escalonamento): avisar quem ainda vai entregar não incomoda ninguém.
   const LEMBRETE_START = '2026-11-24';
 
-  const LEVELS = ['sup', 'gestor', 'admin'];
-  const ROLE = { sup: 'supervisor', gestor: 'gestor', admin: 'admin' };
+  // Só supervisor e gestor recebem o aviso de atraso na hora; o admin recebe o resumo diário (não há mais nível 'admin').
+  const LEVELS = ['sup', 'gestor'];
+  const ROLE = { sup: 'supervisor', gestor: 'gestor' };
   const MIN = 60000;
   const LOOKBACK_DAYS = 60;
-  const DEFAULT_ESCALATION = { sup: 0, gestor: 90, admin: 180 };
+  const DEFAULT_ESCALATION = { sup: 0, gestor: 90 };
 
   let wallOffsetMin = null;
 
@@ -318,7 +319,7 @@ const __sla = (() => {
     return chosen.length ? chosen : base;
   }
 
-  // kind: 'lembrete' | 'sup' | 'gestor' | 'admin'
+  // kind: 'lembrete' | 'sup' | 'gestor'
   function alertKey(routineId, period, kind) {
     return routineId + '|' + period + '|' + kind;
   }
@@ -335,7 +336,7 @@ const __sla = (() => {
     });
   }
 
-  // Avisos do board para um usuário: [{kind, routine, occ}], kind 'sup' | 'gestor' | 'admin' | 'lembrete'.
+  // Avisos do board para um usuário: [{kind, routine, occ}], kind 'sup' | 'gestor' | 'lembrete'.
   // Nível: só os já alcançados em que o usuário é destinatário (uid ou e-mail), na ocorrência de hoje
   // e nas pendentes. Lembrete: só hoje, para o responsável (ou o setor, se a rotina é do setor inteiro).
   // occ = {period, dueAt, lateMin, leftMin}.
@@ -380,8 +381,7 @@ const __demandas = (() => {
   //   lembrete1 30 min antes (repete a cada 30 min enquanto não concluir)
   //   lembrete2 no horário do prazo ("vence agora")
   //   sup       assim que atrasar            \
-  //   gestor    1h30 depois do prazo          >  HIERARQUIA do setor da demanda (perfis supervisor, gestor, admin)
-  //   admin     3 horas depois do prazo      /
+  //   gestor    1h30 depois do prazo          >  HIERARQUIA do setor da demanda (perfis supervisor e gestor)
   // Cada aviso sai uma vez por demanda e prazo. Perdeu a vez de um lembrete (robô atrasou)? Manda só o da vez atual.
   // Demanda concluída, no Backlog ou com prazo anterior a DEMANDAS_START não gera aviso; depois de 7 dias de atraso
   // o robô para de escalar.
@@ -391,7 +391,7 @@ const __demandas = (() => {
   const DEMANDAS_HORA_PADRAO = '18:00';
   const DEMANDAS_LEMBRETE_MIN = 60;   // primeiro lembrete: 1 hora antes
   const DEMANDAS_REPETE_MIN = 30;     // depois, a cada 30 min até o prazo
-  const DEMANDAS_ESCALONAMENTO = { sup: 0, gestor: 90, admin: 180 };
+  const DEMANDAS_ESCALONAMENTO = { sup: 0, gestor: 90 };
   const MIN = 60000;
 
   // Demandas fixas do board (as que vêm no código, fora do banco). Só id, setor e título.
@@ -415,7 +415,7 @@ const __demandas = (() => {
   function demandKey(id, due, kind) { return 'd:' + id + '|' + due + '|' + kind; }
 
   // Avisos que valem agora para um prazo: o lembrete da vez ('lembrete0' 1 h antes, 'lembrete1' 30 min antes, 'lembrete2' no prazo
-  // até 30 min depois) e, depois do prazo, os níveis já alcançados da hierarquia ['sup','gestor','admin'] (cumulativo: o robô
+  // até 30 min depois) e, depois do prazo, os níveis já alcançados da hierarquia ['sup','gestor'] (cumulativo: o robô
   // atrasado manda os que já passaram, uma vez cada, pelas chaves).
   function demandKindsNow(due, time, now) {
     if (!/^\d{4}-\d{2}-\d{2}$/.test(due || '') || due < DEMANDAS_START) return [];
@@ -538,8 +538,8 @@ const KEEP_SENT_DAYS = 30;     // registro de aviso some depois disso...
 const KEEP_PERIOD_DAYS = 62;   // ...desde que a ocorrência já tenha saído da janela de pendências (60 dias)
 const PURGE_HOUR = 3;
 const DEFAULT_BOARD_URL = 'https://nlcorrea-ops.github.io/board-melhorias-crediffato/';
-const LEVEL_NAME = { sup: 'Supervisor', gestor: 'Gestor', admin: 'Admin' };
-const LEVELS = ['sup', 'gestor', 'admin'];
+const LEVEL_NAME = { sup: 'Supervisor', gestor: 'Gestor' };
+const LEVELS = ['sup', 'gestor'];
 
 // ---------- relógio ----------
 
@@ -729,7 +729,7 @@ function adaptiveCard({ label, warn, title, facts, url, subtitle, trail, why, bo
   };
 }
 
-// kind: 'lembrete' | 'sup' | 'gestor' | 'admin'. `routine` pode trazer assigneeName e sectorLabel
+// kind: 'lembrete' | 'sup' | 'gestor'. `routine` pode trazer assigneeName e sectorLabel
 // (o runCycle preenche pelo diretório e pelos setores). `now` (opcional) troca a data por "hoje"/"ontem".
 export function cardFor(kind, routine, occ, recipient, boardUrl, now) {
   const r = normalizeRoutine(routine);
@@ -752,7 +752,7 @@ export function cardFor(kind, routine, occ, recipient, boardUrl, now) {
   } else {
     label = kind === 'sup' ? 'Em atraso' : 'Em atraso há ' + duration(occ.lateMin);
     subtitle = `Prazo era ${prazo} e ainda não foi concluída`;
-    why = `Você recebe porque é ${LEVEL_NAME[kind].toLowerCase()}${kind === 'admin' ? '' : ' do setor ' + sector}.`;
+    why = `Você recebe porque é ${LEVEL_NAME[kind].toLowerCase()}${' do setor ' + sector}.`;
     add('Responsável', r.assigneeName);
     add('Setor', sector);
     add('Prazo', prazo);
@@ -780,7 +780,7 @@ export function cardFor(kind, routine, occ, recipient, boardUrl, now) {
   });
 }
 
-// Cartão do aviso de prazo de uma demanda do board (a = item de demandAlerts). kind: lembrete | sup | gestor | admin.
+// Cartão do aviso de prazo de uma demanda do board (a = item de demandAlerts). kind: lembrete | sup | gestor.
 export function demandCard(a, sectorLabel, assigneeName, boardUrl, now) {
   const prazo = `${dayLabel(a.dueAt, now)}, ${hm(a.dueAt)}`;
   const facts = [];
@@ -798,7 +798,7 @@ export function demandCard(a, sectorLabel, assigneeName, boardUrl, now) {
   } else {
     label = a.kind === 'sup' ? 'Em atraso' : 'Em atraso há ' + duration(a.lateMin);
     subtitle = `Prazo era ${prazo} e a demanda ainda não foi concluída`;
-    why = `Você recebe porque é ${LEVEL_NAME[a.kind].toLowerCase()}${a.kind === 'admin' ? '' : ' do setor ' + (sectorLabel || '')}.`;
+    why = `Você recebe porque é ${LEVEL_NAME[a.kind].toLowerCase()}${' do setor ' + (sectorLabel || '')}.`;
     const i = LEVELS.indexOf(a.kind);
     const before = LEVELS.slice(0, i).map(l => LEVEL_NAME[l]);
     if (before.length) facts.push({ title: 'Já avisados', value: before.join(', ') });

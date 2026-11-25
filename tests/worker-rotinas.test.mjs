@@ -130,13 +130,13 @@ test('segundo ciclo com as chaves gravadas não envia nada', { skip: notUtc }, a
   assert.deepEqual(res.sent, []);
 });
 
-test('às 15:05 só o admin recebe (sup e gestor já registrados)', { skip: notUtc }, async () => {
+test('às 15:05 ninguém recebe nada novo: o admin não tem mais aviso de atraso (sup e gestor já registrados)', { skip: notUtc }, async () => {
   const io = fakeIo();
   await runCycle(env, wall(7, 14, 20), io);
   io.posts.length = 0;
   const res = await runCycle(env, wall(7, 15, 5), io);
-  assert.deepEqual(io.posts.map(p => p.email), ['ana@muffatocombr.onmicrosoft.com']);
-  assert.deepEqual(res.sent, ['rt_a|2026-12-07|admin']);
+  assert.deepEqual(io.posts.map(p => p.email), []);
+  assert.deepEqual(res.sent, []);
 });
 
 test('rotina pausada não envia', { skip: notUtc }, async () => {
@@ -195,9 +195,9 @@ test('pendência de ontem escala uma vez', { skip: notUtc }, async () => {
     { period: '2026-12-01' }, { period: '2026-12-02' }, { period: '2026-12-03' }, { period: '2026-12-04' },
     { period: '2026-12-05' }, { period: '2026-12-06' }] })] });
   const r1 = await runCycle(env, wall(8, 9, 0), io);
-  assert.deepEqual(io.posts.map(p => p.email).sort(), ['ana@muffatocombr.onmicrosoft.com', 'gina@muffatocombr.onmicrosoft.com', 'pedro@muffatocombr.onmicrosoft.com']);
-  assert.deepEqual(r1.sent.filter(k => !k.startsWith('resumo:')).sort(), ['rt_a|2026-12-07|admin', 'rt_a|2026-12-07|gestor', 'rt_a|2026-12-07|sup']);
-  assert.match(JSON.stringify(io.posts.find(p => p.email === 'ana@muffatocombr.onmicrosoft.com').card), /ontem, 12:00/);
+  assert.deepEqual(io.posts.map(p => p.email).sort(), ['gina@muffatocombr.onmicrosoft.com', 'pedro@muffatocombr.onmicrosoft.com']);
+  assert.deepEqual(r1.sent.filter(k => !k.startsWith('resumo:')).sort(), ['rt_a|2026-12-07|gestor', 'rt_a|2026-12-07|sup']);
+  assert.match(JSON.stringify(io.posts.find(p => p.email === 'gina@muffatocombr.onmicrosoft.com').card), /ontem, 12:00/);
   const n = io.posts.length;
   await runCycle(env, wall(8, 9, 15), io);
   assert.equal(io.posts.length, n);
@@ -274,9 +274,6 @@ test('cardFor: Adaptive Card 1.4 com botão para a rotina', { skip: notUtc }, ()
   assert.match(g, /Em atraso há 1h30/);
   assert.match(g, /Já avisados/);
   assert.match(g, /Supervisor/);
-  const a = JSON.stringify(cardFor('admin', r, { ...occ, lateMin: 180 }, {}, 'u/', wall(7, 15, 0)));
-  assert.match(a, /Em atraso há 3h/);
-  assert.match(a, /Supervisor, Gestor/);
   const l = JSON.stringify(cardFor('lembrete', { ...r, dueTime: '15:00' }, { period: '2026-12-07', dueAt: wall(7, 15, 0) }, {}, 'u/', wall(7, 14, 0)));
   assert.match(l, /Vence em 1 hora/);
   assert.match(l, /hoje, 15:00/);
@@ -553,7 +550,7 @@ test('demanda: responsável recebe 1 h antes, 30 min antes e no prazo; atraso so
   await runCycle(env, wall(8, 16, 35), io);
   assert.ok(io.posts.slice(4).some(p => p.email === 'gina@muffatocombr.onmicrosoft.com' && /Em atraso há 1h3/.test(JSON.stringify(p.card))), 'gestor às 16:30');
   await runCycle(env, wall(8, 18, 5), io);
-  assert.ok(io.posts.slice(5).some(p => p.email === 'ana@muffatocombr.onmicrosoft.com'), 'admin às 18:00');
+  assert.equal(io.posts.length, 5, 'depois do gestor não há mais aviso: o admin recebe só o resumo');
   const n = io.posts.length;
   await runCycle(env, wall(8, 18, 20), io);
   assert.equal(io.posts.length, n, 'nada se repete');
