@@ -16,7 +16,7 @@ const CARLA = OTHERS.find(u => u.uid === 'c');  // gestor de ql e cv
 const BRUNO = OTHERS.find(u => u.uid === 'b');  // operador de op
 const rot = (id, title, sector, assigneeUid, extra) => ({
   id, title, description: '', sector, assigneeUid, wholeSector: false, frequency: 'diaria', scheduledDays: [],
-  schedule: { mode: 'diaria' }, dueTime: '18:00', remindBeforeMin: 60, escalation: { sup: 0, gestor: 90, admin: 180 },
+  schedule: { mode: 'diaria', weekdaysOnly: false }, dueTime: '18:00', remindBeforeMin: 60, escalation: { sup: 0, gestor: 90, admin: 180 },
   requireEvidence: false, pausedFrom: null, pausedUntil: null,
   createdBy: 'a', createdByName: 'Natanael Correa', createdAt: '2026-12-07T10:00:00Z', completions: [], ...extra,
 });

@@ -14,7 +14,7 @@ const TZ = 'America/Sao_Paulo'; // as regras de prazo leem a hora local (Brasíl
 const HOJE_CEDO = '2026-12-07T10:00:00Z'; // 07:00 em Brasília: hoje conta, nada pendente antes
 const base = (id, title, sector, assigneeUid, extra) => ({
   id, title, description: '', sector, assigneeUid, wholeSector: false, frequency: 'diaria', scheduledDays: [],
-  schedule: { mode: 'diaria' }, dueTime: '18:00', remindBeforeMin: 60, escalation: { sup: 0, gestor: 90, admin: 180 },
+  schedule: { mode: 'diaria', weekdaysOnly: false }, dueTime: '18:00', remindBeforeMin: 60, escalation: { sup: 0, gestor: 90, admin: 180 },
   requireEvidence: false, pausedFrom: null, pausedUntil: null,
   createdBy: 'a', createdByName: 'Natanael Correa', createdAt: HOJE_CEDO, completions: [], ...extra,
 });
@@ -93,7 +93,7 @@ async function goRoutines(page) {
     await page.click('#routines-week-strip [data-agenda-day="3"]');
     await page.waitForTimeout(200);
     assert.ok(await page.$(row('a7')), 'datas fora da quarta 09/12');
-    assert.strictEqual(await text(page, row('a7') + ' .sla'), 'prazo 09:30');
+    assert.match(await text(page, row('a7') + ' .sla'), /vence em 2 dias/);
     await page.click('#routines-week-strip [data-agenda-day="1"]');
     await page.waitForTimeout(200);
   });

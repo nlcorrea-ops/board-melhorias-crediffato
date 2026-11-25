@@ -3930,7 +3930,7 @@
 
 <script type="module">
 // Regras de calendário e prazo das rotinas (os mesmos arquivos que o Worker usa).
-import { occurrences, occursOn, iso as agendaIso, parseIso as agendaParseIso, isHoliday, addDays } from "./rotinas-agenda.js";
+import { occurrences, occursOn, dailyDays, iso as agendaIso, parseIso as agendaParseIso, isHoliday, addDays } from "./rotinas-agenda.js";
 import { SLA_START, normalizeRoutine, recipients, recipientsFor, eligibleFor, isPaused, occurrenceState, hangingOccurrences, todayOccurrence, escalationLevelsReached, alertKey, dueAt, pruneCompletions, alertsForUser } from "./rotinas-sla.js";
 
 // ---------- Verificação de versão publicada ----------
@@ -4722,6 +4722,8 @@ function routineSlaPeriod(r, date){
     return o ? agendaIso(o.date) : null;
   }
   const today = todayMidnight();
+  const aberta = occursOn(sched, today);      // rotina aberta hoje (semanal/mensal): vale a ocorrência do período atual
+  if(aberta) return agendaIso(aberta.date);
   const list = occurrences(sched, addDays(today, -370), today);
   return list.length ? agendaIso(list[list.length - 1].date) : null;
 }
@@ -8098,7 +8100,9 @@ function rtSlaInfo(r, viewDate, now){
     chip = `<span class="sla paused"><i></i>${r.pausedUntil ? `pausada até ${rtDDMM(r.pausedUntil)}` : "pausada"}</span>`;
     small = "sem alertas"; cls = "rt-paused";
   }else if(period > agendaIso(now)){
-    chip = `<span class="sla time"><i></i>${dueTxt}</span>`; small = "";
+    // rotina aberta (semanal/mensal): antes do dia do vencimento mostra quantos dias faltam, a hora só vale no dia
+    chip = `<span class="sla time"><i></i>${st.daysLeft === 1 ? "vence amanhã" : `vence em ${st.daysLeft} dias`}</span>`;
+    small = `${rtDDMM(period)} até ${escapeHtml(r.dueTime)}`;
   }else if(st.state === "late"){
     chip = `<span class="sla late"><i></i>${rtLive("late", st.dueAt, now)}</span>`;
     cls = "rt-late"; esc = rtEscHTML(r, period, now);
@@ -8133,9 +8137,12 @@ function routineCardHTML(r, viewDate){
   // foi o responsável principal cadastrado, mostra quem foi, no mesmo espírito do "Concluído
   // por" já usado nos cartões do board, só que embutido na linha de meta em vez de um selo à parte.
   const showCompletedBy = done && r.wholeSector && completion && completion.byUid && completion.byUid !== r.assigneeUid;
-  const freqLabel = (r.frequency === "semanal" && (r.scheduledDays || []).length)
-    ? `${FREQ_LABEL[r.frequency]} · ${r.scheduledDays.slice().sort().map(d => WEEKDAY_ABBR[d]).join("/")}`
-    : (FREQ_LABEL[r.frequency] || r.frequency);
+  const sched = r.schedule || normalizeRoutine(r).schedule;
+  const dias = ds => ds.slice().sort((a, b) => a - b).map(d => WEEKDAY_ABBR[d]).join("/");
+  let freqLabel;
+  if(sched.mode === "semanal" && (sched.weekdays || []).length) freqLabel = sched.weekdays.length === 1 ? `Semanal · vence ${WEEKDAY_ABBR[sched.weekdays[0]]}` : `Semanal · ${dias(sched.weekdays)}`;
+  else if(sched.mode === "diaria"){ const dd = dailyDays(sched); freqLabel = dd.weekdays.join() === "1,2,3,4,5" ? "Seg–Sex" : (dd.weekdays.length === 7 ? "Todo dia" : dias(dd.weekdays)); }
+  else freqLabel = FREQ_LABEL[r.frequency] || r.frequency;
   const metaParts = [
     sector ? escapeHtml(sector.label) : escapeHtml(r.sector),
     freqLabel,
@@ -8546,6 +8553,14 @@ function routineCompositionHTML(sectorRoutines){
 function isRoutineOnDay(r, date){
   return !!occursOn(r.schedule || normalizeRoutine(r).schedule, date);
 }
+// Na lista do dia: a rotina aberta aparece até ser concluída; concluída em dia anterior ao exibido, some.
+function rtVisibleOnDay(r, date){
+  if(!isRoutineOnDay(r, date)) return false;
+  const { done, completion } = routineStatus(r, date);
+  if(!done || !completion || !completion.at) return true;
+  const at = new Date(completion.at);
+  return agendaIso(new Date(at.getFullYear(), at.getMonth(), at.getDate())) >= agendaIso(date);
+}
 
 // Ordem na agenda de hoje: atrasadas, vencendo, no prazo, feitas, pausadas; depois pelo horário.
 const RT_STATE_RANK = { late: 0, warn: 1, ok: 2, done: 3, paused: 4 };
@@ -8587,7 +8602,7 @@ function renderRoutinesAgenda(){
     const p = routineSlaPeriod(r, selectedDate);
     return p ? RT_STATE_RANK[occurrenceState(r, p, now).state] : 9;
   };
-  const dayRoutines = scoped.filter(r => isRoutineOnDay(r, selectedDate))
+  const dayRoutines = scoped.filter(r => rtVisibleOnDay(r, selectedDate))
     .map(r => ({ r, k: isToday ? rank(r) : 0 }))
     .sort((a, b) => a.k - b.k || (a.r.dueTime || "").localeCompare(b.r.dueTime || "") || (a.r.title || "").localeCompare(b.r.title || ""))
     .map(x => x.r);
