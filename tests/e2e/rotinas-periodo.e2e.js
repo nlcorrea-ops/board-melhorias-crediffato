@@ -31,75 +31,54 @@ const day = (page, i) => page.click(`#routines-week-strip [data-agenda-day="${i}
   await page.click('#main-nav button[data-tab="routines"]');
   await page.waitForTimeout(500);
 
-  await step('segunda: semanal de sexta mostra "vence em 4 dias"; a de segunda e sexta vence hoje', async () => {
-    assert.match(await text(page, row('s1') + ' .rt-sla-col'), /vence em 4 dias/);
-    assert.match(await text(page, row('s1') + ' .rt-sla-col'), /11\/12 até 18:00/);
-    assert.ok(await page.$(row('s2')), 'a de segunda e sexta aparece na segunda');
-    assert.ok(!/vence em/.test(await text(page, row('s2') + ' .rt-sla-col')));
-  });
-  await step('mensal de fim do mês mostra os dias que faltam', async () => {
-    assert.match(await text(page, row('m1') + ' .rt-sla-col'), /vence em 24 dias/);
-  });
-  await step('terça: a de segunda e sexta não aparece; a de sexta segue aberta (contagem a partir de hoje)', async () => {
-    await day(page, 2);
-    assert.ok(!(await page.$(row('s2'))), 'apareceu na terça');
-    assert.match(await text(page, row('s1') + ' .rt-sla-col'), /vence em 4 dias/);
-    await day(page, 4);
-    assert.ok(await page.$(row('s1')), 'a de sexta aberta na quinta');
-  });
-  await step('domingo: a diária de segunda a sexta não aparece', async () => {
+  const aba = v => page.click(`#routines-view-toggle [data-routines-view="${v}"]`).then(() => page.waitForTimeout(300));
+  const grupo = (nome) => text(page, `#routines-periodo-groups .rp-grp:has(.rp-gh:has-text("${nome}"))`);
+
+  await step('aba Diárias: só as diárias; semanal e mensal ficam nas abas delas', async () => {
+    assert.ok(await page.$(row('d1')), 'diária de semana aparece na segunda');
+    for (const id of ['s1', 's2', 'm1']) assert.ok(!(await page.$(row(id))), id + ' apareceu na aba Diárias');
     await day(page, 0);
-    assert.ok(!(await page.$(row('d1'))));
-    assert.ok(!(await page.$(row('s1'))), 'a semanal de sexta não abre no domingo');
-  });
-  await step('concluir a de sexta na segunda grava o período da sexta e ela some na terça', async () => {
+    assert.ok(!(await page.$(row('d1'))), 'a diária de segunda a sexta não aparece no domingo');
     await day(page, 1);
-    await page.click(row('s1') + ' [data-toggle-routine]');
+  });
+  await step('aba Semanais: só as semanais; a de sexta mostra "vence em 4 dias" e a de segunda e sexta vence hoje', async () => {
+    await aba('semana');
+    assert.match(await text(page, '#routines-periodo-head'), /Rotinas semanais/);
+    const nesta = await grupo('Vence nesta semana');
+    assert.match(nesta, /Relatório semanal/); assert.match(nesta, /vence em 4 dias/); assert.match(nesta, /11\/12 até 18:00/);
+    assert.match(await grupo('Vence hoje'), /Dupla de dias/);
+    assert.ok(!/Fechamento mensal|Diária de semana/.test(await text(page, '#routines-periodo-groups')), 'misturou outra frequência');
+  });
+  await step('aba Mensais: só as mensais, com os dias que faltam', async () => {
+    await aba('mes');
+    assert.match(await text(page, '#routines-periodo-head'), /Rotinas mensais/);
+    const neste = await grupo('Vence neste mês');
+    assert.match(neste, /Fechamento mensal/); assert.match(neste, /vence em 24 dias/);
+    assert.ok(!/Relatório semanal|Diária de semana/.test(await text(page, '#routines-periodo-groups')), 'misturou outra frequência');
+  });
+  await step('concluir a de sexta grava o período da sexta e ela passa para "Concluídas"; desfazer reabre', async () => {
+    await aba('semana');
+    await page.click('#routines-periodo-groups .rp-grp:has(.rp-gh:has-text("Vence nesta semana")) [data-routine-row="s1"] [data-toggle-routine]');
     await page.click('#routine-done-submit');
     await page.waitForTimeout(500);
     const r = (await boardDoc(page)).routines.find(x => x.id === 's1');
     assert.strictEqual(r.completions[0].period, '2026-12-11');
-    assert.ok(await page.$(row('s1')), 'no dia da conclusão ainda aparece, marcada');
-    await day(page, 2);
-    assert.ok(!(await page.$(row('s1'))), 'continuou aparecendo na terça');
-  });
-  await step('desfazer no dia da conclusão reabre', async () => {
-    await day(page, 1);
+    assert.ok(!/Relatório semanal/.test(await grupo('Vence nesta semana').catch(() => '')), 'continuou em "Vence nesta semana"');
+    assert.match(await grupo('Concluídas'), /Relatório semanal/);
     page.once('dialog', d => d.accept());
-    await page.click(row('s1') + ' [data-toggle-routine]');
+    await page.click('#routines-periodo-groups .rp-grp:has(.rp-gh:has-text("Concluídas")) [data-routine-row="s1"] [data-toggle-routine]');
     await page.waitForTimeout(500);
     assert.strictEqual((await boardDoc(page)).routines.find(x => x.id === 's1').completions.length, 0);
-    await day(page, 2);
-    assert.ok(await page.$(row('s1')), 'não reabriu');
   });
-  await step('visão Semana: grupos, progresso e cartões', async () => {
-    await day(page, 1);
-    await page.click('#routines-view-toggle [data-routines-view="semana"]');
-    await page.waitForTimeout(300);
-    const head = await text(page, '#routines-periodo-head');
-    assert.match(head, /Semana · 7 a 13 de dezembro/);
-    assert.match(await text(page, '#routines-periodo-prog'), /de \d+ concluídas neste período/);
-    const grupos = await page.$$eval('#routines-periodo-groups .rp-gh h3', h => h.map(x => x.textContent.trim()));
-    assert.ok(grupos.includes('Vence hoje') && grupos.includes('Vence nesta semana'), grupos.join('|'));
-    const nesta = await text(page, '#routines-periodo-groups .rp-grp:has(.rp-gh:has-text("Vence nesta semana"))');
-    assert.match(nesta, /Relatório semanal/); assert.match(nesta, /vence em 4 dias/);
-    assert.match(nesta, /Dupla de dias/);   // a de segunda e sexta tem o vencimento de sexta nesta semana
-  });
-  await step('visão Mês: mensal em "Vence neste mês" e dá para concluir pelo cartão', async () => {
-    await page.click('#routines-view-toggle [data-routines-view="mes"]');
-    await page.waitForTimeout(300);
-    assert.match(await text(page, '#routines-periodo-head'), /Mês · dezembro de 2026/);
-    const neste = await text(page, '#routines-periodo-groups .rp-grp:has(.rp-gh:has-text("Vence neste mês"))');
-    assert.match(neste, /Fechamento mensal/);
+  await step('concluir a mensal pelo cartão', async () => {
+    await aba('mes');
     await page.click('#routines-periodo-groups [data-routine-row="m1"] [data-toggle-routine]');
     await page.click('#routine-done-submit');
     await page.waitForTimeout(500);
     assert.strictEqual((await boardDoc(page)).routines.find(x => x.id === 'm1').completions[0].period, '2026-12-31');
-    assert.ok(!(await page.$('#routines-periodo-groups [data-routine-row="m1"]')), 'concluída continuou na lista');
   });
-  await step('Dia volta à lista do dia', async () => {
-    await page.click('#routines-view-toggle [data-routines-view="agenda"]');
-    await page.waitForTimeout(250);
+  await step('volta para Diárias', async () => {
+    await aba('agenda');
     assert.ok(await page.isVisible('#routines-list-agenda'));
   });
   await step('sem erros de página', async () => assert.deepStrictEqual(errs, []));

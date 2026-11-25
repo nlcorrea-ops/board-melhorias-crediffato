@@ -1262,6 +1262,7 @@
   .rp-gh.late h3{color:var(--sev-critica);}
   .rp-gh.late .n{background:color-mix(in srgb, var(--sev-critica) 22%, transparent); color:var(--sev-critica);}
   .rp-gh.today h3{color:var(--sev-alta);}
+  .rp-gh.done h3{color:var(--st-concluido);}
   .rw-rules{display:grid; grid-template-columns:1fr 1fr; gap:8px;}
   .rw-rules button{display:grid; gap:2px; text-align:left; padding:11px 13px; border-radius:11px; border:1px solid var(--hairline); background:var(--ink-2); color:var(--text-mid); font-family:var(--font-display); cursor:pointer;}
   .rw-rules button b{font-size:13.5px; font-weight:600; color:var(--text-hi);}
@@ -3340,9 +3341,9 @@
       <h2>Rotinas</h2>
       <div style="display:flex; align-items:center; gap:12px; flex-wrap:wrap;">
         <div class="view-toggle" id="routines-view-toggle" role="group" aria-label="Visão de rotinas">
-          <button type="button" data-routines-view="agenda" class="active">Dia</button>
-          <button type="button" data-routines-view="semana">Semana</button>
-          <button type="button" data-routines-view="mes">Mês</button>
+          <button type="button" data-routines-view="agenda" class="active">Diárias</button>
+          <button type="button" data-routines-view="semana">Semanais</button>
+          <button type="button" data-routines-view="mes">Mensais</button>
           <button type="button" data-routines-view="detail">Detalhamento</button>
         </div>
         <button class="add-btn" id="open-add-routine-modal">+ Nova rotina</button>
@@ -8285,7 +8286,7 @@ function rtDeadlinesHTML(scoped, now){
     return (t && t.state === "late") || hangingOccurrences(r, now).length > 0;
   }).length;
   const today = scoped.map(r => ({ r, t: todayOccurrence(r, now) }))
-    .filter(x => x.t && x.t.state !== "paused")
+    .filter(x => x.t && x.t.state !== "paused" && x.t.period === agendaIso(now))
     .sort((a, b) => a.t.dueAt - b.t.dueAt || (a.r.title || "").localeCompare(b.r.title || ""));
   // Agrupa por horário: várias rotinas no mesmo prazo viram uma linha só ("18:00 · 12 rotinas · 3 feitas").
   const groups = [];
@@ -8425,10 +8426,18 @@ function scopedRoutines(){
 }
 
 // Andamento de cada setor no dia: concluídas/total das rotinas do dia e quantas pendências de dias anteriores.
-function rtSectorStats(date){
+function rtSectorStats(date, freq){
   const now = new Date(), stats = {};
   const add = (key) => (stats[key] = stats[key] || { done: 0, total: 0, late: 0 });
-  for(const r of visibleRoutines()){
+  if(freq === "semanal" || freq === "mensal"){          // abas Semanais e Mensais: andamento do período
+    for(const r of visibleRoutines().filter(x => rtKindOf(x) === freq)){
+      const g = periodGroups([r], now, freq === "mensal" ? "mes" : "semana"), st = add(r.sector), all = add("todos");
+      st.total += g.progress.total; all.total += g.progress.total; st.done += g.progress.done; all.done += g.progress.done;
+      st.late += g.groups.atrasadas.length; all.late += g.groups.atrasadas.length;
+    }
+    return stats;
+  }
+  for(const r of visibleRoutines().filter(x => rtKindOf(x) === "dia")){
     const st = add(r.sector), all = add("todos");
     if(isRoutineOnDay(r, date)){
       st.total++; all.total++;
@@ -8471,11 +8480,11 @@ function rtRenderSectorCards(groupEl, items, selectedKey, attr, caption, stats){
   }).join("");
 }
 
-function syncRoutineAreaFilter(groupEl, date){
+function syncRoutineAreaFilter(groupEl, date, freq){
   if(!groupEl) return;
   const options = SECTORS.filter(s => areasForUser().includes(s.key));
   if(state.routineArea !== "todos" && !options.some(s => s.key === state.routineArea)) state.routineArea = "todos";
-  rtRenderSectorCards(groupEl, [{ key: "todos", label: "Todos" }, ...options.map(s => ({ key: s.key, label: s.label }))], state.routineArea, "data-routine-area", "Setor · andamento do dia", rtSectorStats(date || new Date()));
+  rtRenderSectorCards(groupEl, [{ key: "todos", label: "Todos" }, ...options.map(s => ({ key: s.key, label: s.label }))], state.routineArea, "data-routine-area", freq ? "Setor · andamento do período" : "Setor · andamento do dia", rtSectorStats(date, freq || new Date()));
 }
 
 function timeAgo(iso){
@@ -8606,8 +8615,13 @@ function routineCompositionHTML(sectorRoutines){
   `;
 }
 
+// Cada frequência na sua aba: "Diárias" (dias da semana, e também anual e datas, que só aparecem no dia), "Semanais" e "Mensais".
+function rtKindOf(r){
+  const mode = (r.schedule || normalizeRoutine(r).schedule).mode;
+  return mode === "semanal" ? "semanal" : mode === "mensal" ? "mensal" : "dia";
+}
 function isRoutineOnDay(r, date){
-  return !!occursOn(r.schedule || normalizeRoutine(r).schedule, date);
+  return rtKindOf(r) === "dia" && !!occursOn(r.schedule || normalizeRoutine(r).schedule, date);
 }
 // Na lista do dia: a rotina aberta aparece até ser concluída; concluída em dia anterior ao exibido, some.
 function rtVisibleOnDay(r, date){
@@ -8633,7 +8647,7 @@ function renderRoutinesAgenda(){
 
   const hangEl = document.getElementById("routines-hang");
   if(hangEl){
-    hangEl.innerHTML = rtHangHTML(scoped, now);
+    hangEl.innerHTML = rtHangHTML(scoped.filter(r => rtKindOf(r) === "dia"), now);
     wireRoutineListEvents(hangEl);
   }
 
@@ -8678,16 +8692,8 @@ function renderRoutinesAgenda(){
 
   const listEl = document.getElementById("routines-list-agenda");
   if(listEl){
-    // "Para hoje" (diárias e o que vence no dia) separado das rotinas abertas que só vencem nos próximos dias
-    const periodOf = r => routineSlaPeriod(r, selectedDate) || "";
-    const abertas = dayRoutines.filter(r => periodOf(r) > selIso)
-      .sort((a, b) => periodOf(a).localeCompare(periodOf(b)) || (a.dueTime || "").localeCompare(b.dueTime || "") || (a.title || "").localeCompare(b.title || ""));
-    const paraHoje = dayRoutines.filter(r => !(periodOf(r) > selIso));
-    const head = (txt, n, cls) => `<div class="rt-open-h ${cls}"><span>${txt}</span><em>${n}</em></div>`;
     listEl.innerHTML = dayRoutines.length
-      ? (abertas.length ? head(isToday ? "Para hoje" : "Para este dia", paraHoje.length, "") : "")
-        + paraHoje.map(r => routineCardHTML(r, selectedDate)).join("")
-        + (abertas.length ? head("Abertas · vencem nos próximos dias", abertas.length, "open") + abertas.map(r => routineCardHTML(r, selectedDate)).join("") : "")
+      ? dayRoutines.map(r => routineCardHTML(r, selectedDate)).join("")
       : `<div class="admin-list-item">${scoped.length ? "Nada programado para este dia." : "Nenhuma rotina cadastrada ainda."}</div>`;
     listEl.dataset.day = selIso;
     wireRoutineListEvents(listEl);
@@ -8715,15 +8721,17 @@ const RP_GROUPS = [
   { key: "hoje", label: "Vence hoje", cls: "today" },
   { key: "periodo", label: kind => kind === "mes" ? "Vence neste mês" : "Vence nesta semana", cls: "" },
   { key: "adiante", label: "Mais adiante", cls: "" },
+  { key: "feitas", label: "Concluídas neste período", cls: "done" },
 ];
 function renderRoutinesPeriodo(kind){
   const now = new Date();
-  syncRoutineAreaFilter(document.getElementById("routines-periodo-area-filter"), todayMidnight());
-  const scoped = scopedRoutines();
+  const freq = kind === "mes" ? "mensal" : "semanal";
+  syncRoutineAreaFilter(document.getElementById("routines-periodo-area-filter"), todayMidnight(), freq);
+  const scoped = scopedRoutines().filter(r => rtKindOf(r) === freq);
   const g = periodGroups(scoped, now, kind);
   const from = agendaParseIso(g.from), to = agendaParseIso(g.to);
   const eyebrow = kind === "mes" ? `Mês · ${MONTH_NAMES[from.getMonth()]} de ${from.getFullYear()}` : `Semana · ${from.getDate()} a ${to.getDate()} de ${MONTH_NAMES[to.getMonth()]}`;
-  document.getElementById("routines-periodo-head").innerHTML = `<div><p class="agenda-eyebrow">${escapeHtml(eyebrow)}</p><h2 class="agenda-title">${kind === "mes" ? "O que tem este mês" : "O que tem esta semana"}</h2></div>`;
+  document.getElementById("routines-periodo-head").innerHTML = `<div><p class="agenda-eyebrow">${escapeHtml(eyebrow)}</p><h2 class="agenda-title">${kind === "mes" ? "Rotinas mensais" : "Rotinas semanais"}</h2></div>`;
   const { done, total } = g.progress, pct = total ? Math.round(done / total * 100) : 0;
   document.getElementById("routines-periodo-prog").innerHTML = total
     ? `<div class="rp-t"><span><b>${done}</b> de ${total} concluídas neste período</span><span>${pct}%</span></div><div class="rp-bar"><i style="width:${pct}%"></i></div>`
@@ -8735,7 +8743,7 @@ function renderRoutinesPeriodo(kind){
     const label = typeof gr.label === "function" ? gr.label(kind) : gr.label;
     return `<section class="rp-grp"><div class="rp-gh ${gr.cls}"><h3>${label}</h3><span class="n">${items.length}</span></div>`
       + `<div class="routine-list">` + items.map(it => routineCardHTML(it.routine, agendaParseIso(it.period))).join("") + `</div></section>`;
-  }).join("") || `<div class="admin-list-item">${scoped.length ? "Nada pendente neste período." : "Nenhuma rotina cadastrada ainda."}</div>`;
+  }).join("") || `<div class="admin-list-item">${scoped.length ? "Nada pendente neste período." : `Nenhuma rotina ${freq === "mensal" ? "mensal" : "semanal"} cadastrada.`}</div>`;
   wireRoutineListEvents(box);
   rtTickSig = rtLiveSignature(scoped, now);
   rtEnsureTick();

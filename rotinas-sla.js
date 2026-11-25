@@ -267,14 +267,14 @@ export function alertsForUser(user, routines, directory, now) {
 // `kind`: 'semana' (segunda a domingo da semana atual) ou 'mes' (o mês de calendário). Item = { routine, period, dueAt, state }.
 //  atrasadas: pendências vencidas (de qualquer data) · hoje: vence hoje e não concluída ·
 //  periodo: vence depois de hoje até o fim do período (semanal/mensal/anual/datas; os dias futuros das diárias não são listados) ·
-//  adiante: aberta hoje mas com vencimento depois do fim do período.
+//  adiante: aberta hoje mas com vencimento depois do fim do período · feitas: concluídas do período (para poder desfazer).
 // progress = concluídas e total das ocorrências com vencimento dentro do período (sem pausadas nem anteriores a SLA_START).
 export function periodGroups(routines, now, kind) {
   const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
   const from = kind === 'mes' ? new Date(today.getFullYear(), today.getMonth(), 1) : addDays(today, -((today.getDay() + 6) % 7));
   const to = kind === 'mes' ? new Date(today.getFullYear(), today.getMonth() + 1, 0) : addDays(from, 6);
   const todayIso = iso(today), toIso = iso(to);
-  const groups = { atrasadas: [], hoje: [], periodo: [], adiante: [] };
+  const groups = { atrasadas: [], hoje: [], periodo: [], adiante: [], feitas: [] };
   const progress = { done: 0, total: 0 };
   const item = (n, period, state) => ({ routine: n, period, dueAt: dueAt(n, period), state });
   for (const raw of routines || []) {
@@ -286,7 +286,7 @@ export function periodGroups(routines, now, kind) {
       if (period < SLA_START || isPaused(n, period)) continue;
       const st = occurrenceState(n, period, now);
       progress.total++;
-      if (st.done) { progress.done++; continue; }
+      if (st.done) { progress.done++; groups.feitas.push(item(n, period, 'done')); continue; }       // aparecem só no fim, para poder desfazer
       if (period < todayIso) continue;                       // vencida e não feita: já está em "atrasadas"
       if (period === todayIso) groups.hoje.push(item(n, period, st.state));
       else if (n.schedule.mode !== 'diaria') groups.periodo.push(item(n, period, st.state));

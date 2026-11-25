@@ -363,5 +363,6 @@ test('periodGroups: no mês a mensal e a semanal entram em "neste mês"; conclu�
   // semanais de 04/12 (concluída), 11/12 (concluída), 18/12 e 25/12 (25 é feriado: passa para 28/12) + mensal = 5; 2 concluídas
   assert.equal(g.progress.total, 5);
   assert.equal(g.progress.done, 2);
-  assert.deepEqual(periodGroups([], agora, 'mes').groups, { atrasadas: [], hoje: [], periodo: [], adiante: [] });
+  assert.deepEqual(periodGroups([], agora, 'mes').groups, { atrasadas: [], hoje: [], periodo: [], adiante: [], feitas: [] });
+  assert.deepEqual(ids(g.groups.feitas), ['sex:2026-12-04', 'sex:2026-12-11'], 'as concluídas ficam num grupo à parte');
 });
