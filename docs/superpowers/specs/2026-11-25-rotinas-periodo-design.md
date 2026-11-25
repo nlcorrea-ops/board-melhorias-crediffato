@@ -32,10 +32,11 @@ A jornada das rotinas semanais e mensais confunde: elas só aparecem no dia do v
 
 **Diária.** `schedule = { mode: 'diaria', weekdays: number[0..6], skipHolidays: boolean }`. Vale nos dias de `weekdays` e, se `skipHolidays`, fora de feriado. Leitura de dados antigos: sem `weekdays`: `weekdaysOnly === false` (escolha explícita "todo dia") = todos os 7 dias; qualquer outro caso = segunda a sexta com `skipHolidays` ligado. Rotinas antigas sem `schedule` entram no segundo caso (**padrão segunda a sexta**, decisão minha: é pior cobrar atraso inexistente do que não mostrar no sábado; "Seg–Sáb" fica a um clique).
 
-**Regra de ouro: um dia só = aberta até esse dia; vários dias = aparece só em cada um deles.**
-- **Semanal com um dia** (ex.: toda sexta) e **mensal com uma regra de dia** (ex.: fim do mês) ficam **abertas o período todo**: `occursOn(schedule, dia)` devolve a ocorrência (com `date` = dia do vencimento) cuja janela contém `dia`. A janela vai do início do período (segunda-feira; dia 1º) até o vencimento, usando a data da regra **antes** do deslocamento de fim de semana e feriado (como já faz o "aberta o mês todo"). A chave `monthWindow` deixa de ser necessária e é ignorada.
-- **Semanal com vários dias** (ex.: segunda e sexta) e **mensal com vários dias** (ex.: dia 5 e 20) **não têm janela**: a rotina aparece só em cada dia, com prazo nesse mesmo dia (como já é hoje). Rotinas antigas com vários dias continuam exatamente assim.
-- No cadastro, "segunda e sexta" é a frequência **Dias da semana** (a antiga diária com dias marcados), que também aparece só nos dias marcados.
+**Regra de ouro.**
+- **Mensal: sempre aberta, com um dia ou vários.** `occursOn(schedule, dia)` devolve a ocorrência (com `date` = dia do vencimento) cuja janela contém `dia`. A janela do primeiro vencimento do mês começa no dia 1º; a de cada vencimento seguinte começa no dia seguinte ao anterior (dia 5 e 20: a do 5 vai de 1 a 5; a do 20, de 6 a 20). O início usa a data da regra **antes** do deslocamento de fim de semana e feriado. A chave `monthWindow` deixa de ser necessária e é ignorada.
+- **Semanal com um dia** (ex.: toda sexta): aberta a semana toda (da segunda ao vencimento), mesma lógica.
+- **Semanal com vários dias** (ex.: segunda e sexta): **sem janela**; aparece só em cada dia, com prazo nesse mesmo dia (como já é hoje). Rotinas antigas com vários dias continuam exatamente assim. No cadastro novo, "segunda e sexta" é a frequência **Dias da semana**.
+- **Não feita:** passou o vencimento sem concluir, a ocorrência segue visível em "Ficou pendente", atrasada, todo dia, até ser concluída; depois de concluída, some. Os avisos de atraso e o relatório do Head continuam iguais.
 
 **Regras de dia no mensal.** `monthDays` aceita: números 1–31 (31 em mês curto = último dia); `'1u'` primeiro dia útil; `'uu'` último dia útil; `'ul'` último dia do mês (só leitura de dados antigos); e novo `'w<n>-<dia>'`, com n em 1–4 ou `L` (última) e dia 0–6: "2ª segunda" = `'w2-1'`. "Fim do mês" no cadastro grava `'uu'` (nunca passa do mês).
 
@@ -64,11 +65,11 @@ Na aba Rotinas, o seletor passa a ter **Dia · Semana · Mês**. Semana e Mês m
 1. Padrão das diárias antigas: segunda a sexta, pulando feriados.
 2. "Fim do mês" = último dia útil, para nunca passar para o mês seguinte.
 3. O resumo de setor das 08:00 passa a listar a rotina aberta todo dia até ser concluída, com o vencimento ao lado.
-4. Semanal e mensal com **vários dias** aparecem só em cada dia (sem janela aberta). No cadastro novo, "vários dias da semana" é a frequência **Dias da semana**; no mensal, "Adicionar outro dia" fica em "mais opções".
+4. Semanal com **vários dias** aparece só em cada dia (sem janela); no cadastro novo isso é a frequência **Dias da semana**. O mensal com vários dias continua aberto (uma janela por vencimento); "Adicionar outro dia" fica em "mais opções".
 5. Rotinas antigas semanais e mensais passam a ser abertas o período todo automaticamente.
 
 ## Testes
-- Motor: um dia só abre a janela, vários dias não (segunda e sexta: nada na terça a quinta); diária por dia da semana e feriado, com leitura dos formatos antigos; janelas semanal e mensal (um vencimento, vários vencimentos, fim de mês, deslocamento de fim de semana e feriado); regra `w<n>-<dia>`; ocorrência aberta devolvida em todos os dias da janela e `null` fora dela.
+- Motor: semanal com um dia abre a janela e com vários não (segunda e sexta: nada de terça a quinta); mensal com dia 5 e 20 abre uma janela por vencimento; diária por dia da semana e feriado, com leitura dos formatos antigos; janelas semanal e mensal (um vencimento, vários vencimentos, fim de mês, deslocamento de fim de semana e feriado); regra `w<n>-<dia>`; ocorrência aberta devolvida em todos os dias da janela e `null` fora dela.
 - Estados e contagem: dias restantes antes do vencimento, hora no dia, atraso depois; nenhum atraso em dia desmarcado de uma diária.
 - Lista do dia: concluída em dia anterior some; no dia da conclusão aparece; concluir grava o `period` do vencimento.
 - Robô: lembrete e atraso continuam no dia do vencimento; relatório do Head sem mudança de comportamento.
