@@ -8445,7 +8445,7 @@ function rtTabBadges(){
   if(hint) hint.innerHTML = RT_TAB_HINT[state.routinesView] || "";
 }
 const RT_TAB_HINT = {
-  agenda: "<b>Do dia:</b> rotinas feitas em dias certos (todo dia útil, ou seg e qui). Aparecem só nesses dias e o prazo é a hora. Concluiu, sai da lista; passou do prazo, vai para pendentes até ser concluída.",
+  agenda: "<b>Do dia:</b> tudo o que você tem para fazer hoje: as rotinas do dia e, em blocos separados, as semanais e mensais em aberto. Concluiu, sai da lista; passou do prazo, fica em atraso até ser concluída.",
   semana: "<b>Semanais:</b> uma entrega por semana. Fica aberta de segunda até o dia do prazo e mostra quantos dias faltam. Concluiu, sai da lista; passou do prazo, vai para Atrasadas.",
   mes: "<b>Mensais:</b> uma entrega por mês. Fica aberta desde o dia 1º e mostra quantos dias faltam. Concluiu, sai da lista; passou do prazo, vai para Atrasadas.",
   detail: "<b>Detalhamento:</b> andamento por setor e por pessoa.",
@@ -8731,9 +8731,17 @@ function renderRoutinesAgenda(){
 
   const listEl = document.getElementById("routines-list-agenda");
   if(listEl){
-    listEl.innerHTML = dayRoutines.length
-      ? dayRoutines.map(r => routineCardHTML(r, selectedDate)).join("")
-      : `<div class="admin-list-item">${scoped.length ? "Nada programado para este dia." : "Nenhuma rotina cadastrada ainda."}</div>`;
+    // Jornada do operador: abriu, vê tudo o que tem para fazer hoje, em blocos separados (do dia, da semana, do mês).
+    const bloco = (titulo, itens, cls) => itens.length
+      ? `<div class="rt-open-h ${cls}"><span>${titulo}</span><em>${itens.length}</em></div>` + itens.map(it => routineCardHTML(it.routine, agendaParseIso(it.period))).join("") : "";
+    let extra = "";
+    if(isToday){
+      const aFazer = (freq, kind) => { const g = periodGroups(scoped.filter(r => rtKindOf(r) === freq), now, kind); return [...g.groups.atrasadas, ...g.groups.hoje, ...g.groups.periodo]; };
+      extra = bloco("Da semana · em aberto", aFazer("semanal", "semana"), "open") + bloco("Do mês · em aberto", aFazer("mensal", "mes"), "open");
+    }
+    listEl.innerHTML = (dayRoutines.length
+      ? (extra ? `<div class="rt-open-h"><span>Do dia</span><em>${dayRoutines.length}</em></div>` : "") + dayRoutines.map(r => routineCardHTML(r, selectedDate)).join("")
+      : (extra ? "" : `<div class="admin-list-item">${scoped.length ? "Nada programado para este dia." : "Nenhuma rotina cadastrada ainda."}</div>`)) + extra;
     listEl.dataset.day = selIso;
     wireRoutineListEvents(listEl);
   }

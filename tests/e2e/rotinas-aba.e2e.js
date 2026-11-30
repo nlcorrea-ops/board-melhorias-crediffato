@@ -88,7 +88,7 @@ async function goRoutines(page) {
   });
 
   await step('mensal fica na aba Mensais (não na lista do dia); datas no dia marcado', async () => {
-    assert.ok(!(await page.$(row('a6'))), 'mensal apareceu na aba Diárias');
+    assert.match(await text(page, '#routines-list-agenda'), /Do mês · em aberto[\s\S]*Fechamento mensal/i, 'mensal fora do bloco do mês');
     assert.ok(!(await page.$(row('a7'))), 'datas na lista de hoje');
     await page.click('#routines-week-strip [data-agenda-day="3"]');
     await page.waitForTimeout(200);

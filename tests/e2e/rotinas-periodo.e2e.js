@@ -34,10 +34,12 @@ const day = (page, i) => page.click(`#routines-week-strip [data-agenda-day="${i}
   const aba = v => page.click(`#routines-view-toggle [data-routines-view="${v}"]`).then(() => page.waitForTimeout(300));
   const grupo = (nome) => text(page, `#routines-periodo-groups .rp-grp:has(.rp-gh:has-text("${nome}"))`);
 
-  await step('aba Diárias: só as diárias; semanal e mensal ficam nas abas delas', async () => {
+  await step('aba Do dia: o operador vê tudo de hoje, em blocos separados (dia, semana, mês)', async () => {
     assert.ok(await page.$(row('d1')), 'diária de semana aparece na segunda');
     assert.ok(await page.$(row('s2')), 'semanal de segunda e sexta (dias fixos) aparece na aba Do dia');
-    for (const id of ['s1', 'm1']) assert.ok(!(await page.$(row(id))), id + ' apareceu na aba Do dia');
+    const txt = await text(page, '#routines-list-agenda');
+    assert.ok(/DA SEMANA · EM ABERTO/i.test(txt) && /DO MÊS · EM ABERTO/i.test(txt), 'blocos da semana e do mês');
+    assert.ok(txt.indexOf('Relatório semanal') > txt.search(/da semana · em aberto/i), 'semanal fora do bloco dela');
     await day(page, 0);
     assert.ok(!(await page.$(row('d1'))), 'a diária de segunda a sexta não aparece no domingo');
     await day(page, 1);
