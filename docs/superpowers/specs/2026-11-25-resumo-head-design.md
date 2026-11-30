@@ -3,7 +3,7 @@
 Data: 2026-11-25 · Tamanho: mudança pequena/média (robô, uma tela, testes) · Forma escolhida: **A** (tudo no robô, endereço do Head no código)
 
 ## Intenção e porquê
-O admin recebia um aviso individual de atraso 3 horas depois do prazo, item por item. Isso vira ruído para quem também executa (Natanael e Ana). A liderança máxima (o Head, mpreiss) precisa de uma visão **diária e curta** do que ficou para trás, não de alertas picados. Supervisor e gestor continuam sendo avisados na hora, porque são quem cobra o time.
+O admin recebia um aviso individual de atraso 3 horas depois do prazo, item por item. Isso vira ruído para quem também executa (Natanael e Ana). A liderança máxima (o Head) precisa de uma visão **diária e curta** do que ficou para trás, não de alertas picados. Supervisor e gestor continuam sendo avisados na hora, porque são quem cobra o time.
 
 ## Objetivos
 1. Resumo de cada setor passa a sair às **08:00** (seg–sex), em vez de 09:00.
@@ -23,7 +23,7 @@ O admin recebia um aviso individual de atraso 3 horas depois do prazo, item por 
 - `cloudflare-worker-rotinas/dist/worker.js` precisa ser regenerado e conferido pelo teste de paridade.
 
 ## Abordagens consideradas
-- **A (escolhida):** blocos novos no robô; endereço do Head fixo no código (`mpreiss` + domínio padrão do Teams). Mais simples e fácil de testar.
+- **A (escolhida):** blocos novos no robô; endereço do Head no segredo `HEAD_TEAMS_EMAIL`. Mais simples e fácil de testar.
 - B: endereço editável na aba Admin, guardado no banco. Mais telas para algo que quase não muda.
 - C: endereço como segredo do GitHub. Fora do código, mas exige cadastro do segredo e complica os testes.
 
@@ -45,7 +45,7 @@ O admin recebia um aviso individual de atraso 3 horas depois do prazo, item por 
 - *Já concluída (mesmo tarde) às 08:00* não entra: o relatório mostra o que **continua** pendente.
 - Cada item: título, responsável (nomes), data e hora do prazo. Agrupado por setor, na ordem dos setores do board.
 
-**Entrega.** Quando `summaryDue(agora)` for verdadeiro, o robô manda ao endereço `mpreiss@muffatocombr.onmicrosoft.com` uma vez por dia (chave `cabeca|<dia>`). Com itens: cartão "Atrasos de ontem" (ou "de sexta a domingo" na segunda). Sem itens: cartão de sucesso.
+**Entrega.** Quando `summaryDue(agora)` for verdadeiro, o robô manda ao endereço `(segredo HEAD_TEAMS_EMAIL)` uma vez por dia (chave `cabeca|<dia>`). Com itens: cartão "Atrasos de ontem" (ou "de sexta a domingo" na segunda). Sem itens: cartão de sucesso.
 
 **Mensagem de sucesso** (minha proposta de texto, aprovada em tom):
 - Título: **Operação sem atrasos**

@@ -2,7 +2,7 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** Tirar o aviso de atraso do admin, mandar o resumo de setor às 08:00 também aos admins e criar o relatório diário de atrasos do dia anterior para o Head (mpreiss).
+**Goal:** Tirar o aviso de atraso do admin, mandar o resumo de setor às 08:00 também aos admins e criar o relatório diário de atrasos do dia anterior para o Head (e-mail no segredo HEAD_TEAMS_EMAIL).
 
 **Architecture:** A lógica é pura e fica nos módulos compartilhados (`rotinas-sla.js`, `demandas-avisos.js`), usados pelo board e pelo robô. O robô (`cloudflare-worker-rotinas/worker.js`) só decide quem recebe e monta os cartões. O `dist/worker.js` é gerado por `build.mjs`.
 
@@ -14,7 +14,7 @@
 
 - Relógio do robô: `wallNow` = hora de Brasília; módulos leem datas com getters locais.
 - Cada mensagem sai uma vez, por chave gravada no documento de avisos (`deliverKey`). Orçamento: 40 chamadas (Worker) / 400 (Action).
-- Endereço do Head: `mpreiss@muffatocombr.onmicrosoft.com` (`'mpreiss@' + TEAMS_DOMAIN`), fixo no código.
+- Endereço do Head: `(segredo HEAD_TEAMS_EMAIL)` (`'<head>@' + TEAMS_DOMAIN`), fixo no código.
 - Resumo sai de segunda a sexta, a partir das **08:00** até **12:00**.
 - Início dos avisos: `SLA_START = '2026-11-25'` (rotinas), `DEMANDAS_START = '2026-11-24'` (demandas); `LEMBRETE_START` não muda.
 - Texto de sucesso: título **"Operação sem atrasos"**; "Ontem a equipe fechou tudo no prazo: nenhuma rotina ou demanda ficou para trás. Bom trabalho, time!"; na segunda: "De sexta a domingo a equipe fechou tudo no prazo: nenhuma rotina ou demanda ficou para trás."
@@ -93,9 +93,9 @@
 
 **Interfaces:**
 - Consumes: Task 3 (`lateReport`, `lateWindow`, `summaryDue`); `deliverKey(key, list, build)` e `teamsEmailFor`.
-- Produces: `export const HEAD_TEAMS_EMAIL = 'mpreiss@' + TEAMS_DOMAIN`; `export function lateReportCard(report, sectorLabels: Record<string,string>, boardUrl: string, now: Date) -> AdaptiveCard` (com itens: cabeçalho "Atrasos de ontem" ou "Atrasos de sexta a domingo", contador, seções por setor com linhas `row(prazo, 'Attention', título, responsável)`; sem itens: cartão `Good` "Operação sem atrasos" com o texto de sucesso da seção Global Constraints).
+- Produces: `export const HEAD_TEAMS_EMAIL = '<head>@' + TEAMS_DOMAIN`; `export function lateReportCard(report, sectorLabels: Record<string,string>, boardUrl: string, now: Date) -> AdaptiveCard` (com itens: cabeçalho "Atrasos de ontem" ou "Atrasos de sexta a domingo", contador, seções por setor com linhas `row(prazo, 'Attention', título, responsável)`; sem itens: cartão `Good` "Operação sem atrasos" com o texto de sucesso da seção Global Constraints).
 
-- [ ] **Step 1: Write the failing tests** (no padrão `fakeIo`/`wall(dia, hora, min)` já usado; `{ skip: notUtc }`): (a) às 08:00 de terça com uma rotina diária atrasada de ontem, `io.posts` contém uma mensagem para `mpreiss@muffatocombr.onmicrosoft.com` com o título e o setor; (b) sem atraso, a mensagem do Head contém "Operação sem atrasos" e "Ontem a equipe fechou tudo no prazo"; na segunda contém "De sexta a domingo"; (c) uma segunda rodada às 08:05 não repete (mesmo total de posts); (d) às 07:55 nada do Head nem de resumo sai; (e) o resumo de setor às 08:00 chega também a `ana@…` e a `natanael` (role admin) além dos colaboradores do setor, e o texto do rodapé diz "08:00"; (f) setor sem nada continua sem resumo.
+- [ ] **Step 1: Write the failing tests** (no padrão `fakeIo`/`wall(dia, hora, min)` já usado; `{ skip: notUtc }`): (a) às 08:00 de terça com uma rotina diária atrasada de ontem, `io.posts` contém uma mensagem para `(segredo HEAD_TEAMS_EMAIL)` com o título e o setor; (b) sem atraso, a mensagem do Head contém "Operação sem atrasos" e "Ontem a equipe fechou tudo no prazo"; na segunda contém "De sexta a domingo"; (c) uma segunda rodada às 08:05 não repete (mesmo total de posts); (d) às 07:55 nada do Head nem de resumo sai; (e) o resumo de setor às 08:00 chega também a `ana@…` e a `natanael` (role admin) além dos colaboradores do setor, e o texto do rodapé diz "08:00"; (f) setor sem nada continua sem resumo.
 - [ ] **Step 2: Run** `TZ=UTC node --test tests/worker-rotinas.test.mjs` — Expected: FAIL.
 - [ ] **Step 3: Implement.** No bloco do resumo: lista de pessoas = colaboradores do setor (como hoje) **mais** todos os `role === 'admin'` ativos com e-mail; trocar o texto do rodapé para "O resumo sai às 08:00, de segunda a sexta." Depois do laço dos setores, ainda dentro de `if (summaryDue(nowWall))`: `report = lateReport(board, nowWall)` e `deliverKey('cabeca|' + isoDay(nowWall), [{ email: HEAD_TEAMS_EMAIL, name: 'Head' }], () => lateReportCard(report, labels, boardUrl, nowWall))`. Rótulos dos setores vêm de `board.sectors` (`label || key`). Rodar `node cloudflare-worker-rotinas/build.mjs`. Atualizar `docs/rotinas-teams-e-worker.md`.
 - [ ] **Step 4: Run** `node cloudflare-worker-rotinas/build.mjs && TZ=UTC node --test tests/*.test.mjs` — Expected: PASS, incluindo paridade do `dist`.

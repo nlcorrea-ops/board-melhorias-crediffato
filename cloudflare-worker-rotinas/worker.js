@@ -131,7 +131,8 @@ async function saveAvisos(env, io, token, sent, purgaAte) {
 // o início do e-mail do board + @muffatocombr.onmicrosoft.com (padrão da empresa).
 export const TEAMS_DOMAIN = 'muffatocombr.onmicrosoft.com';
 // O Head (liderança máxima) recebe todo dia útil, às 08:00, a lista do que atrasou no dia anterior. Não precisa estar no board.
-export const HEAD_TEAMS_EMAIL = 'mpreiss@' + TEAMS_DOMAIN;
+// E-mail do Head vem do segredo HEAD_TEAMS_EMAIL (fora do código, que é público).
+export const headTeamsEmail = env => String((env && env.HEAD_TEAMS_EMAIL) || '').trim();
 export function teamsEmailFor(person, directory) {
   const u = (person && person.uid && (directory || []).find(x => x && x.uid === person.uid)) || person || {};
   if (u.teamsEmail) return String(u.teamsEmail).trim().toLowerCase();
@@ -608,10 +609,11 @@ export async function runCycle(env, nowWall, rawIo, opts = {}) {
         } catch (e) { if (!error) error = e; }
       }
       // Relatório de atrasos do dia anterior, só para o Head (uma mensagem por dia útil; sem atraso, a de sucesso).
-      try {
+      const head = headTeamsEmail(env);
+      if (head) try {
         const report = lateReport(board, nowWall);
         const labels = Object.fromEntries(sectors.filter(s => s && s.key).map(s => [s.key, s.label || s.key]));
-        await deliverKey('cabeca|' + day, [{ email: HEAD_TEAMS_EMAIL, name: 'Head' }], () => lateReportCard(report, labels, boardUrl, nowWall));
+        await deliverKey('cabeca|' + day, [{ email: head, name: 'Head' }], () => lateReportCard(report, labels, boardUrl, nowWall));
       } catch (e) { if (!error) error = e; }
     }
 

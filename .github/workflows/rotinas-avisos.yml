@@ -40,6 +40,7 @@ jobs:
       FIREBASE_API_KEY: ${{ secrets.FIREBASE_API_KEY }}
       FIREBASE_PROJECT: ${{ secrets.FIREBASE_PROJECT }}
       TEAMS_WEBHOOK_URL: ${{ secrets.TEAMS_WEBHOOK_URL }}
+      HEAD_TEAMS_EMAIL: ${{ secrets.HEAD_TEAMS_EMAIL }}
       BOARD_URL: ${{ secrets.BOARD_URL }}
     steps:
       - uses: actions/checkout@v4

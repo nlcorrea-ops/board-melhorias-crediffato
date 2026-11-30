@@ -17,7 +17,7 @@ const BASE = `https://firestore.googleapis.com/v1/projects/${PROJECT}/databases/
 const HOOK = 'https://hook.example/teams';
 const env = {
   ROBO_EMAIL: 'robo@x.com', ROBO_SENHA: 'senha', FIREBASE_API_KEY: 'k', FIREBASE_PROJECT: PROJECT,
-  TEAMS_WEBHOOK_URL: HOOK, VERIFICA_TOKEN: 'segredo', BOARD_URL: 'https://b.example/board/',
+  TEAMS_WEBHOOK_URL: HOOK, VERIFICA_TOKEN: 'segredo', HEAD_TEAMS_EMAIL: 'head@muffatocombr.onmicrosoft.com', BOARD_URL: 'https://b.example/board/',
 };
 
 const directory = [
@@ -52,7 +52,7 @@ function fakeIo({ routines = [routine()], avisos = null, hookStatus = () => 202,
     }
     if (url === HOOK) {
       // O resumo do dia e o relatório do Head (08:00–12:00, seg–sex) são testados à parte; aqui não entram na conta dos outros avisos.
-      if (!keepSummary && body.email === 'mpreiss@muffatocombr.onmicrosoft.com') { store.heads.push(body); return new Response('', { status: 202 }); }
+      if (!keepSummary && body.email === 'head@muffatocombr.onmicrosoft.com') { store.heads.push(body); return new Response('', { status: 202 }); }
       if (!keepSummary && JSON.stringify(body.card).includes('Resumo do dia')) { store.summaries.push(body); return new Response('', { status: 202 }); }
       store.posts.push(body);
       const s = hookStatus(body);
@@ -515,9 +515,9 @@ test('acao ciclo: erro no ciclo sai 1', { skip: notUtc }, async () => {
 
 test('e-mail do Teams: campo do cadastro tem prioridade; senão início do e-mail + domínio da empresa', async () => {
   const { teamsEmailFor } = await import('../cloudflare-worker-rotinas/worker.js');
-  const dir = [{ uid: 'a', email: 'Ana.G@crediffato.com.br', teamsEmail: 'agspaes@muffatocombr.onmicrosoft.com' }, { uid: 'b', email: 'nlcorrea@crediffato.com.br' }];
-  assert.equal(teamsEmailFor({ uid: 'a', email: 'ana.g@crediffato.com.br' }, dir), 'agspaes@muffatocombr.onmicrosoft.com');
-  assert.equal(teamsEmailFor({ uid: 'b' }, dir), 'nlcorrea@muffatocombr.onmicrosoft.com');
+  const dir = [{ uid: 'a', email: 'Pessoa.A@empresa.com.br', teamsEmail: 'pa.teams@muffatocombr.onmicrosoft.com' }, { uid: 'b', email: 'pessoa.b@empresa.com.br' }];
+  assert.equal(teamsEmailFor({ uid: 'a', email: 'pessoa.a@empresa.com.br' }, dir), 'pa.teams@muffatocombr.onmicrosoft.com');
+  assert.equal(teamsEmailFor({ uid: 'b' }, dir), 'pessoa.b@muffatocombr.onmicrosoft.com');
   assert.equal(teamsEmailFor({ email: 'Fulano@gmail.com' }, []), 'fulano@muffatocombr.onmicrosoft.com');
   assert.equal(teamsEmailFor({}, []), '');
 });
@@ -645,7 +645,7 @@ test('resumo do dia: fim de semana não recebe; setor sem nada para o dia não r
 });
 
 // ---------- relatório de atrasos do dia anterior para o Head ----------
-const HEAD = 'mpreiss@muffatocombr.onmicrosoft.com';
+const HEAD = 'head@muffatocombr.onmicrosoft.com';
 const lateRoutineBoard = () => demandBoard({ customItems: [], dueDates: {}, assignees: {}, stages: {} });
 const doneYesterday = () => routine({ dueTime: '12:00', completions: [{ period: '2026-12-07' }] });
 

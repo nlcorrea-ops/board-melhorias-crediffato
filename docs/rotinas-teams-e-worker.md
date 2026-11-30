@@ -25,7 +25,7 @@ As mensagens são estas:
 - **Lembrete**, antes do prazo, para quem vai executar: o responsável e, se a rotina é do setor inteiro, os demais do setor. Supervisor e gestor não recebem o lembrete (só os admins, que também executam).
 - **Em atraso**, para o supervisor do setor e, depois, para o gestor, nos tempos configurados em cada rotina. O admin não recebe mais aviso de atraso: recebe os resumos abaixo.
 - **Resumo do setor**, de segunda a sexta às 08:00 (até as 12:00, se o robô atrasar): para os colaboradores do setor e para os admins, um por setor que tenha algo para o dia. Setor sem nada não recebe.
-- **Relatório de atrasos do Head**, de segunda a sexta às 08:00: uma mensagem só, para `mpreiss@muffatocombr.onmicrosoft.com`, com a lista do que venceu no dia anterior e continua pendente, por setor (rotinas e demandas juntas). Na segunda-feira cobre sexta, sábado e domingo. Sem atraso, ele recebe "Operação sem atrasos". O endereço está em `HEAD_TEAMS_EMAIL`, no `worker.js`; para trocar, mude ali e rode `node cloudflare-worker-rotinas/build.mjs`.
+- **Relatório de atrasos do Head**, de segunda a sexta às 08:00: uma mensagem só, para `(segredo HEAD_TEAMS_EMAIL)`, com a lista do que venceu no dia anterior e continua pendente, por setor (rotinas e demandas juntas). Na segunda-feira cobre sexta, sábado e domingo. Sem atraso, ele recebe "Operação sem atrasos". O endereço está em `HEAD_TEAMS_EMAIL`, no `worker.js`; para trocar, mude ali e rode `node cloudflare-worker-rotinas/build.mjs`.
 
 **Rotinas semanais e mensais são abertas.** A semanal com um dia só (ex.: toda sexta) e a mensal ficam abertas o período todo (da segunda-feira ou do dia 1º até o vencimento) e aparecem todo dia em "do dia" até serem concluídas, com "vence em N dias". A hora só vale no dia do vencimento: o lembrete de 1 hora antes e o atraso saem nesse dia, como sempre. A semanal com vários dias (ex.: segunda e sexta) aparece só em cada um deles. A frequência **Dias da semana** (a antiga diária) vale só nos dias marcados, de segunda a sexta por padrão, e nos outros dias não conta atraso.
 
@@ -84,6 +84,7 @@ Os segredos ficam guardados no GitHub, escondidos. Nem quem abre o repositório 
 | `FIREBASE_API_KEY` | `AIzaSyBt7bmMF1R8LPCudnU0Qfh5mR4TXAH79lg` (é a chave pública do board, a mesma que está no `index.html`) |
 | `FIREBASE_PROJECT` | `board-crediffato` |
 | `TEAMS_WEBHOOK_URL` | o endereço do Workflow do passo 2 (**URL de HTTP POST**) |
+| `HEAD_TEAMS_EMAIL` | e-mail do Teams do Head (relatório de atrasos das 08:00) |
 | `BOARD_URL` | `https://nlcorrea-ops.github.io/board-melhorias-crediffato/` |
 
 *No fim, a lista **Repository secrets** mostra os seis nomes. Os valores não aparecem, é normal.*
