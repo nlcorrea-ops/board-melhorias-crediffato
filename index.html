@@ -2696,6 +2696,11 @@
   @property --tc{syntax:'<color>'; inherits:true; initial-value:#d40f3a;}
   @property --ang{syntax:'<angle>'; inherits:false; initial-value:0deg;}
   body{--tc:var(--brand-red); transition:--tc .7s ease;}
+  /* 01/12/2026 (decisão do usuário: "troca na hora"): na troca de aba a cor da aba muda junto com a aba, sem o degradê
+     de 0,7 s. Animar --tc, que é herdada pela página toda, recalculava o estilo de milhares de elementos a cada quadro
+     e deixava a troca de aba 30-55% menos fluida (Arquivo e Rotinas ~20 -> ~32 quadros/s). Fora da troca de aba
+     (ex.: tema, ou navegador sem View Transitions) a cor continua com o degradê. */
+  html:active-view-transition body{transition:none !important;}
   body[data-aba="board"]{--tc:var(--op);}
   body[data-aba="backlog"]{--tc:var(--sev-alta);}
   body[data-aba="routines"]{--tc:var(--pa);}
@@ -4487,12 +4492,15 @@ let lastMouseX = -9999, lastMouseY = -9999;
 
 // Pílula deslizante (.seg): posiciona o destaque sob o botão ativo. Roda em cliques, mudança de aba e redimensionamento.
 (function segPill(){
-  const sync = () => document.querySelectorAll(".seg").forEach(el => {
-    const a = el.querySelector(".filter-btn.active");
-    if(!a || !a.offsetWidth){ el.style.setProperty("--o", "0"); return; }
-    el.style.setProperty("--x", a.offsetLeft + "px"); el.style.setProperty("--y", a.offsetTop + "px");
-    el.style.setProperty("--w", a.offsetWidth + "px"); el.style.setProperty("--h", a.offsetHeight + "px"); el.style.setProperty("--o", "1");
-  });
+  // 01/12/2026: mede TODAS as pílulas primeiro e só depois escreve. Ler-escrever-ler intercalado obrigava o navegador
+  // a refazer o layout da página a cada pílula (~20 ms por clique). Só escreve o que mudou. Mesmo resultado na tela.
+  const sync = () => {
+    const medidas = [...document.querySelectorAll(".seg")].map(el => {
+      const a = el.querySelector(".filter-btn.active");
+      return !a || !a.offsetWidth ? {el, v:{"--o":"0"}} : {el, v:{"--x":a.offsetLeft + "px", "--y":a.offsetTop + "px", "--w":a.offsetWidth + "px", "--h":a.offsetHeight + "px", "--o":"1"}};
+    });
+    for(const {el, v} of medidas) for(const k in v) if(el.style.getPropertyValue(k) !== v[k]) el.style.setProperty(k, v[k]);
+  };
   const later = () => { requestAnimationFrame(sync); setTimeout(sync, 80); setTimeout(sync, 400); };
   document.addEventListener("click", later);
   window.addEventListener("resize", later);
