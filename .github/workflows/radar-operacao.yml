@@ -13,6 +13,12 @@ on:
         description: "Quantos testes (1 por minuto)"
         type: string
         default: "14"
+  # O agendamento do GitHub atrasa/pula execuções; quem garante a regularidade é o "Avisos de rotinas (Teams)",
+  # disparado a cada 5 min pelo cron-job.org: cada vez que ele termina, o Radar é chamado. Com a fila abaixo
+  # (1 rodando + 1 esperando), um Radar emenda no outro sem buraco.
+  workflow_run:
+    workflows: ["Avisos de rotinas (Teams)"]
+    types: [completed]
   schedule:
     - cron: "*/15 * * * *"
 
