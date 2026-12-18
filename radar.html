@@ -93,6 +93,7 @@ svg.spark path.l{fill:none;stroke:var(--c);stroke-width:1.8;stroke-dasharray:600
 .login{max-width:380px;margin:12vh auto;padding:26px}.login input{width:100%;margin:6px 0 12px;padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:rgba(0,0,0,.3);color:var(--tx);font:inherit}
 .login p{color:var(--mu);font-size:13px}.erro{color:var(--bad);font-size:13px;min-height:18px}
 input[type=date].btn{color-scheme:dark}
+.embed .wrap{padding-top:8px}.embed .logo{display:none}
 .toast{position:fixed;right:18px;bottom:18px;max-width:380px;padding:14px 16px;border-radius:14px;background:rgba(40,10,18,.92);border:1px solid rgba(255,77,106,.6);
 box-shadow:0 20px 60px rgba(0,0,0,.5);transform:translateY(140%);opacity:0;visibility:hidden;transition:transform .5s cubic-bezier(.2,.9,.2,1.2),opacity .3s,visibility .5s;z-index:5}
 .toast.show{transform:none;opacity:1;visibility:visible}.toast b{color:var(--bad)}
@@ -186,9 +187,10 @@ primeira=false}
 </script>
 <script type="module">
 import {initializeApp} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
-import {getFirestore,doc,onSnapshot} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
+import {getFirestore,doc,onSnapshot,getDoc} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
 import {getAuth,onAuthStateChanged,signInWithEmailAndPassword} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
 const app=initializeApp({apiKey:"AIzaSyBt7bmMF1R8LPCudnU0Qfh5mR4TXAH79lg",authDomain:"board-crediffato.firebaseapp.com",projectId:"board-crediffato",storageBucket:"board-crediffato.firebasestorage.app",messagingSenderId:"1010277250901",appId:"1:1010277250901:web:99e214f915db73f4e161dc"});
+if(new URLSearchParams(location.search).has('embed'))document.body.classList.add('embed');
 const db=getFirestore(app),auth=getAuth(app),$=id=>document.getElementById(id);
 const hojeBrt=()=>new Date(Date.now()-3*3600e3).toISOString().slice(0,10);
 const mesAnt=m=>{const[a,b]=m.split('-').map(Number);return b===1?(a-1)+'-12':a+'-'+String(b-1).padStart(2,'0')};
@@ -211,7 +213,10 @@ for(let i=0;i<l.length;i++){const k=l[i];if(cor[k]){g.fillStyle=cor[k];g.fillRec
 function ouveDia(){if(parar)parar();diaDoc=null;parar=onSnapshot(doc(db,'boards','radar-dia-'+diaSel),s=>{diaDoc=s.exists()?s.data():null;monta()},()=>{})}
 $('dia').value=diaSel;$('dia').max=hojeBrt();$('dia').onchange=()=>{diaSel=$('dia').value||hojeBrt();ouveDia()};
 $('lf').onsubmit=async e=>{e.preventDefault();$('lerr').textContent='';try{await signInWithEmailAndPassword(auth,$('le').value.trim(),$('ls').value)}catch(x){$('lerr').textContent='E-mail ou senha não conferem.'}};
-onAuthStateChanged(auth,u=>{$('login').hidden=!!u;$('app').hidden=!u;if(!u)return;
+onAuthStateChanged(auth,async u=>{$('login').hidden=!!u;$('app').hidden=true;if(!u)return;
+let papel='';try{const p=await getDoc(doc(db,'users',u.uid));papel=p.exists()?p.data().role:''}catch{}
+if(papel!=='admin'){$('login').hidden=false;$('login').innerHTML='<h1><small>Operações Crediffato</small>Radar da operação</h1><p>Acesso só para administradores do board.</p>';return}
+$('app').hidden=false;
 onSnapshot(doc(db,'boards','radar-operacao'),s=>{estado=s.exists()?s.data():{sistemas:{},incidentes:[],eventos:[]};monta()},e=>{$('info').textContent='sem permissão para ler o radar: '+e.code});
 ouveDia();setInterval(()=>{if(diaSel!==hojeBrt()&&$('dia').value===''){diaSel=hojeBrt();ouveDia()}monta()},60000)});
 </script></body></html>
