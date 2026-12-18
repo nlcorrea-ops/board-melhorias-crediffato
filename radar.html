@@ -23,6 +23,7 @@ h1{margin:0;font-size:22px;letter-spacing:.3px;font-weight:650}h1 small{display:
 @keyframes ping{70%{box-shadow:0 0 0 10px rgba(46,230,166,0)}100%{box-shadow:0 0 0 0 rgba(46,230,166,0)}}
 .sp{flex:1}
 .btn{font:inherit;color:var(--tx);background:linear-gradient(180deg,rgba(77,163,255,.18),rgba(77,163,255,.06));border:1px solid rgba(77,163,255,.35);padding:8px 14px;border-radius:10px;cursor:pointer;transition:.2s}
+.btn{min-height:44px}.btn:focus-visible,.card:focus-visible,input:focus-visible{outline:2px solid #fff;outline-offset:2px}
 .btn:hover{transform:translateY(-1px);box-shadow:0 6px 24px rgba(77,163,255,.25)}.btn:disabled{opacity:.6;cursor:default;transform:none}
 .btn.on{border-color:rgba(46,230,166,.5);background:linear-gradient(180deg,rgba(46,230,166,.2),rgba(46,230,166,.05))}
 .hero{display:grid;grid-template-columns:minmax(300px,420px) 1fr;gap:18px;margin-bottom:18px}
@@ -36,23 +37,23 @@ mask-image:radial-gradient(circle,#000 69%,transparent 70%)}
 .blip:after{content:"";position:absolute;inset:-6px;border-radius:50%;border:2px solid var(--c);opacity:0;animation:onda 2.4s ease-out infinite;animation-delay:var(--d)}
 .blip.fora{width:18px;height:18px;margin:-9px 0 0 -9px}.blip.fora:after{animation-duration:1s;opacity:1}
 @keyframes onda{0%{transform:scale(.6);opacity:.9}100%{transform:scale(2.4);opacity:0}}
-.blip span{position:absolute;left:50%;top:18px;transform:translateX(-50%);white-space:nowrap;font-size:10.5px;color:var(--tx);text-shadow:0 1px 4px #000;opacity:.85;pointer-events:none}
+.blip span{position:absolute;left:50%;top:18px;transform:translateX(-50%);white-space:nowrap;font-size:12px;color:var(--tx);text-shadow:0 1px 4px #000;opacity:.85;pointer-events:none}
 .centro{position:absolute;inset:34%;border-radius:50%;display:grid;place-items:center;text-align:center;background:radial-gradient(circle,rgba(5,8,15,.95) 55%,rgba(5,8,15,.4));
 border:1px solid var(--line)}
 .centro .n{font-size:38px;font-weight:700;line-height:1;background:linear-gradient(90deg,var(--ok),var(--acc));-webkit-background-clip:text;background-clip:text;color:transparent}
 .centro.ruim .n{background:linear-gradient(90deg,var(--bad),var(--warn));-webkit-background-clip:text;background-clip:text}
-.centro small{display:block;color:var(--mu);font-size:11px;letter-spacing:1px;text-transform:uppercase;margin-top:4px}
+.centro small{display:block;color:var(--mu);font-size:12px;letter-spacing:1px;text-transform:uppercase;margin-top:4px}
 .kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;padding:14px 18px}
 .kpi{padding:14px;border-radius:14px;background:rgba(255,255,255,.03);border:1px solid var(--line)}
 .kpi .v{font-size:28px;font-weight:700;font-variant-numeric:tabular-nums}.kpi .l{color:var(--mu);font-size:12px}
 .kpi .v.ok{color:var(--ok)}.kpi .v.bad{color:var(--bad)}.kpi .v.warn{color:var(--warn)}
 .mapa{padding:4px 18px 12px;flex:1;display:flex;flex-direction:column;gap:4px;min-height:0}
-.mapa .hd{display:flex;justify-content:space-between;color:var(--mu);font-size:11px;letter-spacing:1px;text-transform:uppercase;margin-bottom:4px}
+.mapa .hd{display:flex;justify-content:space-between;color:var(--mu);font-size:12px;letter-spacing:1px;text-transform:uppercase;margin-bottom:4px}
 .lin{display:grid;grid-template-columns:130px 1fr;gap:10px;align-items:center}.lin span{font-size:12px;color:var(--mu);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .cel{display:grid;grid-template-columns:repeat(60,1fr);gap:2px;height:14px}.cel i{border-radius:2px;background:var(--c);opacity:var(--o);animation:acende .6s ease both;animation-delay:var(--dl)}
 @keyframes acende{from{opacity:0;transform:scaleY(.2)}}
 .ticker{margin:0 18px 16px;padding:10px 14px;border-radius:12px;background:rgba(0,0,0,.25);border:1px solid var(--line);font-size:13px;min-height:42px;display:flex;align-items:center;gap:10px}
-.ticker .t{animation:entra .6s ease}
+.ticker .t{animation:entra .6s ease}.st{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:8px;vertical-align:0;background:var(--c);box-shadow:0 0 8px var(--c)}
 @keyframes entra{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px;margin-bottom:18px}
 .card{padding:14px 16px;border-radius:16px;background:var(--glass);border:1px solid var(--line);backdrop-filter:blur(12px);position:relative;overflow:hidden;
@@ -65,7 +66,7 @@ transition:transform .25s,box-shadow .25s,border-color .4s;animation:surge .5s e
 @keyframes treme{0%,100%{box-shadow:0 0 0 rgba(255,77,106,0)}50%{box-shadow:0 0 28px rgba(255,77,106,.35)}}
 @keyframes brilho{from{background-position:200% 0}to{background-position:-50% 0}}
 .top{display:flex;align-items:center;justify-content:space-between;gap:8px}.nome{font-weight:600;font-size:15px}
-.tag{font-size:11px;padding:3px 9px;border-radius:999px;background:color-mix(in srgb,var(--c) 16%,transparent);color:var(--c);border:1px solid color-mix(in srgb,var(--c) 40%,transparent);white-space:nowrap}
+.tag{font-size:12px;padding:3px 9px;border-radius:999px;background:color-mix(in srgb,var(--c) 16%,transparent);color:var(--c);border:1px solid color-mix(in srgb,var(--c) 40%,transparent);white-space:nowrap}
 .meta{display:flex;justify-content:space-between;color:var(--mu);font-size:12px;margin-top:6px;font-variant-numeric:tabular-nums}
 .meta b{color:var(--tx);font-weight:600}
 svg.spark{width:100%;height:38px;display:block;margin-top:8px;overflow:visible}
@@ -79,7 +80,7 @@ svg.spark path.l{fill:none;stroke:var(--c);stroke-width:1.8;stroke-dasharray:600
 .bar i{position:absolute;left:0;top:0;bottom:0;border-radius:999px;background:linear-gradient(90deg,var(--acc),var(--ok));width:0;transition:width 1.4s cubic-bezier(.2,.8,.2,1)}
 .bar i.abaixo{background:linear-gradient(90deg,var(--warn),var(--bad))}
 .bar u{position:absolute;top:-4px;bottom:-4px;width:2px;background:#fff;opacity:.55;border-radius:2px}
-.row small{display:block;color:var(--mu);font-size:11px}
+.row small{display:block;color:var(--mu);font-size:12px}
 .ev{padding:6px 18px 18px;max-height:440px;overflow:auto}
 .e{display:flex;gap:12px;padding:10px 0;border-bottom:1px solid var(--line);animation:entra .5s ease both}
 .e .dot{width:10px;height:10px;border-radius:50%;margin-top:5px;flex:none;background:var(--c);box-shadow:0 0 10px var(--c)}
@@ -88,7 +89,7 @@ svg.spark path.l{fill:none;stroke:var(--c);stroke-width:1.8;stroke-dasharray:600
 .jornada{padding:8px 18px 18px}.jl{display:grid;grid-template-columns:150px 1fr 64px;gap:12px;align-items:center;padding:5px 0}
 .jl span{font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.jl b{font-size:12px;text-align:right;font-variant-numeric:tabular-nums}
 .jl canvas{width:100%;height:18px;border-radius:5px;background:rgba(255,255,255,.04);display:block}
-.horas{display:grid;grid-template-columns:150px 1fr 64px;gap:12px;color:var(--mu);font-size:10.5px}.horas div{display:flex;justify-content:space-between}
+.horas{display:grid;grid-template-columns:150px 1fr 64px;gap:12px;color:var(--mu);font-size:12px}.horas div{display:flex;justify-content:space-between}
 .leg{display:flex;gap:14px;flex-wrap:wrap;color:var(--mu);font-size:12px;padding:0 18px 6px}.leg i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px;vertical-align:-1px}
 .login{max-width:380px;margin:12vh auto;padding:26px}.login input{width:100%;margin:6px 0 12px;padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:rgba(0,0,0,.3);color:var(--tx);font:inherit}
 .login p{color:var(--mu);font-size:13px}.erro{color:var(--bad);font-size:13px;min-height:18px}
@@ -97,17 +98,19 @@ input[type=date].btn{color-scheme:dark}
 .toast{position:fixed;right:18px;bottom:18px;max-width:380px;padding:14px 16px;border-radius:14px;background:rgba(40,10,18,.92);border:1px solid rgba(255,77,106,.6);
 box-shadow:0 20px 60px rgba(0,0,0,.5);transform:translateY(140%);opacity:0;visibility:hidden;transition:transform .5s cubic-bezier(.2,.9,.2,1.2),opacity .3s,visibility .5s;z-index:5}
 .toast.show{transform:none;opacity:1;visibility:visible}.toast b{color:var(--bad)}
+@media (max-width:600px){.kpis{grid-template-columns:1fr 1fr}.kpi .v{font-size:22px}.jl,.horas{grid-template-columns:92px 1fr 46px;gap:8px}.horas div span:nth-child(even){visibility:hidden}.lin{grid-template-columns:92px 1fr}}
 @media (max-width:900px){.hero,.cols{grid-template-columns:1fr}.row{grid-template-columns:110px 1fr 60px}}
+body.oculto *,body.oculto *:before,body.oculto *:after{animation-play-state:paused!important}
 @media (prefers-reduced-motion:reduce){*,*:before,*:after{animation:none!important;transition:none!important}}
 </style></head><body>
 <div class="panel login" id="login" hidden><h1><small>Operações Crediffato</small>Radar da operação</h1><p>Entre com o mesmo login do board.</p><form id="lf"><input id="le" type="email" placeholder="e-mail" autocomplete="username" required><input id="ls" type="password" placeholder="senha" autocomplete="current-password" required><div class="erro" id="lerr"></div><button class="btn" style="width:100%">Entrar</button></form></div>
 <div class="wrap" id="app" hidden>
 <header><div class="logo"><i></i></div><h1><small>Operações Crediffato</small>Radar da operação</h1>
 <span class="live"><b id="liveDot"></b><span id="info">conectando…</span></span><span class="sp"></span>
-<button class="btn" id="som">🔔 Ativar som</button><input type="date" id="dia" class="btn" title="Ver a linha do tempo de outro dia"></header>
+<button class="btn" id="som" aria-pressed="false"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true" style="vertical-align:-3px;margin-right:6px"><path d="M8 2a4 4 0 0 0-4 4v2.5L2.8 11h10.4L12 8.5V6a4 4 0 0 0-4-4ZM6.5 13a1.5 1.5 0 0 0 3 0" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/></svg><span>Ativar som</span></button><label style="display:contents"><span style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)">Dia da jornada</span><input type="date" id="dia" class="btn" title="Ver a linha do tempo de outro dia"></label></header>
 
 <section class="hero">
-<div class="panel"><h2>Varredura ao vivo</h2><div class="radar" id="radar">
+<div class="panel"><h2>Varredura ao vivo</h2><div class="radar" id="radar" role="img" aria-label="Radar com um ponto por sistema; vermelho = fora do ar">
 <svg class="base" viewBox="0 0 100 100"><defs><radialGradient id="rg"><stop offset="0" stop-color="#2ee6a6" stop-opacity=".10"/><stop offset="1" stop-color="#2ee6a6" stop-opacity="0"/></radialGradient></defs>
 <circle cx="50" cy="50" r="49" fill="url(#rg)" stroke="rgba(46,230,166,.35)" stroke-width=".4"/>
 <circle cx="50" cy="50" r="36" fill="none" stroke="rgba(46,230,166,.2)" stroke-width=".3" stroke-dasharray="1 1.5"/>
@@ -121,7 +124,7 @@ box-shadow:0 20px 60px rgba(0,0,0,.5);transform:translateY(140%);opacity:0;visib
 <div class="kpi"><div class="v" id="kResp">–</div><div class="l">tempo médio de resposta</div></div>
 <div class="kpi"><div class="v" id="kInc">–</div><div class="l">quedas no mês</div></div>
 <div class="kpi"><div class="v" id="kFora">–</div><div class="l">minutos fora no mês</div></div></div>
-<div class="mapa"><div class="hd"><span>Pulso da última hora · cada quadradinho = 1 min</span><span>agora →</span></div><div id="mapa"></div></div><div class="ticker" id="ticker"><span class="t">Aguardando a primeira varredura…</span></div></div>
+<div class="mapa"><div class="hd"><span>Pulso da última hora · cada quadradinho = 1 min</span><span>agora →</span></div><div id="mapa"></div></div><div class="ticker" id="ticker" role="status" aria-live="polite"><span class="t">Aguardando a primeira varredura…</span></div></div>
 </section>
 
 <section class="panel" style="margin-bottom:18px"><h2 id="jT">Jornada do dia</h2><div class="leg"><span><i style="background:var(--ok)"></i>no ar</span><span><i style="background:var(--warn)"></i>lento</span><span><i style="background:var(--bad)"></i>falhou</span><span><i style="background:rgba(255,255,255,.08)"></i>sem teste</span></div>
@@ -133,7 +136,7 @@ box-shadow:0 20px 60px rgba(0,0,0,.5);transform:translateY(140%);opacity:0;visib
 <div class="panel"><h2>Linha do tempo</h2><div class="ev" id="ev"></div></div>
 </section>
 </div>
-<div class="toast" id="toast"></div>
+<div class="toast" id="toast" role="alert"></div>
 <script>
 const $=id=>document.getElementById(id);let somOk=false,foraAntes=new Set(),primeira=true,ultimoEv='';
 const COR={ok:'var(--ok)',lento:'var(--warn)',instavel:'var(--warn)',fora:'var(--bad)',aguardando:'var(--mu)'};
@@ -143,7 +146,7 @@ const hora=i=>i?new Date(i).toLocaleString('pt-BR',{day:'2-digit',month:'2-digit
 const MES=m=>{const[a,b]=m.split('-');return['jan','fev','mar','abr','mai','jun','jul','ago','set','out','nov','dez'][b-1]+'/'+a};
 function bip(n=1){try{const a=new AudioContext();for(let i=0;i<n;i++){const o=a.createOscillator(),g=a.createGain();o.type='triangle';o.frequency.setValueAtTime(880,a.currentTime+i*.35);o.frequency.exponentialRampToValueAtTime(520,a.currentTime+i*.35+.3);
 g.gain.setValueAtTime(.0001,a.currentTime+i*.35);g.gain.exponentialRampToValueAtTime(.25,a.currentTime+i*.35+.02);g.gain.exponentialRampToValueAtTime(.0001,a.currentTime+i*.35+.32);o.connect(g);g.connect(a.destination);o.start(a.currentTime+i*.35);o.stop(a.currentTime+i*.35+.34)}setTimeout(()=>a.close(),n*400+200)}catch{}}
-$('som').onclick=()=>{somOk=!somOk;$('som').classList.toggle('on',somOk);$('som').textContent=somOk?'🔔 Som ativo':'🔔 Ativar som';if(somOk)bip(1)};
+$('som').onclick=()=>{somOk=!somOk;$('som').classList.toggle('on',somOk);$('som').setAttribute('aria-pressed',somOk);$('som').querySelector('span').textContent=somOk?'Som ativo':'Ativar som';if(somOk)bip(1)};
 
 function conta(el,alvo,fmt){const de=parseFloat(el.dataset.v||0),t0=performance.now();el.dataset.v=alvo;(function f(t){const k=Math.min(1,(t-t0)/900),e=1-Math.pow(1-k,3);el.textContent=fmt(de+(alvo-de)*e);if(k<1)requestAnimationFrame(f)})(t0)}
 function spark(h){const v=h.slice(-60);if(v.length<2)return'<svg class="spark"></svg>';const mx=Math.max(400,...v.filter(x=>x>=0));const W=240,H=34,st=W/59;
@@ -151,6 +154,7 @@ let d='',area='';v.forEach((x,i)=>{const X=(i+60-v.length)*st,Y=x<0?H:H-(x/mx)*(
 const ini=((60-v.length)*st).toFixed(1);area=d+'L'+W+' '+H+'L'+ini+' '+H+'Z';
 const falhas=v.map((x,i)=>x<0?'<rect x="'+((i+60-v.length)*st-1.5).toFixed(1)+'" y="0" width="3" height="'+H+'" fill="var(--bad)" opacity=".55" rx="1"/>':'').join('');
 return'<svg class="spark" viewBox="0 0 '+W+' '+H+'" preserveAspectRatio="none"><path d="'+area+'" fill="var(--c)" opacity=".08"/>'+falhas+'<path class="l'+(primeira?'':' fixo')+'" d="'+d+'"/></svg>'}
+document.addEventListener('visibilitychange',()=>document.body.classList.toggle('oculto',document.hidden));
 function toast(t){const e=$('toast');e.innerHTML=t;e.classList.add('show');clearTimeout(e._t);e._t=setTimeout(()=>e.classList.remove('show'),9000)}
 function render(d){$('liveDot').style.background=d.redeLocalFora?'var(--warn)':'var(--ok)';
 $('info').textContent=(d.redeLocalFora?'internet deste PC fora · ':'ao vivo · ')+'última varredura '+(d.ultimaRodada?new Date(d.ultimaRodada).toLocaleTimeString('pt-BR'):'—');
@@ -173,10 +177,10 @@ $('mapa').innerHTML=[...S].sort((a,b)=>a.nome.localeCompare(b.nome)).map(s=>{con
 return '<div class="lin"><span title="'+esc(s.nome)+'">'+esc(s.nome)+'</span><div class="cel">'+Array.from({length:60},(_,k)=>{const v=k<pad?null:h[k-pad];
 const c=v===null?'rgba(255,255,255,.05)':v<0?'var(--bad)':v>8000?'var(--warn)':'var(--ok)',o=v===null?1:v<0?1:(.35+Math.min(.65,v/2500));
 return '<i style="--c:'+c+';--o:'+o.toFixed(2)+';--dl:'+(primeira?k*12:0)+'ms"></i>'}).join('')+'</div></div>'}).join('');
-const ev=d.eventos||[];if(ev[0]&&ev[0].em+ev[0].id!==ultimoEv){ultimoEv=ev[0].em+ev[0].id;$('ticker').innerHTML='<span class="t">'+(ev[0].tipo==='caiu'?'🔴 ':'🟢 ')+esc(ev[0].texto)+' <span style="color:var(--mu)">· '+hora(ev[0].em)+'</span></span>'}
+const ev=d.eventos||[];if(ev[0]&&ev[0].em+ev[0].id!==ultimoEv){ultimoEv=ev[0].em+ev[0].id;$('ticker').innerHTML='<span class="t">'+'<i class="st" style="--c:'+(ev[0].tipo==='caiu'?'var(--bad)':'var(--ok)')+'"></i>'+esc(ev[0].texto)+' <span style="color:var(--mu)">· '+hora(ev[0].em)+'</span></span>'}
 else if(!ev.length)$('ticker').innerHTML='<span class="t">✨ Nenhuma queda registrada. Tudo sob controle.</span>';
 const ord=[...S].sort((a,b)=>(b.situacao==='fora')-(a.situacao==='fora')||a.nome.localeCompare(b.nome));
-$('grid').innerHTML=ord.map((s,i)=>'<div class="card '+s.situacao+'" style="--c:'+COR[s.situacao]+';--i:'+(primeira?i:0)+'"><div class="top"><span class="nome">'+esc(s.nome)+'</span><span class="tag">'+NOME[s.situacao]+'</span></div>'
+$('grid').innerHTML=ord.map((s,i)=>'<div class="card '+s.situacao+'" tabindex="0" aria-label="'+esc(s.nome)+': '+NOME[s.situacao]+'" style="--c:'+COR[s.situacao]+';--i:'+(primeira?i:0)+'"><div class="top"><span class="nome">'+esc(s.nome)+'</span><span class="tag">'+NOME[s.situacao]+'</span></div>'
 +'<div class="meta"><span>'+(s.ultimo?(s.ultimo.ok?'<b>'+s.ultimo.ms+' ms</b>':'<b style="color:var(--bad)">'+esc(s.ultimo.erro)+'</b>'):'—')+'</span><span>mês <b>'+s.sla.mes.pct.toFixed(2)+'%</b></span></div>'+spark(s.hist||[])+'</div>').join('');
 $('slaT').textContent='Disponibilidade · '+MES(d.mes)+' (anterior '+MES(d.mesAnterior)+')';
 const esc100=p=>Math.max(0,Math.min(100,(p-90)*10));// escala 90%→100% para mostrar diferença pequena
@@ -207,7 +211,7 @@ jornada(S)}
 function jornada(S){$('jT').textContent='Jornada de '+diaSel.split('-').reverse().join('/');const L=(diaDoc&&diaDoc.linhas)||{};
 const cor={o:'#2ee6a6',l:'#ffb547',x:'#ff4d6a'};
 $('jor').innerHTML=S.map(s=>{const l=L[s.id]||'',tst=[...l].filter(c=>c!=='-').length,okc=[...l].filter(c=>c==='o'||c==='l').length;
-return '<div class="jl"><span title="'+s.nome+'">'+s.nome+'</span><canvas data-id="'+s.id+'" width="1440" height="18"></canvas><b>'+(tst?(okc/tst*100).toFixed(1)+'%':'—')+'</b></div>'}).join('');
+return '<div class="jl"><span title="'+s.nome+'">'+s.nome+'</span><canvas role="img" aria-label="Jornada de '+s.nome+'" data-id="'+s.id+'" width="1440" height="18"></canvas><b>'+(tst?(okc/tst*100).toFixed(1)+'%':'—')+'</b></div>'}).join('');
 document.querySelectorAll('#jor canvas').forEach(c=>{const g=c.getContext('2d'),l=L[c.dataset.id]||'';for(let h=1;h<24;h++){g.fillStyle='rgba(255,255,255,.06)';g.fillRect(h*60,0,1,18)}
 for(let i=0;i<l.length;i++){const k=l[i];if(cor[k]){g.fillStyle=cor[k];g.fillRect(i,k==='x'?0:3,k==='x'?2:1,k==='x'?18:12)}}})}
 function ouveDia(){if(parar)parar();diaDoc=null;parar=onSnapshot(doc(db,'boards','radar-dia-'+diaSel),s=>{diaDoc=s.exists()?s.data():null;monta()},()=>{})}
