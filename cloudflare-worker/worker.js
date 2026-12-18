@@ -59,6 +59,18 @@ async function isValidFirebaseSession(idToken, env){
   return !!(data && Array.isArray(data.users) && data.users.length > 0);
 }
 
+// v80 do Robô local: a IA de chamados do robô entra com uma chave própria (segredo ROBO_IA_CHAVE do Worker, guardada também
+// no cofre do robô), sem precisar de conta do board. Sem o segredo configurado, esse caminho fica desligado.
+async function isValidRoboChave(chave, env){
+  const k = env.ROBO_IA_CHAVE;
+  if(!k || typeof chave !== "string" || chave.length < 16) return false;
+  const enc = new TextEncoder();
+  const [a, b] = await Promise.all([crypto.subtle.digest("SHA-256", enc.encode(chave)), crypto.subtle.digest("SHA-256", enc.encode(k))]);
+  const x = new Uint8Array(a), y = new Uint8Array(b); let d = 0;
+  for(let i = 0; i < x.length; i++) d |= x[i] ^ y[i];
+  return d === 0;
+}
+
 async function callGroq(env, payload){
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), GROQ_TIMEOUT_MS);
@@ -113,12 +125,12 @@ export default {
         return new Response("Invalid JSON", { status: 400, headers: corsHeaders() });
       }
 
-      const { idToken, messages, model, stream, temperature, max_tokens, reasoning_effort } = body || {};
+      const { idToken, roboChave, messages, model, stream, temperature, max_tokens, reasoning_effort } = body || {};
       if(!Array.isArray(messages) || !model){
         return new Response("Missing fields", { status: 400, headers: corsHeaders() });
       }
 
-      const authorized = await isValidFirebaseSession(idToken, env);
+      const authorized = roboChave ? await isValidRoboChave(roboChave, env) : await isValidFirebaseSession(idToken, env);
       if(!authorized){
         return new Response("Unauthorized", { status: 401, headers: corsHeaders() });
       }
