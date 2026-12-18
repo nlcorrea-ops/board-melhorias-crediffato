@@ -1,0 +1,159 @@
+// Radar da operação na nuvem (GitHub Actions), sem depender do PC de ninguém.
+// Cada execução faz RADAR_RODADAS testes (padrão 14), um por minuto; o agendamento a cada 15 min emenda uma execução na outra.
+// Teste = abrir o endereço do sistema (sem login): resposta HTTP < 500 = no ar. Queda = 2 testes seguidos com falha; volta = 1 bom.
+// Se a rede do próprio Actions falhar (referências fora também), a rodada não conta.
+// Grava no Firestore (mesma conta do robô de rotinas):
+//   boards/radar-operacao        estado atual, últimos testes, incidentes e eventos (o que a página do Radar mostra)
+//   boards/radar-dia-AAAA-MM-DD  linha do tempo do dia: 1 letra por minuto por sistema (o = no ar, l = lento, x = falhou, - = sem teste)
+// Opcional: RADAR_ALERTA_EMAILS (e-mails do Teams separados por vírgula) recebem cartão na queda e na volta, pelo mesmo webhook das rotinas.
+// Uso: TZ=UTC node cloudflare-worker-rotinas/radar-nuvem.mjs [rodadas]
+import { fileURLToPath } from 'node:url';
+import { toFs, fromFs } from './worker.js';
+
+export const SISTEMAS = [
+  { id: 'crm', nome: 'SmartNX CRM', url: 'https://crediffato.smartnx.io/crm/', limite: 98 },
+  { id: 'suite', nome: 'NX Suite', url: 'https://nxsuite.smartnx.io/', limite: 98 },
+  { id: 'metrics', nome: 'NX Metrics', url: 'https://metrics.smartnx.io/', limite: 98 },
+  { id: 'helpdesk', nome: 'NX Helpdesk', url: 'https://supermuffatohelpdesk.smartnx.io/', limite: 98 },
+  { id: 'sippulse', nome: 'SipPulse (VoIP)', url: 'http://nxvoip.smartnx.io:8080/', limite: 98 },
+  { id: 'cobransaas', nome: 'CobranSaaS', url: 'https://crediffato.cobransaas.com.br/', limite: 95 },
+  { id: 'checkgo', nome: 'CheckGo Totem', url: 'https://checkgo-manager.mob4pay.com/', limite: 95 },
+  { id: 'myinsights', nome: 'MyInsights (MGITECH)', url: 'https://myinsights.com.br/', limite: 95 },
+  { id: 'rpe', nome: 'RPE Chamados', url: 'https://rpetech.atlassian.net/', limite: 95 },
+  { id: 'smartjira', nome: 'Smart Chamados', url: 'https://smartnx.atlassian.net/', limite: 95 },
+  { id: 'glpi', nome: 'GLPI Muffato', url: 'https://suporte.muffato.com.br/', limite: 95 },
+  { id: 'site', nome: 'Site Crediffato', url: 'https://www.crediffato.com.br/', limite: 95 },
+];
+const REFERENCIAS = ['https://www.google.com/generate_204', 'https://www.cloudflare.com/cdn-cgi/trace'];
+export const DOC_ESTADO = 'radar-operacao';
+const TIMEOUT_MS = 15000, LENTO_MS = 8000, FALHAS_QUEDA = 2, BRT_MIN = -180;
+
+export async function testar(url, fetchFn, timeout = TIMEOUT_MS) {
+  const t0 = Date.now(), ac = new AbortController(), tm = setTimeout(() => ac.abort(), timeout);
+  try {
+    const r = await fetchFn(url, { method: 'GET', redirect: 'manual', signal: ac.signal, headers: { 'User-Agent': 'radar-crediffato' } });
+    try { await r.body?.cancel(); } catch {}
+    return { ok: r.status < 500, codigo: r.status, ms: Date.now() - t0, erro: r.status >= 500 ? 'HTTP ' + r.status : '' };
+  } catch (e) {
+    const c = e && e.cause && e.cause.code;
+    return { ok: false, codigo: 0, ms: Date.now() - t0, erro: ac.signal.aborted ? `sem resposta em ${timeout / 1000} s` : String(c || (e && e.message) || e).slice(0, 120) };
+  } finally { clearTimeout(tm); }
+}
+
+// dia e minuto em Brasília (a linha do tempo é da jornada daqui)
+export function brt(d) {
+  const b = new Date(d.getTime() + BRT_MIN * 60000);
+  return { dia: b.toISOString().slice(0, 10), minuto: b.getUTCHours() * 60 + b.getUTCMinutes() };
+}
+export const letra = r => !r ? '-' : !r.ok ? 'x' : r.ms > LENTO_MS ? 'l' : 'o';
+export function marcaMinuto(linha, minuto, c) {
+  const s = (linha || '').padEnd(1440, '-');
+  return s.slice(0, minuto) + c + s.slice(minuto + 1);
+}
+
+// aplica uma rodada no estado; devolve os eventos novos (caiu/voltou)
+export function aplicarRodada(estado, res, em, sistemas = SISTEMAS) {
+  estado.sistemas = estado.sistemas || {}; estado.incidentes = estado.incidentes || []; estado.eventos = estado.eventos || [];
+  const novos = [];
+  sistemas.forEach((s, i) => {
+    const r = res[i], st = estado.sistemas[s.id] || { situacao: 'ok', falhas: 0 };
+    st.nome = s.nome; st.limite = s.limite; st.ultimo = { em, ok: r.ok, ms: r.ms, codigo: r.codigo, erro: r.erro };
+    st.hist = [...(st.hist || []), r.ok ? r.ms : -1].slice(-60);
+    if (r.ok) {
+      if (st.situacao === 'fora') {
+        const inc = estado.incidentes.find(x => x.id === s.id && !x.fim);
+        if (inc) { inc.fim = em; inc.minutos = Math.max(1, Math.round((Date.parse(em) - Date.parse(inc.inicio)) / 60000)); }
+        novos.push({ em, id: s.id, nome: s.nome, tipo: 'voltou', texto: `${s.nome} voltou${inc ? ` (fora ${inc.minutos} min)` : ''}` });
+      }
+      st.situacao = r.ms > LENTO_MS ? 'lento' : 'ok'; st.falhas = 0;
+    } else {
+      st.falhas = (st.falhas || 0) + 1;
+      if (st.situacao !== 'fora' && st.falhas >= FALHAS_QUEDA) {
+        st.situacao = 'fora';
+        const inicio = new Date(Date.parse(em) - (FALHAS_QUEDA - 1) * 60000).toISOString();
+        estado.incidentes.unshift({ id: s.id, nome: s.nome, inicio, fim: null, erro: r.erro });
+        novos.push({ em, id: s.id, nome: s.nome, tipo: 'caiu', texto: `${s.nome} fora do ar: ${r.erro}` });
+      } else if (st.situacao !== 'fora') st.situacao = 'instavel';
+    }
+    estado.sistemas[s.id] = st;
+  });
+  estado.incidentes = estado.incidentes.slice(0, 400);
+  estado.eventos = [...novos.slice().reverse(), ...estado.eventos].slice(0, 200);
+  estado.ultimaRodada = em;
+  return novos;
+}
+
+// ---------- Firestore ----------
+const base = env => `https://firestore.googleapis.com/v1/projects/${env.FIREBASE_PROJECT || 'board-crediffato'}/databases/(default)/documents/boards`;
+async function entrar(env, f) {
+  const r = await f(`https://identitytoolkit.googleapis.com/v1/accounts:signInWithPassword?key=${env.FIREBASE_API_KEY}`,
+    { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email: env.ROBO_EMAIL, password: env.ROBO_SENHA, returnSecureToken: true }) });
+  if (!r.ok) throw new Error('login do robô recusado (' + r.status + ')');
+  return (await r.json()).idToken;
+}
+async function ler(env, f, tk, id) {
+  const r = await f(`${base(env)}/${id}`, { headers: { Authorization: 'Bearer ' + tk } });
+  if (r.status === 404) return null;
+  if (!r.ok) throw new Error(`leitura de ${id}: ${r.status}`);
+  return fromFs({ mapValue: { fields: (await r.json()).fields || {} } });
+}
+async function gravar(env, f, tk, id, obj) {
+  const fields = toFs(obj).mapValue.fields;
+  const mask = Object.keys(fields).map(k => 'updateMask.fieldPaths=' + encodeURIComponent(k)).join('&');
+  const r = await f(`${base(env)}/${id}?${mask}`, { method: 'PATCH', headers: { Authorization: 'Bearer ' + tk, 'Content-Type': 'application/json' }, body: JSON.stringify({ fields }) });
+  if (!r.ok) throw new Error(`gravação de ${id}: ${r.status}`);
+}
+
+function cartao(ev, boardUrl) {
+  const cor = ev.tipo === 'caiu' ? 'Attention' : 'Good';
+  return { type: 'AdaptiveCard', $schema: 'http://adaptivecards.io/schemas/adaptive-card.json', version: '1.4', body: [
+    { type: 'TextBlock', text: ev.tipo === 'caiu' ? '🔴 Radar da operação: sistema fora do ar' : '🟢 Radar da operação: sistema voltou', weight: 'Bolder', size: 'Medium', color: cor, wrap: true },
+    { type: 'TextBlock', text: ev.texto, wrap: true },
+    { type: 'TextBlock', text: new Date(ev.em).toLocaleString('pt-BR', { timeZone: 'America/Sao_Paulo' }), isSubtle: true, spacing: 'None' }],
+    actions: boardUrl ? [{ type: 'Action.OpenUrl', title: 'Abrir o Radar', url: boardUrl.replace(/\/[^/]*$/, '/') + 'radar.html' }] : [] };
+}
+
+export async function executar(env, { rodadas = 14, intervaloMs = 60000, fetch: f = globalThis.fetch, agora = () => new Date(), dorme = ms => new Promise(r => setTimeout(r, ms)), log = console.log } = {}) {
+  let tk = await entrar(env, f), tkEm = Date.now();
+  const estado = (await ler(env, f, tk, DOC_ESTADO)) || {};
+  const alertas = String(env.RADAR_ALERTA_EMAILS || '').split(/[,;\s]+/).filter(e => /@/.test(e));
+  let dias = {};
+  for (let n = 0; n < rodadas; n++) {
+    const t0 = Date.now();
+    if (Date.now() - tkEm > 45 * 60000) { tk = await entrar(env, f); tkEm = Date.now(); }
+    const em = agora().toISOString();
+    const res = await Promise.all(SISTEMAS.map(s => testar(s.url, f)));
+    const falhas = res.filter(r => !r.ok).length;
+    let pula = false;
+    if (falhas >= Math.ceil(SISTEMAS.length * 0.6)) {
+      const refs = await Promise.all(REFERENCIAS.map(u => testar(u, f, 8000)));
+      if (!refs.some(r => r.ok)) { pula = true; log(`${em} rede do Actions fora; rodada ignorada`); }
+    }
+    if (!pula) {
+      const novos = aplicarRodada(estado, res, em);
+      const { dia, minuto } = brt(new Date(em));
+      if (!dias[dia]) dias = { [dia]: (await ler(env, f, tk, 'radar-dia-' + dia)) || { dia, linhas: {} } };
+      const D = dias[dia]; D.linhas = D.linhas || {};
+      SISTEMAS.forEach((s, i) => { D.linhas[s.id] = marcaMinuto(D.linhas[s.id], minuto, letra(res[i])); });
+      D.atualizado = em;
+      await gravar(env, f, tk, DOC_ESTADO, estado);
+      await gravar(env, f, tk, 'radar-dia-' + dia, D);
+      log(`${em} ${SISTEMAS.length - falhas}/${SISTEMAS.length} no ar` + (novos.length ? ' · ' + novos.map(e => e.texto).join(' · ') : ''));
+      if (alertas.length && env.TEAMS_WEBHOOK_URL) for (const ev of novos) for (const email of alertas) {
+        try { await f(env.TEAMS_WEBHOOK_URL, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email, card: cartao(ev, env.BOARD_URL) }) }); } catch {}
+      }
+    }
+    if (n < rodadas - 1) await dorme(Math.max(0, intervaloMs - (Date.now() - t0)));
+  }
+  return estado;
+}
+
+if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
+  const env = process.env;
+  const falta = ['ROBO_EMAIL', 'ROBO_SENHA', 'FIREBASE_API_KEY'].filter(k => !env[k]);
+  if (falta.length) { console.error('segredo(s) não cadastrado(s): ' + falta.join(', ')); process.exit(1); }
+  const segredos = [env.ROBO_EMAIL, env.ROBO_SENHA, env.FIREBASE_API_KEY, env.TEAMS_WEBHOOK_URL].filter(v => v && v.length >= 4);
+  const limpa = s => segredos.reduce((a, v) => a.split(v).join('***'), String(s));
+  executar(env, { rodadas: Number(process.argv[2] || env.RADAR_RODADAS || 14), log: s => console.log(limpa(s)) })
+    .then(() => process.exit(0), e => { console.error('radar: falhou: ' + limpa((e && e.message) || e)); process.exit(1); });
+}
