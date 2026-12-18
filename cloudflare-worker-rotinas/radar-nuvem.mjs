@@ -11,19 +11,22 @@ import { fileURLToPath } from 'node:url';
 import { toFs, fromFs } from './worker.js';
 
 export const SISTEMAS = [
-  { id: 'crm', nome: 'SmartNX CRM', url: 'https://crediffato.smartnx.io/crm/', limite: 98 },
+  { id: 'crm', nuvem: false, nome: 'SmartNX CRM', url: 'https://crediffato.smartnx.io/crm/', limite: 98 },
   { id: 'suite', nome: 'NX Suite', url: 'https://nxsuite.smartnx.io/', limite: 98 },
   { id: 'metrics', nome: 'NX Metrics', url: 'https://metrics.smartnx.io/', limite: 98 },
   { id: 'helpdesk', nome: 'NX Helpdesk', url: 'https://supermuffatohelpdesk.smartnx.io/', limite: 98 },
   { id: 'sippulse', nome: 'SipPulse (VoIP)', url: 'http://nxvoip.smartnx.io:8080/', limite: 98 },
   { id: 'cobransaas', nome: 'CobranSaaS', url: 'https://crediffato.cobransaas.com.br/', limite: 95 },
   { id: 'checkgo', nome: 'CheckGo Totem', url: 'https://checkgo-manager.mob4pay.com/', limite: 95 },
-  { id: 'myinsights', nome: 'MyInsights (MGITECH)', url: 'https://myinsights.com.br/', limite: 95 },
+  { id: 'myinsights', nuvem: false, nome: 'MyInsights (MGITECH)', url: 'https://myinsights.com.br/', limite: 95 },
   { id: 'rpe', nome: 'RPE Chamados', url: 'https://rpetech.atlassian.net/', limite: 95 },
   { id: 'smartjira', nome: 'Smart Chamados', url: 'https://smartnx.atlassian.net/', limite: 95 },
-  { id: 'glpi', nome: 'GLPI Muffato', url: 'https://suporte.muffato.com.br/', limite: 95 },
-  { id: 'site', nome: 'Site Crediffato', url: 'https://www.crediffato.com.br/', limite: 95 },
+  { id: 'glpi', nuvem: false, nome: 'GLPI Muffato', url: 'https://suporte.muffato.com.br/', limite: 95 },
+  { id: 'site', nuvem: false, nome: 'Site Crediffato', url: 'https://www.crediffato.com.br/', limite: 95 },
 ];
+// nuvem: false = o sistema recusa acesso de fora do Brasil/da rede da empresa (testado em 18/12/2026: timeout a partir do GitHub).
+// Esses ficam só no Radar do robô local e não entram na nuvem (senão apareceriam sempre "fora").
+export const NUVEM = SISTEMAS.filter(s => s.nuvem !== false);
 const REFERENCIAS = ['https://www.google.com/generate_204', 'https://www.cloudflare.com/cdn-cgi/trace'];
 export const DOC_ESTADO = 'radar-operacao';
 const TIMEOUT_MS = 15000, LENTO_MS = 8000, FALHAS_QUEDA = 2, BRT_MIN = -180;
@@ -52,7 +55,7 @@ export function marcaMinuto(linha, minuto, c) {
 }
 
 // aplica uma rodada no estado; devolve os eventos novos (caiu/voltou)
-export function aplicarRodada(estado, res, em, sistemas = SISTEMAS) {
+export function aplicarRodada(estado, res, em, sistemas = NUVEM) {
   estado.sistemas = estado.sistemas || {}; estado.incidentes = estado.incidentes || []; estado.eventos = estado.eventos || [];
   const novos = [];
   sistemas.forEach((s, i) => {
@@ -116,16 +119,21 @@ function cartao(ev, boardUrl) {
 export async function executar(env, { rodadas = 14, intervaloMs = 60000, fetch: f = globalThis.fetch, agora = () => new Date(), dorme = ms => new Promise(r => setTimeout(r, ms)), log = console.log } = {}) {
   let tk = await entrar(env, f), tkEm = Date.now();
   const estado = (await ler(env, f, tk, DOC_ESTADO)) || {};
+  // tira o que não é testado na nuvem (e as quedas falsas que isso gerou)
+  const ids = new Set(NUVEM.map(s => s.id));
+  for (const id of Object.keys(estado.sistemas || {})) if (!ids.has(id)) delete estado.sistemas[id];
+  estado.incidentes = (estado.incidentes || []).filter(i => ids.has(i.id));
+  estado.eventos = (estado.eventos || []).filter(e => ids.has(e.id));
   const alertas = String(env.RADAR_ALERTA_EMAILS || '').split(/[,;\s]+/).filter(e => /@/.test(e));
   let dias = {};
   for (let n = 0; n < rodadas; n++) {
     const t0 = Date.now();
     if (Date.now() - tkEm > 45 * 60000) { tk = await entrar(env, f); tkEm = Date.now(); }
     const em = agora().toISOString();
-    const res = await Promise.all(SISTEMAS.map(s => testar(s.url, f)));
+    const res = await Promise.all(NUVEM.map(s => testar(s.url, f)));
     const falhas = res.filter(r => !r.ok).length;
     let pula = false;
-    if (falhas >= Math.ceil(SISTEMAS.length * 0.6)) {
+    if (falhas >= Math.ceil(NUVEM.length * 0.6)) {
       const refs = await Promise.all(REFERENCIAS.map(u => testar(u, f, 8000)));
       if (!refs.some(r => r.ok)) { pula = true; log(`${em} rede do Actions fora; rodada ignorada`); }
     }
@@ -134,11 +142,12 @@ export async function executar(env, { rodadas = 14, intervaloMs = 60000, fetch: 
       const { dia, minuto } = brt(new Date(em));
       if (!dias[dia]) dias = { [dia]: (await ler(env, f, tk, 'radar-dia-' + dia)) || { dia, linhas: {} } };
       const D = dias[dia]; D.linhas = D.linhas || {};
-      SISTEMAS.forEach((s, i) => { D.linhas[s.id] = marcaMinuto(D.linhas[s.id], minuto, letra(res[i])); });
+      for (const id of Object.keys(D.linhas)) if (!ids.has(id)) delete D.linhas[id];
+      NUVEM.forEach((s, i) => { D.linhas[s.id] = marcaMinuto(D.linhas[s.id], minuto, letra(res[i])); });
       D.atualizado = em;
       await gravar(env, f, tk, DOC_ESTADO, estado);
       await gravar(env, f, tk, 'radar-dia-' + dia, D);
-      log(`${em} ${SISTEMAS.length - falhas}/${SISTEMAS.length} no ar` + (novos.length ? ' · ' + novos.map(e => e.texto).join(' · ') : ''));
+      log(`${em} ${NUVEM.length - falhas}/${NUVEM.length} no ar` + (novos.length ? ' · ' + novos.map(e => e.texto).join(' · ') : ''));
       if (alertas.length && env.TEAMS_WEBHOOK_URL) for (const ev of novos) for (const email of alertas) {
         try { await f(env.TEAMS_WEBHOOK_URL, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email, card: cartao(ev, env.BOARD_URL) }) }); } catch {}
       }
