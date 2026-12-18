@@ -95,6 +95,11 @@ svg.spark path.l{fill:none;stroke:var(--c);stroke-width:1.8;stroke-dasharray:600
 .login p{color:var(--mu);font-size:13px}.erro{color:var(--bad);font-size:13px;min-height:18px}
 input[type=date].btn{color-scheme:dark}
 .embed .wrap{padding-top:8px}.embed .logo{display:none}
+.casos{padding:8px 18px 18px;display:grid;gap:12px}.caso{border:1px solid var(--line);border-radius:14px;padding:14px;background:rgba(255,255,255,.03);animation:entra .5s ease both}
+.caso.alta{border-color:rgba(255,77,106,.55)}.caso h3{margin:0 0 4px;font-size:15px}.caso .m{color:var(--mu);font-size:12px;margin-bottom:8px}
+.caso textarea,.caso input.ti{width:100%;background:rgba(0,0,0,.3);color:var(--tx);border:1px solid var(--line);border-radius:10px;padding:8px 10px;font:inherit;font-size:13px}
+.caso textarea{min-height:120px;margin-top:6px}.acoes{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}.acoes .btn{min-height:40px;padding:6px 12px}
+.pill{display:inline-block;font-size:12px;padding:2px 8px;border-radius:999px;border:1px solid var(--line);margin-right:6px}
 .toast{position:fixed;right:18px;bottom:18px;max-width:380px;padding:14px 16px;border-radius:14px;background:rgba(40,10,18,.92);border:1px solid rgba(255,77,106,.6);
 box-shadow:0 20px 60px rgba(0,0,0,.5);transform:translateY(140%);opacity:0;visibility:hidden;transition:transform .5s cubic-bezier(.2,.9,.2,1.2),opacity .3s,visibility .5s;z-index:5}
 .toast.show{transform:none;opacity:1;visibility:visible}.toast b{color:var(--bad)}
@@ -129,6 +134,7 @@ body.oculto *,body.oculto *:before,body.oculto *:after{animation-play-state:paus
 
 <section class="panel" style="margin-bottom:18px"><h2 id="jT">Jornada do dia</h2><div class="leg"><span><i style="background:var(--ok)"></i>no ar</span><span><i style="background:var(--warn)"></i>lento</span><span><i style="background:var(--bad)"></i>falhou</span><span><i style="background:rgba(255,255,255,.08)"></i>sem teste</span></div>
 <div class="jornada"><div class="horas"><span></span><div><span>0h</span><span>3h</span><span>6h</span><span>9h</span><span>12h</span><span>15h</span><span>18h</span><span>21h</span><span>24h</span></div><span></span></div><div id="jor"></div></div></section>
+<section class="panel" id="casosP" style="margin-bottom:18px" hidden><h2>Chamados sugeridos pela IA</h2><div class="casos" id="casos"></div></section>
 <section class="grid" id="grid"></section>
 
 <section class="cols">
@@ -155,6 +161,24 @@ const ini=((60-v.length)*st).toFixed(1);area=d+'L'+W+' '+H+'L'+ini+' '+H+'Z';
 const falhas=v.map((x,i)=>x<0?'<rect x="'+((i+60-v.length)*st-1.5).toFixed(1)+'" y="0" width="3" height="'+H+'" fill="var(--bad)" opacity=".55" rx="1"/>':'').join('');
 return'<svg class="spark" viewBox="0 0 '+W+' '+H+'" preserveAspectRatio="none"><path d="'+area+'" fill="var(--c)" opacity=".08"/>'+falhas+'<path class="l'+(primeira?'':' fixo')+'" d="'+d+'"/></svg>'}
 document.addEventListener('visibilitychange',()=>document.body.classList.toggle('oculto',document.hidden));
+
+const ROT={analisar:'analisando…',sugerido:'chamado sugerido',sem_chamado:'sem chamado (IA)',aberto:'chamado aberto',descartado:'descartado',erro:'erro na análise'};
+let casosVistos='';
+function renderCasos(L,enviar){const P=document.getElementById('casosP'),B=document.getElementById('casos');if(!P)return;
+const vis=(L||[]).filter(c=>['analisar','sugerido','erro'].includes(c.estado)||(c.estado==='aberto'&&Date.now()-Date.parse(c.chamado&&c.chamado.em||0)<864e5)).slice(0,8);
+P.hidden=!vis.length;const k=JSON.stringify(vis.map(c=>[c.id,c.estado]));if(k===casosVistos)return;casosVistos=k;
+B.innerHTML=vis.map(c=>{const a=c.analise||{},esc2=s=>String(s??'').replace(/[&<>"]/g,x=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'})[x]);
+return '<div class="caso '+(a.urgencia||'')+'" data-id="'+c.id+'"><h3>'+esc2(c.incidente.sistema)+' · '+ROT[c.estado]+'</h3><div class="m">início '+new Date(c.incidente.inicio).toLocaleString('pt-BR')+(a.fornecedor?' · <span class="pill">'+a.fornecedor+'</span><span class="pill">urgência '+a.urgencia+'</span>':'')+'</div>'
++(a.resumo?'<div>'+esc2(a.resumo)+'</div><div class="m">causa provável: '+esc2(a.causa_provavel)+'</div>':'')+(c.estado==='erro'?'<div class="m">'+esc2(c.erro)+'</div>':'')
++(c.estado==='sugerido'?'<input class="ti" value="'+esc2(a.titulo)+'" aria-label="Título do chamado"><textarea aria-label="Descrição do chamado">'+esc2(a.descricao)+'</textarea><div class="acoes"><button class="btn" data-a="copiar">Copiar texto</button><button class="btn" data-a="portal">Abrir portal '+a.fornecedor+'</button><button class="btn" data-a="aberto">Já abri: registrar número</button><button class="btn" data-a="descartar">Descartar</button></div>':'')
++(c.estado==='aberto'?'<div class="m">chamado '+esc2(c.chamado.numero)+'</div>':'')+(c.estado==='erro'?'<div class="acoes"><button class="btn" data-a="reanalisar">Analisar de novo</button></div>':'')+'</div>'}).join('');
+B.onclick=async e=>{const b=e.target.closest('button[data-a]');if(!b)return;const cx=b.closest('.caso'),id=cx.dataset.id,c=vis.find(x=>x.id===id),ti=cx.querySelector('.ti'),de=cx.querySelector('textarea');
+const corpo={titulo:ti?ti.value:undefined,descricao:de?de.value:undefined};
+if(b.dataset.a==='copiar'){try{await navigator.clipboard.writeText((ti?ti.value:'')+'\n\n'+(de?de.value:''));b.textContent='Copiado'}catch{}return}
+if(b.dataset.a==='portal'){window.open(c.portal,'_blank','noopener');return}
+if(b.dataset.a==='aberto'){const n=prompt('Número do chamado aberto no portal:');if(!n)return;corpo.acao='aberto';corpo.numero=n}else corpo.acao=b.dataset.a;
+b.disabled=true;try{await enviar(id,corpo);casosVistos=''}catch{b.disabled=false;b.textContent='falhou'}};}
+
 function toast(t){const e=$('toast');e.innerHTML=t;e.classList.add('show');clearTimeout(e._t);e._t=setTimeout(()=>e.classList.remove('show'),9000)}
 function render(d){$('liveDot').style.background=d.redeLocalFora?'var(--warn)':'var(--ok)';
 $('info').textContent=(d.redeLocalFora?'internet deste PC fora · ':'ao vivo · ')+'última varredura '+(d.ultimaRodada?new Date(d.ultimaRodada).toLocaleTimeString('pt-BR'):'—');
@@ -214,6 +238,11 @@ $('jor').innerHTML=S.map(s=>{const l=L[s.id]||'',tst=[...l].filter(c=>c!=='-').l
 return '<div class="jl"><span title="'+s.nome+'">'+s.nome+'</span><canvas role="img" aria-label="Jornada de '+s.nome+'" data-id="'+s.id+'" width="1440" height="18"></canvas><b>'+(tst?(okc/tst*100).toFixed(1)+'%':'—')+'</b></div>'}).join('');
 document.querySelectorAll('#jor canvas').forEach(c=>{const g=c.getContext('2d'),l=L[c.dataset.id]||'';for(let h=1;h<24;h++){g.fillStyle='rgba(255,255,255,.06)';g.fillRect(h*60,0,1,18)}
 for(let i=0;i<l.length;i++){const k=l[i];if(cor[k]){g.fillStyle=cor[k];g.fillRect(i,k==='x'?0:3,k==='x'?2:1,k==='x'?18:12)}}})}
+// chamados sugeridos pela IA: vêm do robô deste PC (dados no OneDrive dele); sem robô ligado, o quadro some
+let chaveRobo=null;const R='http://127.0.0.1:47823';
+async function robo(){try{if(!chaveRobo){const p=await fetch(R+'/parear');if(!p.ok)return;chaveRobo=(await p.json()).token}
+const r=await fetch(R+'/radar-casos',{headers:{Authorization:'Bearer '+chaveRobo}});if(r.status===401){chaveRobo=null;return}
+window.renderCasos(await r.json(),async(id,b)=>{const x=await fetch(R+'/radar-casos/'+id,{method:'POST',headers:{Authorization:'Bearer '+chaveRobo,'Content-Type':'application/json'},body:JSON.stringify(b)});if(!x.ok)throw new Error();robo()})}catch{}}
 function ouveDia(){if(parar)parar();diaDoc=null;parar=onSnapshot(doc(db,'boards','radar-dia-'+diaSel),s=>{diaDoc=s.exists()?s.data():null;monta()},()=>{})}
 $('dia').value=diaSel;$('dia').max=hojeBrt();$('dia').onchange=()=>{diaSel=$('dia').value||hojeBrt();ouveDia()};
 $('lf').onsubmit=async e=>{e.preventDefault();$('lerr').textContent='';try{await signInWithEmailAndPassword(auth,$('le').value.trim(),$('ls').value)}catch(x){$('lerr').textContent='E-mail ou senha não conferem.'}};
@@ -222,5 +251,6 @@ let papel='';try{const p=await getDoc(doc(db,'users',u.uid));papel=p.exists()?p.
 if(papel!=='admin'){$('login').hidden=false;$('login').innerHTML='<h1><small>Operações Crediffato</small>Radar da operação</h1><p>Acesso só para administradores do board.</p>';return}
 $('app').hidden=false;
 onSnapshot(doc(db,'boards','radar-operacao'),s=>{estado=s.exists()?s.data():{sistemas:{},incidentes:[],eventos:[]};monta()},e=>{$('info').textContent='sem permissão para ler o radar: '+e.code});
+robo();setInterval(robo,30000);
 ouveDia();setInterval(()=>{if(diaSel!==hojeBrt()&&$('dia').value===''){diaSel=hojeBrt();ouveDia()}monta()},60000)});
 </script></body></html>
