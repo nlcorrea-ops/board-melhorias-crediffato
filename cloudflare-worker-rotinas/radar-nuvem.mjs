@@ -23,6 +23,18 @@ export const SISTEMAS = [
   { id: 'smartjira', nome: 'Smart Chamados', url: 'https://smartnx.atlassian.net/', limite: 95 },
   { id: 'glpi', nuvem: false, nome: 'GLPI Muffato', url: 'https://suporte.muffato.com.br/', limite: 95 },
   { id: 'site', nuvem: false, nome: 'Site Crediffato', url: 'https://www.crediffato.com.br/', limite: 95 },
+  // 22/12/2026: lista do Natanael (Templates testa só o Google Planilhas, sem o endereço da planilha: o repositório é público)
+  { id: 'kear', nome: 'KEAR (Klok)', url: 'https://kear.klok.tech/muffato/', limite: 95 },
+  { id: 'smile', nome: 'SmileGo', url: 'https://crediffato.onboarding.smilego.io/', limite: 95 },
+  { id: 'mob', nome: 'Mob4pay Admin', url: 'https://admin.mob4pay.com/', limite: 95 },
+  { id: 'mdm', nome: 'MDM Hub', url: 'https://portal.mdm-hub.com/login', limite: 95 },
+  { id: 'nxsocial', nome: 'NX Social (Sprout)', url: 'https://app.sproutsocial.com/', limite: 95 },
+  { id: 'retcred', nome: 'Retaguarda Crediffato', url: 'https://crediffato.prc.rpe.tech/Controle?manipulador=Login&acao=login', limite: 95 },
+  { id: 'retconv', nome: 'Retaguarda Convênio', url: 'https://crediffatoconvenio.prc.rpe.tech/Controle?manipulador=Login&acao=login', limite: 95 },
+  { id: 'elevaty', nome: 'Elevaty (RPE)', url: 'https://atendimento.acc.rpe.tech/', limite: 95 },
+  { id: 'lvs', nome: 'LVS Serasa', url: 'https://linkvalidacaosegura.serasaexperian.com.br/login', limite: 95 },
+  { id: 'templates', nome: 'Templates (Google Planilhas)', url: 'https://docs.google.com/', limite: 95 },
+  { id: 'gestao', nome: 'Gestão (board)', url: 'https://nlcorrea-ops.github.io/board-melhorias-crediffato/', limite: 95 },
 ];
 // nuvem: false = o sistema recusa acesso de fora do Brasil/da rede da empresa (testado em 18/12/2026: timeout a partir do GitHub).
 // Esses ficam só no Radar do robô local e não entram na nuvem (senão apareceriam sempre "fora").
