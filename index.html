@@ -10082,7 +10082,7 @@ function renderTabs(){
   if(planilhasTab) planilhasTab.style.display = state.tab === "planilhas" ? "" : "none";
   const radarTab = document.getElementById("radar-tab");
   if(radarTab) radarTab.style.display = state.tab === "radar" ? "" : "none";
-  if(state.tab === "radar"){ const fr = document.getElementById("radar-frame"); if(fr && !fr.getAttribute("src")) fr.setAttribute("src", "radar.html?embed=1"); requestAnimationFrame(ajustaRadarFrame); }
+  if(state.tab === "radar"){ const fr = document.getElementById("radar-frame"); if(fr && !fr.getAttribute("src")) fr.setAttribute("src", "radar.html?embed=1&t=" + Date.now()); requestAnimationFrame(ajustaRadarFrame); }
 
   if(state.tab !== "routines") rtStopTick();
   if(state.tab === "overview") renderOverview();
