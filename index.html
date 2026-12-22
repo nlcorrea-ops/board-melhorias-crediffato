@@ -2224,9 +2224,9 @@
     background:conic-gradient(from var(--ang), transparent 0 55%, #8b8dfb 75%, #c792ea 85%, transparent 95%);
     -webkit-mask:linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite:xor;
             mask:linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
-    opacity:0; transition:opacity .4s ease; animation:beamSpin 2.4s linear infinite;
+    opacity:0; transition:opacity .4s ease;
   }
-  .agorasei-chat-col.is-thinking::after{opacity:1;}
+  .agorasei-chat-col.is-thinking::after{opacity:1; animation:beamSpin 2.4s linear infinite;}
   /* 2. trecho novo da resposta entra esmaecendo; cursor vira um brilho */
   .agorasei-fresh{animation:agoraseiFresh .45s ease-out both;}
   @keyframes agoraseiFresh{from{opacity:0; filter:blur(3px);} to{opacity:1; filter:blur(0);}}

@@ -1,0 +1,19 @@
+name: Sonda do Radar (só testa os links)
+
+# Testa todos os sistemas do Radar a partir do GitHub e só imprime o resultado; não grava nada nem usa segredos.
+on:
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+
+jobs:
+  sonda:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node cloudflare-worker-rotinas/radar-nuvem.mjs sonda

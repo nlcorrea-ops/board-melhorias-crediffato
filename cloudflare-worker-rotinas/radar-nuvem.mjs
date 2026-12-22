@@ -24,17 +24,17 @@ export const SISTEMAS = [
   { id: 'glpi', nuvem: false, nome: 'GLPI Muffato', url: 'https://suporte.muffato.com.br/', limite: 95 },
   { id: 'site', nuvem: false, nome: 'Site Crediffato', url: 'https://www.crediffato.com.br/', limite: 95 },
   // 22/12/2026: lista do Natanael (Templates testa só o Google Planilhas, sem o endereço da planilha: o repositório é público)
-  { id: 'kear', nome: 'KEAR (Klok)', url: 'https://kear.klok.tech/muffato/', limite: 95 },
-  { id: 'smile', nome: 'SmileGo', url: 'https://crediffato.onboarding.smilego.io/', limite: 95 },
-  { id: 'mob', nome: 'Mob4pay Admin', url: 'https://admin.mob4pay.com/', limite: 95 },
-  { id: 'mdm', nome: 'MDM Hub', url: 'https://portal.mdm-hub.com/login', limite: 95 },
-  { id: 'nxsocial', nome: 'NX Social (Sprout)', url: 'https://app.sproutsocial.com/', limite: 95 },
-  { id: 'retcred', nome: 'Retaguarda Crediffato', url: 'https://crediffato.prc.rpe.tech/Controle?manipulador=Login&acao=login', limite: 95 },
-  { id: 'retconv', nome: 'Retaguarda Convênio', url: 'https://crediffatoconvenio.prc.rpe.tech/Controle?manipulador=Login&acao=login', limite: 95 },
-  { id: 'elevaty', nome: 'Elevaty (RPE)', url: 'https://atendimento.acc.rpe.tech/', limite: 95 },
-  { id: 'lvs', nome: 'LVS Serasa', url: 'https://linkvalidacaosegura.serasaexperian.com.br/login', limite: 95 },
-  { id: 'templates', nome: 'Templates (Google Planilhas)', url: 'https://docs.google.com/', limite: 95 },
-  { id: 'gestao', nome: 'Gestão (board)', url: 'https://nlcorrea-ops.github.io/board-melhorias-crediffato/', limite: 95 },
+  { id: 'kear', nuvem: false, nome: 'KEAR (Klok)', url: 'https://kear.klok.tech/muffato/', limite: 95 },
+  { id: 'smile', nuvem: false, nome: 'SmileGo', url: 'https://crediffato.onboarding.smilego.io/', limite: 95 },
+  { id: 'mob', nuvem: false, nome: 'Mob4pay Admin', url: 'https://admin.mob4pay.com/', limite: 95 },
+  { id: 'mdm', nuvem: false, nome: 'MDM Hub', url: 'https://portal.mdm-hub.com/login', limite: 95 },
+  { id: 'nxsocial', nuvem: false, nome: 'NX Social (Sprout)', url: 'https://app.sproutsocial.com/', limite: 95 },
+  { id: 'retcred', nuvem: false, nome: 'Retaguarda Crediffato', url: 'https://crediffato.prc.rpe.tech/Controle?manipulador=Login&acao=login', limite: 95 },
+  { id: 'retconv', nuvem: false, nome: 'Retaguarda Convênio', url: 'https://crediffatoconvenio.prc.rpe.tech/Controle?manipulador=Login&acao=login', limite: 95 },
+  { id: 'elevaty', nuvem: false, nome: 'Elevaty (RPE)', url: 'https://atendimento.acc.rpe.tech/', limite: 95 },
+  { id: 'lvs', nuvem: false, nome: 'LVS Serasa', url: 'https://linkvalidacaosegura.serasaexperian.com.br/login', limite: 95 },
+  { id: 'templates', nuvem: false, nome: 'Templates (Google Planilhas)', url: 'https://docs.google.com/', limite: 95 },
+  { id: 'gestao', nuvem: false, nome: 'Gestão (board)', url: 'https://nlcorrea-ops.github.io/board-melhorias-crediffato/', limite: 95 },
 ];
 // nuvem: false = o sistema recusa acesso de fora do Brasil/da rede da empresa (testado em 18/12/2026: timeout a partir do GitHub).
 // Esses ficam só no Radar do robô local e não entram na nuvem (senão apareceriam sempre "fora").
@@ -169,6 +169,11 @@ export async function executar(env, { rodadas = 14, intervaloMs = 60000, fetch: 
   return estado;
 }
 
+// sonda: testa TODOS os sistemas 2 vezes e só imprime (não grava nada). Rodar antes de ligar um sistema novo na nuvem.
+if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1] && process.argv[2] === 'sonda') {
+  for (let n = 0; n < 2; n++) (await Promise.all(SISTEMAS.map(s => testar(s.url, fetch)))).forEach((r, i) => console.log(`SONDA ${n + 1} ${SISTEMAS[i].id} ${r.ok ? 'ok' : 'FALHOU'} ${r.codigo} ${r.ms}ms ${r.erro}`));
+  process.exit(0);
+}
 if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
   const env = process.env;
   const falta = ['ROBO_EMAIL', 'ROBO_SENHA', 'FIREBASE_API_KEY'].filter(k => !env[k]);

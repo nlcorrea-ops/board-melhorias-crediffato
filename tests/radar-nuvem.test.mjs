@@ -38,4 +38,4 @@ test('executar grava estado e dia no Firestore e avisa no Teams', async () => {
   assert.equal(posts.length, 1); assert.equal(posts[0].email, 'n@x.com');
 });
 
-test('sistemas bloqueados fora do Brasil não entram na nuvem', () => { assert.equal(NUVEM.length, SISTEMAS.length - 4); assert.ok(!NUVEM.some(s => s.id === 'crm')); });
+test('sistemas bloqueados fora do Brasil não entram na nuvem', () => { for (const id of ['crm', 'myinsights', 'glpi', 'site']) assert.ok(!NUVEM.some(s => s.id === id), id); assert.equal(new Set(SISTEMAS.map(s => s.id)).size, SISTEMAS.length); });

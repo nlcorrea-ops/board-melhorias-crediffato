@@ -56,7 +56,16 @@ async function isValidFirebaseSession(idToken, env){
   );
   if(!resp.ok) return false;
   const data = await resp.json();
-  return !!(data && Array.isArray(data.users) && data.users.length > 0);
+  const uid = data && Array.isArray(data.users) && data.users[0] && data.users[0].localId;
+  if(!uid) return false;
+  // Conta válida não basta (qualquer um consegue criar conta com a chave pública do app): exige o cadastro
+  // users/{uid} do board, lido com o próprio token da pessoa — o mesmo cadastro que o board exige para entrar.
+  const proj = env.FIREBASE_PROJECT_ID || "board-crediffato";
+  const u = await fetch(`https://firestore.googleapis.com/v1/projects/${proj}/databases/(default)/documents/users/${encodeURIComponent(uid)}`,
+    { headers: { Authorization: `Bearer ${idToken}` } });
+  if(!u.ok) return false;
+  const f = ((await u.json()) || {}).fields || {};
+  return !!(f.role && f.role.stringValue) && !(f.disabled && f.disabled.booleanValue);
 }
 
 // v80 do Robô local: a IA de chamados do robô entra com uma chave própria (segredo ROBO_IA_CHAVE do Worker, guardada também
