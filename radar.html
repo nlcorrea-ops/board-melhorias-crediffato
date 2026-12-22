@@ -10,7 +10,7 @@ body{background:radial-gradient(ellipse 60% 75% at 50% 52%,#1c2a52,#0b1020) fixe
 .abas{position:relative;display:flex;gap:2px}.abas button{position:relative;z-index:1;font:500 13.5px var(--f);color:var(--mu);background:none;border:0;padding:0 13px;border-radius:9px;cursor:pointer;white-space:nowrap;min-height:36px;transition:color .2s}
 .abas button[aria-selected=true],.abas button:hover{color:var(--tx)}.abas button .n{display:inline-grid;place-items:center;min-width:18px;height:18px;margin-left:6px;padding:0 5px;border-radius:9px;background:var(--bad);color:#2a0a10;font-weight:700;font-size:11px}
 .abas .ind{position:absolute;top:0;bottom:0;border-radius:9px;background:var(--sup2);transition:left .35s cubic-bezier(.2,.9,.2,1),width .35s cubic-bezier(.2,.9,.2,1)}
-.status{min-width:0;flex:1;color:var(--mu);font-size:12.5px;text-align:right;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.status.velho{color:var(--warn)}
+.status{min-width:0;flex:1;color:#cdd7ee;font-size:13px;line-height:1.35;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}.status.velho{color:var(--warn)}
 .btn{font:500 13px var(--f);color:var(--tx);background:var(--sup2);border:1px solid var(--line2);padding:0 13px;border-radius:9px;cursor:pointer;min-height:36px;white-space:nowrap;transition:background .2s,border-color .2s}.btn:hover:not(:disabled){background:#283459;border-color:var(--acc)}.btn:disabled{opacity:.5;cursor:not-allowed}
 .btn.on{border-color:var(--bom);color:var(--bom)}.btn.forte{background:#dbe6ff;border-color:#dbe6ff;color:#101a38;font-weight:600}.btn.forte:hover:not(:disabled){background:#fff}
 :focus-visible{outline:2px solid #fff;outline-offset:2px}input[type=date].btn{color-scheme:dark}
@@ -28,7 +28,11 @@ body{background:radial-gradient(ellipse 60% 75% at 50% 52%,#1c2a52,#0b1020) fixe
 .s i{font-style:normal;color:var(--mu);font-size:.92em;font-variant-numeric:tabular-nums}.s.e{flex-direction:row-reverse}.s:hover,.s:focus-visible{background:var(--sup2)}
 .s.fora,.s.fora i{color:var(--bad);font-weight:600}.s.lento i,.s.instavel i{color:var(--warn)}.s.aguardando{color:var(--mu)}
 #mapa.foco .s:not(.on):not(.fora){opacity:.35}.g{position:absolute;margin-top:-9px;padding:0 6px;color:var(--mu);font-size:12.5px}
-.nums{display:flex;align-items:center;gap:8px 30px;padding-top:8px;flex-wrap:wrap}.nums div{white-space:nowrap;color:var(--mu)}.nums b{color:var(--tx);font:600 17px var(--fd);font-variant-numeric:tabular-nums;margin-right:6px}.nums b.bad{color:var(--bad)}.nums b.warn{color:var(--warn)}.nums .btn{margin-left:auto}
+.nums{display:flex;align-items:center;gap:8px 24px;padding-top:8px;flex-wrap:wrap}.nums div{white-space:nowrap;color:var(--mu)}.nums b{color:var(--tx);font:600 17px var(--fd);font-variant-numeric:tabular-nums;margin-right:6px}.nums b.bad{color:var(--bad)}.nums b.warn{color:var(--warn)}.nums .btn{margin-left:auto}
+#dial{position:absolute;transform:translate(-50%,-50%);border-radius:50%;cursor:grab;touch-action:none}#dial:active{cursor:grabbing}
+#tempo:focus-visible~#dial{outline:2px solid #fff;outline-offset:3px}#meio em{display:block;margin-top:6px;font-style:normal;color:var(--warn)}
+.s.atento i{color:var(--warn)}.cmd{flex:1 1 260px;min-width:0;max-width:460px;margin-left:auto;position:relative}.cmd input{width:100%;height:36px;padding:0 12px;border-radius:9px;border:1px solid var(--line2);background:var(--bg);color:var(--tx);font:inherit}.cmd input::placeholder{color:var(--mu)}.nums .cmd+.btn{margin-left:0}
+.alma{position:fixed;inset:0;z-index:-1;background:radial-gradient(ellipse 65% 80% at 50% 52%,#5a1e36,#1a0b18);opacity:0;transition:opacity 1.2s;pointer-events:none}body.alerta .alma{opacity:.62}body.passado .alma{opacity:.5;background:radial-gradient(ellipse 65% 80% at 50% 52%,#4b3d1c,#14120f)}
 /* JORNADA E DETALHE */
 dialog{width:min(1040px,calc(100vw - 32px));height:min(620px,calc(100vh - 24px));padding:0;border:1px solid var(--line2);border-radius:16px;background:var(--sup);color:var(--tx);overflow:hidden}dialog[open]{display:flex;flex-direction:column;animation:entra .3s cubic-bezier(.2,.9,.2,1)}dialog::backdrop{background:rgba(5,8,18,.72)}
 .dh{display:flex;align-items:center;gap:10px;padding:14px 18px 6px;flex-wrap:wrap}.dh h2{margin:0 auto 0 0;font:600 21px var(--fd);letter-spacing:-.01em}#dN{padding:0 18px 8px;color:var(--mu)}#dN b{color:var(--tx);font-weight:600}
@@ -51,12 +55,12 @@ dialog{width:min(1040px,calc(100vw - 32px));height:min(620px,calc(100vh - 24px))
 .toast{position:fixed;right:16px;bottom:16px;z-index:9;max-width:380px;padding:12px 16px;border-radius:12px;background:#4a1622;border:1px solid var(--bad);transform:translateY(140%);opacity:0;visibility:hidden;transition:transform .4s cubic-bezier(.2,.9,.2,1),opacity .3s,visibility .4s}.toast.show{transform:none;opacity:1;visibility:visible}
 .so-leitor{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
 @media(min-width:1500px){#mapa{font-size:15.5px}.g{font-size:14px}}
-@media(max-width:760px){body{overflow:auto}#app{height:auto;padding:10px 12px 20px}.view.ativa{height:auto}#v-ura{grid-template-columns:1fr}.topo{flex-wrap:wrap;gap:8px}.abas{overflow-x:auto;max-width:100%}.abas button{min-height:44px}.status{order:9;flex:1 0 100%;text-align:left;white-space:normal}.s{height:36px;margin-top:-18px;right:0;justify-content:space-between}.nums{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 12px}.nums div{white-space:normal}#meio{font-size:12.5px}.nums .btn{margin:0;grid-column:1/-1;min-height:44px}.horas{margin:0 66px 2px 128px}.horas span:nth-child(even){display:none}
+@media(max-width:760px){body{overflow:auto}#app{height:auto;padding:10px 12px 20px}.view.ativa{height:auto}#v-ura{grid-template-columns:1fr}.topo{flex-wrap:wrap;gap:8px}.abas{overflow-x:auto;max-width:100%}.abas button{min-height:44px}.status{order:9;flex:1 0 100%;}.s{height:36px;margin-top:-18px;right:0;justify-content:space-between}.nums{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 12px}.nums div{white-space:normal}#meio{font-size:12.5px}.nums .cmd{grid-column:1/-1;max-width:none;margin:0}.cmd input{height:44px;font-size:16px}.nums .btn{margin:0;grid-column:1/-1;min-height:44px}.horas{margin:0 66px 2px 128px}.horas span:nth-child(even){display:none}
 .camp{grid-template-columns:1fr auto auto}.camp.cab,.camp>:nth-child(2),.camp>:nth-child(5){display:none}}
 body.oculto *{animation-play-state:paused!important}@media(prefers-reduced-motion:reduce){*,*:before,*:after{animation:none!important;transition:none!important}}
 </style></head><body>
 <div class="p login" id="login" hidden><h1><small>Operações Crediffato</small>Radar da operação</h1><p>Entre com o mesmo login do board.</p><form id="lf"><input id="le" type="email" placeholder="e-mail" autocomplete="username" required><input id="ls" type="password" placeholder="senha" autocomplete="current-password" required><div class="erro" id="lerr"></div><button class="btn forte" style="width:100%">Entrar</button></form></div>
-<div id="app" hidden>
+<div class="alma"></div><div id="app" hidden>
 <header class="topo"><h1>Radar da operação</h1>
 <div class="abas" role="tablist" id="abas"><span class="ind" id="ind"></span>
 <button role="tab" aria-selected="true" data-v="sis">Sistemas</button><button role="tab" aria-selected="false" data-v="disp">Conferir disparos</button><button role="tab" aria-selected="false" data-v="ura">Teste da URA</button><button role="tab" aria-selected="false" data-v="ia">Chamados IA<span class="n" id="nIa" hidden></span></button></div>
@@ -67,8 +71,8 @@ body.oculto *{animation-play-state:paused!important}@media(prefers-reduced-motio
 <main style="min-height:0">
 <!-- SISTEMAS: mapa vivo. Cabo = ligação, pulso = resposta (mais rápido = responde mais rápido) -->
 <section class="view ativa" id="v-sis" role="tabpanel" aria-label="Sistemas">
-<div id="mapa"><canvas id="mB" aria-hidden="true"></canvas><canvas id="mP" aria-hidden="true"></canvas><div id="meio"></div></div>
-<div class="nums"><div><b id="kDisp">–</b>no ar neste mês</div><div><b id="kResp">–</b>resposta média</div><div><b id="kInc">–</b>quedas no mês</div><div><b id="kFora">–</b>minutos fora no mês</div><button class="btn" id="btJor">Jornada e quedas</button></div>
+<div id="mapa"><canvas id="mB" aria-hidden="true"></canvas><canvas id="mP" aria-hidden="true"></canvas><input type="range" id="tempo" class="so-leitor" min="0" max="1439" step="5" aria-label="Voltar no tempo: minuto do dia"><div id="dial" title="Arraste o anel para voltar no tempo"></div><div id="meio"></div></div>
+<div class="nums"><div><b id="kDisp">–</b>no mês</div><div><b id="kResp">–</b>em média</div><div><b id="kInc">–</b>quedas</div><div><b id="kFora">–</b>min fora</div><form class="cmd" id="cmdF"><label class="so-leitor" for="cmd">Comando ou pergunta</label><input id="cmd" autocomplete="off" maxlength="200" placeholder="Pergunte ou digite um sistema ou hora ( / )"></form><button class="btn" id="btJor">Jornada</button></div>
 </section>
 
 <!-- DISPAROS: só conferência do que já foi feito; o robô não dispara nada -->
@@ -86,7 +90,7 @@ body.oculto *{animation-play-state:paused!important}@media(prefers-reduced-motio
 
 <!-- CHAMADOS IA -->
 <section class="view" id="v-ia" role="tabpanel" aria-label="Chamados sugeridos pela IA">
-<div class="p"><div class="ph">Chamados sugeridos pela IA<em>só abre com o seu clique</em></div><div class="corpo rola"><div class="casos" id="casos"></div></div></div>
+<div class="p"><div class="ph">Chamados sugeridos pela IA<em>só abre com o seu clique</em></div><div class="corpo rola"><div class="casos" id="casos"><div class="vazio">Os chamados aparecem aqui quando o board é aberto no PC onde o robô está ligado.</div></div></div></div>
 </section>
 </main>
 </div>
@@ -126,41 +130,88 @@ window.radarSis={};
 const GRUPOS=[['SNX',['crm','suite','metrics','helpdesk','sippulse','nxsocial','smartjira']],['Loja',['checkgo','mob','myinsights','mdm']],['RPE',['rpe','retcred','retconv','elevaty']],['Cobrança',['cobransaas','lvs','smile','kear']],['Apoio',['glpi','site','templates','gestao']]];
 const curto=n=>n.split(' (')[0],CABO={ok:'#8fb4ff',lento:'#ffc061',instavel:'#ffc061',fora:'#ff5566',aguardando:'#5b6894'},CORTE=.34;
 let mapS=[],nos=[],chaveMapa='',foco=null,centroTx='',MW=0,MH=0,MD=1,cx=0,cy=0,raio=0,intro=calmo?1:0,ultQ=0;
-const P=(n,t)=>{if(n.p.length===5){const[x,y,f,X,Y]=n.p,B=Math.min(y-14,226);if(t<.08){const k=t/.08;return[x+(f-x)*(1-(1-k)**2),y-14*k*k]}if(t<.7)return[f,y-14+(B-y+14)*(t-.08)/.62];const k=(t-.7)/.3;return[f+(X-f)*k*k,B+(Y-B)*(1-(1-k)**2)]}
+let viagem=null,linhas={},anel=[],hojeSel=true,diaTx='',realce=new Set(),mira=0,mx=0,my=0,ax=0,ay=0,respIA='';
+const agoraMin=()=>Math.floor(((Date.now()-3*3600e3)%864e5)/60000),hm=m=>String(Math.floor(m/60)).padStart(2,'0')+':'+String(m%60).padStart(2,'0');
+const LETRA={o:'ok',l:'lento',x:'fora'},vista=s=>viagem==null?s:{...s,ultimo:null,situacao:LETRA[(linhas[s.id]||'')[viagem]]||'aguardando'};
+const med=a=>{const b=[...a].sort((x,y)=>x-y);return b.length?b[b.length>>1]:0};
+// mais lento que o próprio normal: mediana dos 5 últimos testes contra a mediana do resto da última hora
+function desvio(s){if(s.situacao==='fora'||s.situacao==='aguardando')return null;const h=(s.hist||[]).filter(v=>v>=0);if(h.length<20)return null;const n=med(h.slice(0,-5)),a=med(h.slice(-5));return n&&a>n*2&&a-n>400?{normal:n,agora:a,x:a/n}:null}
+const aceso=id=>foco?foco===id:!realce.size||realce.has(id);
+const P=(n,t)=>{if(n.p.length===5){const[x,y,f,X,Y]=n.p,B=Math.min(y-14,236);if(t<.08){const k=t/.08;return[x+(f-x)*(1-(1-k)**2),y-14*k*k]}if(t<.7)return[f,y-14+(B-y+14)*(t-.08)/.62];const k=(t-.7)/.3;return[f+(X-f)*k*k,B+(Y-B)*(1-(1-k)**2)]}
 const u=1-t,a=u*u*u,b=3*u*u*t,c=3*u*t*t,d=t*t*t,p=n.p;return[a*p[0]+b*p[2]+c*p[4]+d*p[6],a*p[1]+b*p[3]+c*p[5]+d*p[7]]};
 function porGrupo(){const pos=Object.fromEntries(GRUPOS.flatMap(([,ids])=>ids.map((id,k)=>[id,k]))),conhecido=new Set(Object.keys(pos));
 return GRUPOS.map(([g,ids])=>[g,mapS.filter(s=>ids.includes(s.id)||(g==='Apoio'&&!conhecido.has(s.id))).sort((a,b)=>(pos[a.id]??99)-(pos[b.id]??99))]).filter(x=>x[1].length)}
 // posições: só refaz quando muda o tamanho ou a lista de sistemas (o foco do teclado não se perde a cada varredura)
-function geometria(){const M=$('mapa'),G=porGrupo(),cel=innerWidth<=760;if(cel)M.style.height=(244+mapS.length*38+G.length*46)+'px';else M.style.height='';
+function geometria(){const M=$('mapa'),G=porGrupo(),cel=innerWidth<=760;if(cel)M.style.height=(254+mapS.length*38+G.length*46)+'px';else M.style.height='';
 MW=M.clientWidth;MH=M.clientHeight;if(!MW||!MH||!mapS.length)return;const k=MW+'x'+MH+mapS.map(s=>s.id);if(k===chaveMapa)return;chaveMapa=k;foco=null;M.classList.remove('foco');
 MD=Math.min(2,devicePixelRatio||1);for(const id of['mB','mP']){$(id).width=MW*MD;$(id).height=MH*MD}M.querySelectorAll('.s,.g').forEach(e=>e.remove());nos=[];
 const titulo=(t,css)=>{const e=document.createElement('div');e.className='g';e.textContent=t;e.style.cssText=css;M.append(e)};
 const no=(s,p,cls,css)=>{const b=document.createElement('button');b.className='s '+cls;b.style.cssText=css;const n={id:s.id,p,cls,el:b,f:Math.random()};b.onpointerenter=e=>{if(e.pointerType==='mouse')foca(s.id)};b.onfocus=()=>foca(s.id);b.onpointerleave=b.onblur=()=>foca(null);b.onclick=()=>abreJor(s.id);M.append(b);nos.push(n)};
-if(cel){raio=98;cx=MW/2;cy=104;let y=240,i=0;for(const[g,ss]of G){titulo(g,'left:40px;top:'+y+'px');y+=30;for(const s of ss){const q=i++/mapS.length;no(s,[38,y,4+q*22,cx-raio*(.9-q*.6),cy+raio*q*.7],'','left:44px;top:'+y+'px');y+=38}y+=16}}
-else{raio=Math.min(MW*.135,MH*.31);cx=MW/2;cy=MH/2;const borda=Math.max(MW>1500?290:250,MW/2-660);
+if(cel){raio=104;cx=MW/2;cy=112;let y=250,i=0;for(const[g,ss]of G){titulo(g,'left:40px;top:'+y+'px');y+=30;for(const s of ss){const q=i++/mapS.length;no(s,[38,y,4+q*22,cx-raio*(.9-q*.6),cy+raio*q*.7],'','left:44px;top:'+y+'px');y+=38}y+=16}}
+else{raio=Math.min(MW*.15,MH*.36);cx=MW/2;cy=MH/2;const borda=Math.max(MW>1500?290:250,MW/2-660);
 [G.slice(0,2),G.slice(2)].forEach((L,l)=>{const n=L.reduce((a,x)=>a+x[1].length,0),passo=Math.min(44,(MH-12)/(n+L.length*1.45-.45)),d=l?1:-1;let y=(MH-passo*(n+L.length*1.45-.45))/2,k=0;
 for(const[g,ss]of L){titulo(g,(l?'left:':'right:')+(MW-borda+8)+'px;top:'+(y+passo*.5)+'px');y+=passo;for(const s of ss){const yy=y+passo/2,x=l?MW-borda:borda,an=(n>1?k++/(n-1)-.5:0)*2.1,x2=cx+d*Math.cos(an)*(raio-20),y2=cy+Math.sin(an)*(raio-20);
 no(s,[x,yy,x+(x2-x)*.55,yy,x2+d*MW*.09,y2,x2,y2],l?'':'e',(l?'left:':'right:')+(MW-borda+8)+'px;top:'+yy+'px');y+=passo}y+=passo*.45}})}
-$('meio').style.cssText='left:'+cx+'px;top:'+cy+'px;width:'+raio*1.75+'px;--n:'+Math.min(raio*.46,84)+'px'}
-function rotulos(){for(const n of nos){const s=mapS.find(x=>x.id===n.id);if(!s)continue;n.s=s;n.ms=s.ultimo&&s.ultimo.ok?s.ultimo.ms:0;n.el.className='s '+n.cls+' '+s.situacao+(foco===n.id?' on':'');
-n.el.innerHTML='<span>'+esc(curto(s.nome))+'</span><i>'+(s.situacao==='fora'?'fora':n.ms&&s.situacao!=='aguardando'?n.ms+' ms':'sem teste')+'</i>'}}
+$('meio').style.cssText='left:'+cx+'px;top:'+cy+'px;width:'+raio*1.36+'px;--n:'+Math.min(raio*.4,84)+'px';const T=2*raio+18;$('dial').style.cssText='left:'+cx+'px;top:'+cy+'px;width:'+T+'px;height:'+T+'px'}
+function rotulos(){for(const n of nos){const s=mapS.find(x=>x.id===n.id);if(!s)continue;const v=n.s=vista(s);n.ms=v.ultimo&&v.ultimo.ok?v.ultimo.ms:0;n.el.className='s '+n.cls+' '+v.situacao+(viagem==null&&desvio(s)?' atento':'')+(foco===n.id||realce.has(n.id)?' on':'');
+n.el.innerHTML='<span>'+esc(curto(s.nome))+'</span><i>'+(v.situacao==='fora'?'fora':v.situacao==='aguardando'?'sem teste':viagem!=null?NOME[v.situacao]:n.ms+' ms')+'</i>'}}
 function traco(g,n,ate){g.beginPath();g.moveTo(n.p[0],n.p[1]);if(ate>=1&&n.p.length>5)g.bezierCurveTo(...n.p.slice(2));else for(let t=.02;t<=ate+1e-9;t+=.02)g.lineTo(...P(n,t));g.stroke()}
+const ang=m=>m/1440*2*Math.PI-Math.PI/2,CANEL={o:'#7fa2ea',l:'#ffc061',x:'#ff5566'};
 function pinta(){if(!MW)return;const g=$('mB').getContext('2d');g.setTransform(MD,0,0,MD,0,0);g.clearRect(0,0,MW,MH);g.lineCap='round';
-for(const n of nos){if(!n.s)continue;const e=n.s.situacao,on=foco===n.id;g.globalAlpha=foco&&!on&&e!=='fora'?.2:1;g.strokeStyle=CABO[e];
-if(e==='fora'){g.lineWidth=2.5;traco(g,n,CORTE*intro);if(intro>=1){g.lineWidth=1.2;g.globalAlpha=.4;g.setLineDash([2,8]);traco(g,n,1);g.setLineDash([]);g.globalAlpha=1}const[a,b]=P(n,CORTE*intro);g.fillStyle=CABO.fora;g.beginPath();g.arc(a,b,4,0,7);g.fill()}
-else{const q=g.createLinearGradient(n.p[0],n.p[1],...n.p.slice(-2));q.addColorStop(0,e==='ok'?'#40528a':CABO[e]);q.addColorStop(1,on?'#fff':e==='ok'?'#7fa2ea':CABO[e]);g.strokeStyle=q;g.lineWidth=on?3.4:1.8;if(e==='aguardando')g.setLineDash([3,7]);traco(g,n,intro);g.setLineDash([])}
-g.fillStyle=e==='ok'?'#c9d8ff':CABO[e];g.beginPath();g.arc(n.p[0],n.p[1],3,0,7);g.fill()}
-g.globalAlpha=1;const q=g.createRadialGradient(cx-raio*.3,cy-raio*.4,raio*.1,cx,cy,raio);q.addColorStop(0,'#2b3f7a');q.addColorStop(1,'#141d3a');g.fillStyle=q;g.beginPath();g.arc(cx,cy,raio,0,7);g.fill();g.strokeStyle='#8fb4ff';g.lineWidth=1.5;g.stroke()}
-function centro(){const n=nos.find(x=>x.id===foco),s=n&&n.s;$('meio').innerHTML=s?'<b class="nome">'+esc(curto(s.nome))+'</b><span>'+(s.situacao==='fora'?esc(s.ultimo&&s.ultimo.erro||'fora do ar'):s.situacao==='aguardando'?(s.pc?'só o robô do seu PC testa':'sem teste recente'):NOME[s.situacao]+', '+n.ms+' ms')+(s.sla?'<br>'+pct(s.sla.mes.pct)+' no ar neste mês':'')+'</span>':centroTx}
+nos.forEach((n,i)=>{if(!n.s)return;const e=n.s.situacao,on=foco===n.id||realce.has(n.id),ap=!aceso(n.id),k=Math.max(0,Math.min(1,intro*1.7-i/nos.length*.7));if(!k)return;g.globalAlpha=ap&&e!=='fora'?.16:1;g.strokeStyle=CABO[e];
+if(e==='fora'){g.lineWidth=2.5;traco(g,n,CORTE*k);if(k>=1){g.lineWidth=1.2;g.globalAlpha=.4;g.setLineDash([2,8]);traco(g,n,1);g.setLineDash([]);g.globalAlpha=1}const[a,b]=P(n,CORTE*k);g.fillStyle=CABO.fora;g.beginPath();g.arc(a,b,4,0,7);g.fill()}
+else{const q=g.createLinearGradient(n.p[0],n.p[1],...n.p.slice(-2));q.addColorStop(0,e==='ok'?'#40528a':CABO[e]);q.addColorStop(1,on?'#fff':e==='ok'?'#7fa2ea':CABO[e]);g.strokeStyle=q;g.lineWidth=on?3.4:1.8;if(e==='aguardando')g.setLineDash([3,7]);traco(g,n,k);g.setLineDash([])}
+g.fillStyle=e==='ok'?'#c9d8ff':CABO[e];g.beginPath();g.arc(n.p[0],n.p[1],3,0,7);g.fill()});
+// núcleo e anel do dia: 24 h em volta, meia-noite no alto; cada traço são 5 minutos, na cor do pior sistema
+g.globalAlpha=1;const q=g.createRadialGradient(cx-raio*.3,cy-raio*.4,raio*.1,cx,cy,raio);q.addColorStop(0,'#223569');q.addColorStop(1,'#0e1630');g.fillStyle=q;g.beginPath();g.arc(cx,cy,raio+4,0,7);g.fill();g.lineCap='butt';
+const lim=288*intro;for(let k=0;k<lim;k++){const a=ang(k*5),c=anel[k],f=c==='x'?13:c?9:4,r=raio;g.strokeStyle=CANEL[c]||'#3a4a78';g.lineWidth=Math.max(1,raio*.0125);g.beginPath();g.moveTo(cx+Math.cos(a)*(r-f),cy+Math.sin(a)*(r-f));g.lineTo(cx+Math.cos(a)*r,cy+Math.sin(a)*r);g.stroke()}
+g.fillStyle='#9aa6c4';g.font='500 11px Segoe UI,Inter,sans-serif';g.textAlign='center';g.textBaseline='middle';for(const h of[0,6,12,18]){const a=ang(h*60);g.fillText(h+'h',cx+Math.cos(a)*(raio-24),cy+Math.sin(a)*(raio-24))}}
+function centro(){const n=nos.find(x=>x.id===foco),s=n&&n.s,d=s&&viagem==null&&desvio(s);let h=centroTx;
+if(s)h='<b class="nome">'+esc(curto(s.nome))+'</b><span>'+(viagem!=null?NOME[s.situacao]+' às '+hm(viagem):s.situacao==='fora'?esc(s.ultimo&&s.ultimo.erro||'fora do ar'):s.situacao==='aguardando'?(s.pc?'só o robô do seu PC testa':'sem teste recente'):NOME[s.situacao]+', '+n.ms+' ms')+(s.sla&&viagem==null?'<br>'+pct(s.sla.mes.pct)+' no mês':'')+'</span>'+(d?'<em>normal: '+Math.round(d.normal)+' ms</em>':'');
+else if(viagem!=null){const c={};nos.forEach(n=>{if(n.s)c[n.s.situacao]=(c[n.s.situacao]||0)+1});const f=nos.filter(n=>n.s&&n.s.situacao==='fora'),t=nos.length-(c.aguardando||0);h='<b>'+hm(viagem)+'</b><span>'+(hojeSel?'':diaTx+'<br>')+(t?t-f.length+' de '+t+' no ar':'sem teste neste minuto')+'</span>'+(f.length?'<strong>'+(f.length===1?esc(curto(f[0].s.nome))+' fora':f.length+' fora do ar')+'</strong>':'')+'<em>toque aqui para voltar</em>'}
+$('meio').innerHTML=h}
+/* voltar no tempo */
+function tempo(m){if(m!=null){m=Math.max(0,Math.min(hojeSel?agoraMin():1439,Math.round(m)));$('tempo').value=m;$('tempo').setAttribute('aria-valuetext',hm(m))}if(m===viagem)return;viagem=m;if(!respIA)$('info').textContent=m==null?frase():'Você está vendo o passado. Esc volta ao vivo.';document.body.classList.toggle('passado',m!=null);rotulos();pinta();centro();if(m==null&&!hojeSel)window.diaHoje&&window.diaHoje()}
+window.poeDia=(L,hoje,tx)=>{const mudou=hoje!==hojeSel||tx!==diaTx;linhas=L;hojeSel=hoje;diaTx=tx;anel=Array.from({length:288},(_,k)=>{let r='';for(const id in L)for(let m=k*5;m<k*5+5;m++){const c=L[id][m];if(c==='x')return'x';if(c==='l')r='l';else if(c==='o'&&!r)r='o'}return r});if(mudou&&!hoje)tempo(720);else if(viagem!=null){rotulos();centro()}pinta()};
+{const D=$('dial');let arrasta=false;const min=e=>{const r=D.getBoundingClientRect(),x=e.clientX-r.left-r.width/2,y=e.clientY-r.top-r.height/2;return{m:((Math.atan2(y,x)+Math.PI/2+2*Math.PI)%(2*Math.PI))/(2*Math.PI)*1439,d:Math.hypot(x,y)/raio}};
+D.onpointerdown=e=>{const q=min(e);if(q.d>.74){arrasta=true;D.setPointerCapture(e.pointerId);tempo(q.m)}else if(viagem!=null)tempo(null)};D.onpointermove=e=>{if(arrasta)tempo(min(e).m)};D.onpointerup=D.onpointercancel=()=>{arrasta=false};$('tempo').oninput=e=>tempo(+e.target.value)}
+document.addEventListener('pointermove',e=>{mx=e.clientX/innerWidth-.5;my=e.clientY/innerHeight-.5},{passive:true});
+/* a frase viva: sai só dos números do radar */
+function frase(){const v=mapS.filter(s=>s.situacao==='fora'),l=mapS.map(s=>[s,desvio(s)]).filter(x=>x[1]).sort((a,b)=>b[1].x-a[1].x),ok=mapS.filter(s=>s.ultimo&&s.ultimo.ok&&s.situacao==='ok').sort((a,b)=>a.ultimo.ms-b.ultimo.ms);
+return v.length?v.map(s=>curto(s.nome)).join(', ')+(v.length>1?' estão':' está')+' fora do ar.':l.length?curto(l[0][0].nome)+' está '+l[0][1].x.toFixed(1).replace('.',',')+' vezes mais lento que o normal da última hora.':ok.length?'Tudo no ar. O mais rápido agora é '+curto(ok[0].nome)+', com '+ok[0].ultimo.ms+' ms.':''}
+/* comando: nome, aba e hora resolvem aqui; o resto vai para a IA, que só escolhe o que destacar */
+const limpo=t=>t.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').trim();
+function solta(){realce=new Set();respIA='';$('mapa').classList.remove('foco');tempo(null);rotulos();pinta();centro();$('info').textContent=frase()}
+function destaca(ids){realce=new Set(ids);$('mapa').classList.toggle('foco',!!ids.length);rotulos();pinta()}
+$('cmdF').onsubmit=async e=>{e.preventDefault();const c=$('cmd'),t=c.value.trim(),q=limpo(t);if(!q)return solta();
+const h=q.match(/^(?:as |ir para |voltar para )?(\d{1,2})(?:h|:)(\d{2})?$/),aba={disparos:'disp','conferir disparos':'disp',ura:'ura','teste da ura':'ura',chamados:'ia','chamados ia':'ia',sistemas:'sis'}[q],s=q.length>1&&mapS.filter(s=>limpo(s.nome).includes(q));
+if(h&&+h[1]<24){c.value='';return tempo(+h[1]*60+(+h[2]||0))}if(aba){c.value='';return abre(aba)}if(q==='jornada'){c.value='';return abreJor(null)}if(q==='ao vivo'){c.value='';return solta()}
+if(s&&s.length===1){c.value='';return abreJor(s[0].id)}if(s&&s.length)return destaca(s.map(x=>x.id));
+if(c.disabled)return;c.disabled=true;$('info').textContent='A IA está lendo o radar…';try{const r=await window.perguntaIA(t,dadosIA());c.value='';const ids=(Array.isArray(r.destaque)?r.destaque:[]).filter(i=>mapS.some(s=>s.id===i));
+const m=/^([01]?\d|2[0-3]):([0-5]\d)$/.exec(r.hora||'');tempo(m?+m[1]*60+ +m[2]:null);destaca(ids);respIA='IA: '+String(r.resposta||'').slice(0,260);$('info').textContent=$('info').title=respIA}
+catch{$('info').textContent='A IA não respondeu agora. Nome de sistema, aba e hora funcionam sem ela.'}finally{c.disabled=false;c.focus()}};
+function dadosIA(){return{agora:hm(agoraMin()),dia:diaTx,sistemas:mapS.map(s=>{const L=linhas[s.id]||'',f=[];let i=-1;for(let m=0;m<=L.length;m++){const x=L[m]==='x';if(x&&i<0)i=m;if(!x&&i>=0){f.push(hm(i)+' a '+hm(m));i=-1}}
+return{id:s.id,nome:curto(s.nome),situacao:NOME[s.situacao],ms:s.ultimo&&s.ultimo.ok?s.ultimo.ms:null,ms_normal:Math.round(med((s.hist||[]).filter(v=>v>=0)))||null,pct_mes:s.sla?s.sla.mes.pct:null,min_fora_mes:s.sla?s.sla.mes.minutosFora:null,limite:s.limite,falhas_no_dia:f.slice(0,8),min_lento_no_dia:(L.match(/l/g)||[]).length}})}}
+addEventListener('keydown',e=>{const d=/INPUT|TEXTAREA/.test(document.activeElement.tagName);if((e.key==='/'&&!d)||(e.key==='k'&&(e.ctrlKey||e.metaKey))){e.preventDefault();abre('sis');$('cmd').focus()}else if(e.key==='Escape'&&!$('jd').open&&(viagem!=null||realce.size||respIA)){$('cmd').value='';solta()}});
 const pct=v=>v.toFixed(2).replace('.',',')+'%';
-function foca(id){if(id===foco)return;foco=id;$('mapa').classList.toggle('foco',!!id);nos.forEach(n=>n.el.classList.toggle('on',n.id===id));pinta();centro()}
+function foca(id){if(id===foco)return;foco=id;mira=performance.now();$('mapa').classList.toggle('foco',!!id||realce.size>0);nos.forEach(n=>n.el.classList.toggle('on',id?n.id===id:realce.has(n.id)));pinta();centro()}
+const ESF=Array.from({length:240},(_,i)=>{const y=1-2*(i+.5)/240,r=Math.sqrt(1-y*y),a=i*2.39996;return[Math.cos(a)*r,y,Math.sin(a)*r]});
 function quadro(t){requestAnimationFrame(quadro);if(document.hidden||$('jd').open||!nos.length||!$('mapa').offsetParent)return;const dt=Math.min(50,t-ultQ)/1000;ultQ=t;
-if(intro<1){intro=Math.min(1,intro+dt/.9);pinta()}
-const g=$('mP').getContext('2d');g.setTransform(MD,0,0,MD,0,0);g.clearRect(0,0,MW,MH);if(calmo||intro<1)return;g.lineCap='round';
+if(intro<1){intro=Math.min(1,intro+dt/1.5);pinta()}ax+=(mx-ax)*.07;ay+=(my-ay)*.07;
+const g=$('mP').getContext('2d');g.setTransform(MD,0,0,MD,0,0);g.clearRect(0,0,MW,MH);const T=calmo?0:t/1000,alerta=document.body.classList.contains('alerta')&&viagem==null,tom=viagem!=null?'#ffd58f':alerta?'#ff9aa5':'#9fbcff';
+// esfera de pontos: some no meio para não brigar com o texto
+const R1=raio*.72,c1=Math.cos(T*.16+ax*1.2),s1=Math.sin(T*.16+ax*1.2),c2=Math.cos(.35+ay*.8),s2=Math.sin(.35+ay*.8);g.fillStyle=tom;for(const[x,y,z]of ESF){const X=x*c1+z*s1,Z=z*c1-x*s1,Y=y*c2-Z*s2,Q=Z*c2+y*s2,d=Math.hypot(X,Y),al=(d*d*d)*(.35+.4*(Q+1)/2)*intro;if(al<.05)continue;const k=1.1+.9*(Q+1)/2;g.globalAlpha=al;g.fillRect(cx+X*R1+ax*8-k/2,cy+Y*R1+ay*8-k/2,k,k)}
+// anéis finos em velocidades e profundidades diferentes
+g.strokeStyle=tom;g.lineCap='round';for(const[r,v,w,arcos,pf]of[[.78,.22,1.6,[[0,1.1],[2.1,.5],[3.6,1.5]],3],[.745,-.13,1,[[.4,2.2],[3.4,1.9]],5]]){g.lineWidth=w;g.globalAlpha=.6*intro;for(const[a,l]of arcos){g.beginPath();g.arc(cx+ax*pf,cy+ay*pf,raio*r,a+T*v,a+T*v+l);g.stroke()}}
+// ponteiro do dia
+{const m=viagem??agoraMin(),a=ang(m),x=Math.cos(a),y=Math.sin(a);if(hojeSel||viagem!=null){g.globalAlpha=1;g.strokeStyle=g.fillStyle=viagem!=null?'#ffc061':'#fff';g.lineWidth=2.5;g.beginPath();g.moveTo(cx+x*(raio-16),cy+y*(raio-16));g.lineTo(cx+x*(raio+5),cy+y*(raio+5));g.stroke();g.beginPath();g.arc(cx+x*(raio+7),cy+y*(raio+7),viagem!=null?6:4,0,7);g.fill()}}
+// mira que fecha sobre o sistema escolhido
+{const n=nos.find(x=>x.id===foco);if(n){const k=calmo?1:Math.min(1,(t-mira)/260),e=1-(1-k)**3,f=(1-e)*16+3,x=n.el.offsetLeft-f,y=n.el.offsetTop-f,w=n.el.offsetWidth+2*f,h=n.el.offsetHeight+2*f,c=7;g.globalAlpha=e;g.strokeStyle='#fff';g.lineWidth=1.6;g.beginPath();for(const[X,Y,dx,dy]of[[x,y,1,1],[x+w,y,-1,1],[x,y+h,1,-1],[x+w,y+h,-1,-1]]){g.moveTo(X+dx*c,Y);g.lineTo(X,Y);g.lineTo(X,Y+dy*c)}g.stroke()}}
+g.globalAlpha=1;if(calmo||intro<1)return;
 for(const n of nos){if(!n.s||n.s.situacao==='aguardando')continue;const fora=n.s.situacao==='fora';
 if(fora){const[a,b]=P(n,CORTE),z=t/1500%1;g.globalAlpha=1-z;g.strokeStyle=CABO.fora;g.lineWidth=2;g.beginPath();g.arc(a,b,4+z*26,0,7);g.stroke()}
-if(foco&&foco!==n.id)continue;const ate=fora?CORTE:.92;n.f=(n.f+dt*(fora?.3:Math.max(.12,.6-n.ms/4200)))%1;g.strokeStyle=fora?'#ffb3ba':n.s.situacao==='ok'?'#fff':CABO.lento;
-for(let k=0;k<(foco?3:1);k++){const p=(n.f+k/3)%1*ate;let a=P(n,p);for(let j=1;j<7&&p-j*.014>0;j++){const b=P(n,p-j*.014);g.globalAlpha=1-(j-1)/7;g.lineWidth=3.4-j*.35;g.beginPath();g.moveTo(a[0],a[1]);g.lineTo(b[0],b[1]);g.stroke();a=b}}}g.globalAlpha=1}
+if(!aceso(n.id)||viagem!=null)continue;const ate=fora?CORTE:.92;n.f=(n.f+dt*(fora?.3:Math.max(.12,.6-n.ms/4200)))%1;g.strokeStyle=fora?'#ffb3ba':n.s.situacao==='ok'?'#fff':CABO.lento;
+for(let k=0;k<(foco||realce.size?3:1);k++){const p=(n.f+k/3)%1*ate;let a=P(n,p);for(let j=1;j<7&&p-j*.014>0;j++){const b=P(n,p-j*.014);g.globalAlpha=1-(j-1)/7;g.lineWidth=3.4-j*.35;g.beginPath();g.moveTo(a[0],a[1]);g.lineTo(b[0],b[1]);g.stroke();a=b}}}g.globalAlpha=1}
 new ResizeObserver(()=>{geometria();rotulos();pinta();centro()}).observe($('mapa'));requestAnimationFrame(quadro);
 
 /* ---------- jornada (todos) e detalhe (um sistema) ---------- */
@@ -174,8 +225,8 @@ $('btJor').onclick=()=>abreJor(null);$('dX').onclick=()=>$('jd').close();$('jd')
 
 function render(d){ultD=d;const S=mapS=d.sistemas||[],n=S.length,fora=S.filter(s=>s.situacao==='fora'),tst=S.filter(s=>s.situacao!=='aguardando').length,ar=tst-fora.length;window.radarSis=Object.fromEntries(S.map(s=>[s.id,s]));
 document.body.classList.toggle('alerta',fora.length>0);document.title=(fora.length?'🔴 '+fora.length+' fora · ':'')+'Radar da operação';
-const novos=fora.filter(s=>!foraAntes.has(s.id));if(!primeira&&novos.length){if(somOk)bip(3);toast('<b>Fora do ar:</b> '+novos.map(s=>esc(s.nome)).join(', '))}foraAntes=new Set(fora.map(s=>s.id));
-$('info').classList.toggle('velho',!!d.redeLocalFora);$('info').textContent=d.redeLocalFora?'sem varredura recente':d.ultimaRodada?'última varredura '+new Date(d.ultimaRodada).toLocaleTimeString('pt-BR'):'';
+const novos=fora.filter(s=>!foraAntes.has(s.id));if(!primeira&&novos.length){if(somOk)bip(3);toast('<b>Fora do ar:</b> '+novos.map(s=>esc(s.nome)).join(', '));if(viagem==null&&!foco){const id=novos[0].id;setTimeout(()=>{foca(id);setTimeout(()=>{if(foco===id)foca(null)},7000)},50)}}foraAntes=new Set(fora.map(s=>s.id));
+$('info').classList.toggle('velho',!!d.redeLocalFora);if(!respIA&&viagem==null)$('info').textContent=$('info').title=d.redeLocalFora?'sem varredura recente':frase();
 const um=fora[0],q=um&&(d.incidentes||[]).find(i=>i.id===um.id&&!i.fim);
 centroTx='<b>'+ar+'/'+tst+'</b><span>'+(n?'sistemas no ar':'aguardando a primeira varredura')+(tst<n?'<br>'+(n-tst)+' sem teste':'')+'</span>'+(fora.length===1?'<strong>'+esc(curto(um.nome))+(q?' caiu às '+new Date(q.inicio).toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'}):' fora do ar')+'</strong>':fora.length?'<strong>'+fora.length+' fora do ar</strong>':'');
 geometria();rotulos();pinta();centro();
@@ -255,7 +306,8 @@ render({ultimaRodada:estado.ultimaRodada,redeLocalFora:atras,mes,mesAnterior:ma,
 if(atras)$('info').textContent='sem varredura há '+Math.round((agora-Date.parse(estado.ultimaRodada||0))/60000)+' min (Actions parado?)';
 jornada(S)}
 let jorS=[],jorL={};
-function jornada(S){jorS=S;jorL=(diaDoc&&diaDoc.linhas)||{};desenhaJor()}
+function jornada(S){jorS=S;jorL=(diaDoc&&diaDoc.linhas)||{};window.poeDia(jorL,diaSel===hojeBrt(),diaSel.split('-').reverse().join('/'));desenhaJor()}
+window.diaHoje=()=>{diaSel=hojeBrt();$('dia').value=diaSel;ouveDia()};
 window.desenhaJor=()=>desenhaJor();
 function desenhaJor(){const c=$('jorC');if(!c||!c.offsetParent)return;const dpr=devicePixelRatio||1,W=c.clientWidth,H=c.clientHeight;if(!W||!H)return;
 c.width=W*dpr;c.height=H*dpr;const g=c.getContext('2d');g.scale(dpr,dpr);const L=jorSel?jorS.filter(s=>s.id===jorSel):jorS,n=L.length||1,rh=Math.min(H/n,30),LX=W<560?118:130,RX=W<560?50:56,cw=W-LX-RX-20,x0=LX+10,cor={o:'#8fb4ff',l:'#ffc061',x:'#ff5566'};
@@ -277,6 +329,10 @@ window.renderCasos(await r.json(),async(id,b)=>{const x=await fetch(R+'/radar-ca
 const q=await fetch(R+'/radar-dados',{headers:H}).catch(()=>null);doPc=q&&q.ok?await q.json():null;monta();
 const a=await fetch(R+'/automacoes',{headers:H}).catch(()=>null);window.auto=a&&a.ok?await a.json():null}catch{window.roboOn=false;if(doPc){doPc=null;monta()}}finally{window.atualizaAuto()}}
 window.renderCasos=renderCasos;
+// a IA recebe só a situação dos sistemas (sem dado de cliente) e devolve o que destacar; quem desenha é sempre a página
+window.perguntaIA=async(pergunta,dados)=>{const ac=new AbortController(),t=setTimeout(()=>ac.abort(),20000);try{const r=await fetch('https://agorasei-ai-proxy.nllcoorrea.workers.dev',{method:'POST',signal:ac.signal,headers:{'Content-Type':'application/json'},body:JSON.stringify({idToken:await auth.currentUser.getIdToken(),model:'openai/gpt-oss-20b',temperature:.1,max_tokens:700,messages:[
+{role:'system',content:'Você responde perguntas sobre o radar de sistemas da operação. Use SOMENTE os dados do JSON; se a resposta não estiver neles, diga que o radar não tem essa informação. Não invente causa. Responda só com JSON: {"resposta":"uma frase em português do Brasil, com no máximo 140 caracteres","destaque":["id dos sistemas citados"],"hora":"HH:MM ou null, só se a pergunta for sobre um momento do dia"}. Dados: '+JSON.stringify(dados)},{role:'user',content:pergunta}]})});
+if(!r.ok)throw new Error(r.status);const x=(await r.json()).choices[0].message.content;return JSON.parse(x.slice(x.indexOf('{'),x.lastIndexOf('}')+1))}finally{clearTimeout(t)}};
 $('btUra').onclick=async()=>{try{await fetch(R+'/automacoes/ura/rodada',{method:'POST',headers:{Authorization:'Bearer '+chaveRobo}});robo()}catch{}};
 function ouveDia(){if(parar)parar();diaDoc=null;parar=onSnapshot(doc(db,'boards','radar-dia-'+diaSel),s=>{diaDoc=s.exists()?s.data():null;monta()},()=>{})}
 $('dia').value=diaSel;$('dia').max=hojeBrt();$('dia').onchange=()=>{diaSel=$('dia').value||hojeBrt();ouveDia()};
