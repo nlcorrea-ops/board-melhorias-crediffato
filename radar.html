@@ -97,19 +97,8 @@ svg.spark path.l{fill:none;stroke:var(--c);stroke-width:1.5;vector-effect:non-sc
 .vazio{color:var(--mu);text-align:center;padding:18px 8px;font-size:12.5px}
 .horas{display:grid;grid-template-columns:130px 1fr 56px;gap:10px;padding-right:10px;color:var(--mu);font:10px var(--mono);height:16px}.horas div{display:flex;justify-content:space-between}
 .leg{display:flex;gap:12px;font:10.5px var(--mono);letter-spacing:0;text-transform:none}.leg i{display:inline-block;width:8px;height:8px;border-radius:2px;margin-right:5px;vertical-align:0;box-shadow:none}
-/* AUTOMAÇÕES (disparos, acordo, URA) */
-#v-disp{grid-template-columns:1.15fr 1fr;grid-template-rows:auto minmax(0,1fr)}
-#v-disp .fluxo{grid-column:1/-1}
-.passos{display:flex;align-items:center;gap:0;padding:8px 16px 16px;overflow:hidden}
-.passo{flex:1;display:flex;flex-direction:column;align-items:center;gap:6px;text-align:center;position:relative;min-width:0}
-.passo .c{width:38px;height:38px;border-radius:12px;display:grid;place-items:center;font:600 13px var(--mono);border:1px solid var(--line2);background:var(--glass2);color:var(--mu);position:relative;z-index:1}
-.passo.feito .c{border-color:rgba(46,230,166,.6);color:var(--ok);box-shadow:0 0 16px rgba(46,230,166,.25)}
-.passo.agora .c{border-color:var(--acc);color:#fff;background:rgba(77,163,255,.18);box-shadow:0 0 22px rgba(77,163,255,.45)}
-.passo.voce .c{border-style:dashed;border-color:var(--warn);color:var(--warn)}
-.passo b{font-size:12px;font-weight:600}.passo small{font-size:11px;color:var(--mu);max-width:180px}
-.passo:not(:last-child):after{content:"";position:absolute;top:19px;left:calc(50% + 24px);right:calc(-50% + 24px);height:1px;background:linear-gradient(90deg,var(--line2),var(--line2));overflow:hidden}
-.fluxo .passo:not(:last-child):before{content:"";position:absolute;z-index:2;top:17px;left:calc(50% + 24px);width:6px;height:5px;border-radius:3px;background:var(--acc);box-shadow:0 0 10px var(--acc);animation:corre 2.6s linear infinite}
-@keyframes corre{from{transform:translateX(0);opacity:0}15%{opacity:1}85%{opacity:1}to{transform:translateX(calc(100% + 9vw));opacity:0}}
+/* CONFERÊNCIA DE DISPAROS e URA */
+#v-disp{grid-template-columns:1fr}
 .chk{display:grid;gap:6px}
 .it{display:grid;grid-template-columns:22px 1fr auto;gap:10px;align-items:center;padding:9px 12px;border-radius:12px;background:var(--glass2);border:1px solid var(--line)}
 .it .s{width:20px;height:20px;border-radius:6px;display:grid;place-items:center;font:700 11px var(--mono);border:1px solid var(--line2);color:var(--mu)}
@@ -118,13 +107,8 @@ svg.spark path.l{fill:none;stroke:var(--c);stroke-width:1.5;vector-effect:non-sc
 .aviso{display:flex;gap:10px;align-items:flex-start;padding:10px 12px;border-radius:12px;border:1px dashed rgba(255,181,71,.45);background:rgba(255,181,71,.06);color:#ffd9a0;font-size:12px;margin-top:8px}
 .aviso:before{content:"!";flex:none;width:18px;height:18px;border-radius:50%;display:grid;place-items:center;font:700 11px var(--mono);background:rgba(255,181,71,.2);color:var(--warn)}
 .rodape{display:flex;gap:8px;align-items:center;padding:10px 14px 12px;border-top:1px solid var(--line)}
-.camp{display:grid;grid-template-columns:1fr 120px 60px;gap:10px;align-items:center;padding:9px 0;border-bottom:1px solid var(--line)}
-.camp .bar{height:8px}.camp small{display:block;color:var(--mu);font-size:11px}
-#v-acordo{grid-template-columns:minmax(280px,.9fr) 1.1fr}
-.relogio{flex:1;display:grid;place-items:center;min-height:0}
-.anel{position:relative;height:min(100%,320px);aspect-ratio:1}.anel svg{width:100%;height:100%;transform:rotate(-90deg)}
-.anel circle{fill:none;stroke-width:6}.anel .fundo{stroke:rgba(255,255,255,.06)}.anel .prog{stroke:url(#gr);stroke-linecap:round;transition:stroke-dashoffset 1s linear;filter:drop-shadow(0 0 8px rgba(77,163,255,.6))}
-.anel .txt{position:absolute;inset:0;display:grid;place-items:center;text-align:center}.anel .txt b{font:600 clamp(26px,4vw,44px)/1 var(--mono);letter-spacing:1px}.anel .txt small{display:block;color:var(--mu);font:11px var(--mono);letter-spacing:1.5px;text-transform:uppercase;margin-top:6px}
+.camp{display:grid;grid-template-columns:minmax(0,1.6fr) 110px 90px 90px 90px minmax(0,1.2fr);gap:12px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}
+.camp.cab{font:600 10px var(--mono);letter-spacing:1px;text-transform:uppercase;color:var(--mu)}.camp>*{overflow:hidden;text-overflow:ellipsis}.camp .n{font-family:var(--mono);text-align:right}.camp small{display:block;color:var(--mu);font-size:11px}
 #v-ura{grid-template-columns:1fr 1.1fr}
 .regra{display:grid;grid-template-columns:28px 1fr;gap:10px;padding:10px 0;border-bottom:1px solid var(--line)}.regra:last-child{border:0}
 .regra .k{width:26px;height:26px;border-radius:8px;display:grid;place-items:center;font:600 12px var(--mono);background:rgba(155,123,255,.15);border:1px solid rgba(155,123,255,.4);color:#c9b8ff}
@@ -149,17 +133,18 @@ svg.spark path.l{fill:none;stroke:var(--c);stroke-width:1.5;vector-effect:non-sc
 .boot{position:fixed;inset:0;z-index:8;display:grid;place-items:center;background:var(--bg);font:12.5px var(--mono);color:var(--mu);transition:opacity .5s,visibility .5s}
 .boot.fim{opacity:0;visibility:hidden}.boot div{min-width:300px}.boot p{margin:3px 0;animation:entra .3s ease both}.boot p b{color:var(--ok);font-weight:600}
 .so-leitor{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
-.embed .logo{display:none}
+.embed .logo,.embed .topo h1{display:none}
 /* notebook (pouca altura): compacta em vez de rolar */
 .rad{container-type:size}@container (max-height:300px){.blip span{display:none}}
-.tab{overflow:auto;scrollbar-width:thin}
+.tab{overflow:auto;scrollbar-width:thin;overflow-x:hidden}
 .tab.duas{grid-template-columns:1fr 1fr;column-gap:18px}.tab.duas .cab{display:none}.tab.duas .lin{grid-template-columns:10px minmax(0,1fr) 62px 50px}.tab.duas .tag{display:none}.tab.duas .lin>svg{display:none}.tab.duas .sla{grid-template-columns:1fr}.tab.duas .sla .bar{display:none}
 #jorC{display:block;width:100%;height:calc(100% - 18px);cursor:crosshair}
-@media (max-height:780px) and (min-width:1101px){.tab{grid-auto-rows:minmax(22px,1fr)}.lin{font-size:12.5px}svg.spark{height:16px}.kpis{grid-template-columns:repeat(4,1fr);gap:6px;padding:6px 10px 10px}.kpi{padding:6px 7px}.kpi .v{font-size:14px}.kpi .l{font-size:9.5px;line-height:1.2}
+@media (max-height:780px) and (min-width:761px){.tab{grid-auto-rows:minmax(22px,1fr)}.lin{font-size:12.5px}svg.spark{height:16px}.kpis{grid-template-columns:repeat(4,1fr);gap:6px;padding:6px 10px 10px}.kpi{padding:6px 7px}.kpi .v{font-size:14px}.kpi .l{font-size:9.5px;line-height:1.2}
 #v-sis{grid-template-rows:minmax(0,1fr) minmax(120px,30%)}.ph{padding:8px 12px 4px}.jl span{font-size:10.5px}}
 /* telas menores: a rolagem volta (não cabe tudo) */
-@media (max-width:1100px){body{overflow:auto}#app{height:auto}.view.ativa{height:auto}#v-sis,#v-disp,#v-acordo,#v-ura{grid-template-columns:1fr;grid-template-rows:none}#v-sis .jor,#v-disp .fluxo{grid-column:auto}
-.abas{max-width:100%;overflow-x:auto}.status{max-width:100%}.rad{container-type:normal;flex:none}.radar{height:min(80vw,380px)}.tab{height:auto}#jorC{height:340px}.p{min-height:200px}.topo{flex-wrap:wrap}.lin{grid-template-columns:12px 1fr 74px 56px;min-height:36px}.lin>:nth-child(5),.lin>:nth-child(6){display:none}.passos{flex-wrap:wrap;gap:12px}.passo:after,.passo:before{display:none}.jl,.horas{grid-template-columns:90px 1fr 44px}}
+@media (min-width:761px) and (max-width:1250px){#v-sis{grid-template-columns:250px minmax(0,1fr)}#v-sis>.p:nth-child(3){display:none}.lin{grid-template-columns:12px minmax(0,1.4fr) 80px 66px minmax(60px,1fr) minmax(96px,.9fr)}.topo h1{display:none}.kpis{grid-template-columns:1fr 1fr}#slaT{display:none}}
+@media (max-width:760px){body{overflow:auto}#app{height:auto}.view.ativa{height:auto}#v-sis,#v-disp,#v-ura{grid-template-columns:1fr;grid-template-rows:none}#v-sis .jor,
+.abas{max-width:100%;overflow-x:auto}.status{max-width:100%}.rad{container-type:normal;flex:none}.radar{height:min(80vw,380px)}.tab{height:auto}#jorC{height:340px}.p{min-height:200px}.topo{flex-wrap:wrap}.lin{grid-template-columns:12px 1fr 74px 56px;min-height:36px}.lin>:nth-child(5),.lin>:nth-child(6){display:none}.jl,.horas{grid-template-columns:90px 1fr 44px}}
 body.oculto *,body.oculto *:before,body.oculto *:after{animation-play-state:paused!important}
 @media (prefers-reduced-motion:reduce){*,*:before,*:after{animation:none!important;transition:none!important}}
 </style></head><body>
@@ -171,8 +156,7 @@ body.oculto *,body.oculto *:before,body.oculto *:after{animation-play-state:paus
 <div class="logo"><i></i></div><h1><small>Operações · Crediffato</small>Radar da operação</h1>
 <div class="abas" role="tablist" id="abas"><span class="ind" id="ind"></span>
 <button role="tab" aria-selected="true" data-v="sis">Sistemas</button>
-<button role="tab" aria-selected="false" data-v="disp">Disparos</button>
-<button role="tab" aria-selected="false" data-v="acordo">Acordo 08:30</button>
+<button role="tab" aria-selected="false" data-v="disp">Conferir disparos</button>
 <button role="tab" aria-selected="false" data-v="ura">Teste da URA</button>
 <button role="tab" aria-selected="false" data-v="ia">Chamados IA<span class="n" id="nIa" hidden></span></button></div>
 <div class="status" role="status" aria-live="polite"><b id="liveDot"></b><span id="info">conectando…</span></div><span class="sp"></span>
@@ -200,23 +184,9 @@ body.oculto *,body.oculto *:before,body.oculto *:after{animation-play-state:paus
 <div class="corpo"><div class="horas"><span></span><div><span>0h</span><span>3h</span><span>6h</span><span>9h</span><span>12h</span><span>15h</span><span>18h</span><span>21h</span><span>24h</span></div><span></span></div><canvas id="jorC" role="img" aria-label="Jornada do dia por sistema: verde no ar, amarelo lento, vermelho falhou"></canvas></div></div>
 </section>
 
-<!-- DISPAROS -->
-<section class="view" id="v-disp" role="tabpanel" aria-label="Disparos">
-<div class="p fluxo feixe"><div class="ph"><i></i>Fluxo de um disparo · nada sai sem a sua confirmação<span class="sp"></span><em id="dispEst">aguardando o robô</em></div>
-<div class="passos" id="passos"></div></div>
-<div class="p"><div class="ph"><i style="background:var(--warn);box-shadow:0 0 8px var(--warn)"></i>Checagem antes do disparo</div>
-<div class="corpo rola"><div class="chk" id="chkDisp"></div><div id="dispFalta"></div></div>
-<div class="rodape"><button class="btn forte" id="btConf" disabled>Confirmar disparo</button><span style="color:var(--mu);font-size:11.5px" id="confTx">Liberado só quando todos os itens estiverem verdes.</span></div></div>
-<div class="p"><div class="ph"><i style="background:var(--ok);box-shadow:0 0 8px var(--ok)"></i>Monitor ao vivo · até a finalização</div><div class="corpo rola" id="camp"></div></div>
-</section>
-
-<!-- ACORDO -->
-<section class="view" id="v-acordo" role="tabpanel" aria-label="Base do Acordo">
-<div class="p feixe" id="pAcordo"><div class="ph"><i></i>Base do Acordo · prazo 08:30</div>
-<div class="relogio"><div class="anel"><svg viewBox="0 0 120 120"><defs><linearGradient id="gr"><stop offset="0" stop-color="#4da3ff"/><stop offset="1" stop-color="#2ee6a6"/></linearGradient></defs>
-<circle class="fundo" cx="60" cy="60" r="52"/><circle class="prog" id="anel" cx="60" cy="60" r="52" stroke-dasharray="326.7" stroke-dashoffset="326.7"/></svg>
-<div class="txt"><div><b id="cd">--:--:--</b><small id="cdL">até 08:30</small></div></div></div></div></div>
-<div class="p"><div class="ph"><i style="background:var(--warn);box-shadow:0 0 8px var(--warn)"></i>Etapas de hoje<span class="sp"></span><em id="acEst"></em></div><div class="corpo rola"><div class="chk" id="chkAc"></div><div id="acFalta"></div></div></div>
+<!-- DISPAROS: só conferência do que já foi feito; o robô não dispara nada -->
+<section class="view" id="v-disp" role="tabpanel" aria-label="Conferência de disparos">
+<div class="p"><div class="ph"><i></i>Disparos realizados · só conferência<span class="sp"></span><em id="dispEst"></em></div><div class="corpo rola" id="camp"></div></div>
 </section>
 
 <!-- URA -->
@@ -237,7 +207,7 @@ body.oculto *,body.oculto *:before,body.oculto *:after{animation-play-state:paus
 <script>
 const $=id=>document.getElementById(id);let somOk=false,foraAntes=new Set(),primeira=true,ultimoEv='';
 const COR={ok:'var(--ok)',lento:'var(--warn)',instavel:'var(--warn)',fora:'var(--bad)',aguardando:'var(--mu)'};
-const NOME={ok:'no ar',lento:'lento',instavel:'instável',fora:'fora do ar',aguardando:'aguardando'};
+const NOME={ok:'no ar',lento:'lento',instavel:'instável',fora:'fora do ar',aguardando:'sem teste'};
 const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'})[c]);
 const hora=i=>i?new Date(i).toLocaleString('pt-BR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}):'—';
 const MES=m=>{const[a,b]=m.split('-');return['jan','fev','mar','abr','mai','jun','jul','ago','set','out','nov','dez'][b-1]+'/'+a};
@@ -270,23 +240,23 @@ window.radarSis={};
 
 function render(d){$('liveDot').style.background=d.redeLocalFora?'var(--warn)':(d.sistemas||[]).some(s=>s.situacao==='fora')?'var(--bad)':'var(--ok)';
 $('ultima').textContent=d.ultimaRodada?'última '+new Date(d.ultimaRodada).toLocaleTimeString('pt-BR'):'';
-const S=d.sistemas||[],n=S.length,fora=S.filter(s=>s.situacao==='fora'),ar=n-fora.length;window.radarSis=Object.fromEntries(S.map(s=>[s.id,s]));
-$('nAr').textContent=ar+'/'+n;$('pRadar').classList.toggle('ruim',fora.length>0);$('nArL').textContent=fora.length?fora.length+' fora do ar':'sistemas no ar';
+const S=d.sistemas||[],n=S.length,fora=S.filter(s=>s.situacao==='fora'),tst=S.filter(s=>s.situacao!=='aguardando').length,ar=tst-fora.length;window.radarSis=Object.fromEntries(S.map(s=>[s.id,s]));
+$('nAr').textContent=ar+'/'+tst;$('pRadar').classList.toggle('ruim',fora.length>0);$('nArL').textContent=fora.length?fora.length+' fora do ar':tst<n?'no ar · '+(n-tst)+' sem teste':'sistemas no ar';
 document.body.classList.toggle('alerta',fora.length>0);document.title=(fora.length?'🔴 '+fora.length+' fora · ':'')+'Radar da operação';
 const novos=fora.filter(s=>!foraAntes.has(s.id));if(!primeira&&novos.length){if(somOk)bip(3);toast('<b>Fora do ar:</b> '+novos.map(s=>esc(s.nome)).join(', '))}foraAntes=new Set(fora.map(s=>s.id));
 const ev=d.eventos||[];$('info').textContent=d.redeLocalFora?'sem varredura recente':fora.length?'ALERTA · '+fora.map(s=>s.nome).join(', ')+' fora do ar':ev[0]?'ao vivo · '+ev[0].texto+' · '+hora(ev[0].em):'ao vivo · tudo no ar';
 $('blips').innerHTML=S.map((s,i)=>{const a=i/n*2*Math.PI-Math.PI/2,ms=s.ultimo&&s.ultimo.ok?s.ultimo.ms:4000,r=s.situacao==='fora'?41:Math.min(40,20+Math.sqrt(ms)/2.2);
 return'<div class="blip '+s.situacao+'" title="'+esc(s.nome)+'" style="--c:'+COR[s.situacao]+';--d:'+(i*.2)+'s;left:'+(50+r*Math.cos(a))+'%;top:'+(50+r*Math.sin(a))+'%">'+(n<=14||s.situacao==='fora'?'<span>'+esc(s.nome.split(' (')[0])+'</span>':'')+'</div>'}).join('');
-const media=n?S.reduce((a,s)=>a+s.sla.mes.pct,0)/n:100,resp=S.filter(s=>s.ultimo&&s.ultimo.ok).map(s=>s.ultimo.ms),mr=resp.length?resp.reduce((a,b)=>a+b,0)/resp.length:0;
-const incMes=(d.incidentes||[]).filter(i=>i.inicio.slice(0,7)===d.mes).length,minFora=S.reduce((a,s)=>a+s.sla.mes.minutosFora,0);
+const cs=S.filter(s=>s.sla),media=cs.length?cs.reduce((a,s)=>a+s.sla.mes.pct,0)/cs.length:100,resp=S.filter(s=>s.ultimo&&s.ultimo.ok).map(s=>s.ultimo.ms),mr=resp.length?resp.reduce((a,b)=>a+b,0)/resp.length:0;
+const incMes=(d.incidentes||[]).filter(i=>i.inicio.slice(0,7)===d.mes).length,minFora=cs.reduce((a,s)=>a+s.sla.mes.minutosFora,0);
 conta($('kDisp'),media,v=>v.toFixed(2)+'%');$('kDisp').className='v '+(media<98?'warn':'ok');conta($('kResp'),mr,v=>Math.round(v)+' ms');$('kResp').className='v '+(mr>4000?'warn':'');
 conta($('kInc'),incMes,v=>Math.round(v));$('kInc').className='v '+(incMes?'bad':'ok');conta($('kFora'),minFora,v=>Math.round(v));
 const ord=[...S].sort((a,b)=>(b.situacao==='fora')-(a.situacao==='fora')||a.nome.localeCompare(b.nome)),pos=p=>Math.max(0,Math.min(100,(p-90)*10));// barra de 90% a 100%
 $('slaT').textContent='SLA '+MES(d.mes)+' · barra de 90 a 100% · traço = limite';
 $('tab').innerHTML='<div class="lin cab"><span></span><span>sistema</span><span>situação</span><span style="text-align:right">resposta</span><span>última hora</span><span>SLA do mês</span></div>'+ord.map((s,i)=>'<div class="lin '+s.situacao+'" style="--c:'+COR[s.situacao]+';--i:'+(primeira?i:0)+'"><span class="dot"></span><span class="nm" title="'+esc(s.nome)+'">'+esc(s.nome)+'</span><span class="tag">'+NOME[s.situacao]+'</span>'
 +(s.ultimo?(s.ultimo.ok?'<span class="ms">'+s.ultimo.ms+' ms</span>':'<span class="ms er" title="'+esc(s.ultimo.erro)+'">'+esc(s.ultimo.erro)+'</span>'):'<span class="ms">—</span>')+spark(s.hist||[])
-+'<div class="sla" title="limite '+s.limite+'% · mês anterior '+s.sla.anterior.pct.toFixed(2)+'%"><div class="bar"><i class="'+(s.sla.mes.pct<s.limite?'abaixo':'')+'" data-w="'+pos(s.sla.mes.pct)+'"'+(primeira?'':' style="width:'+pos(s.sla.mes.pct)+'%;transition:none"')+'></i><u style="left:'+pos(s.limite)+'%"></u></div><b style="color:'+(s.sla.mes.pct<s.limite?'var(--bad)':'var(--tx)')+'">'+s.sla.mes.pct.toFixed(1)+'%</b></div></div>').join('');
-const T=$('tab');T.classList.remove('duas');if(T.scrollHeight>T.clientHeight+2&&innerWidth>1100)T.classList.add('duas');
++(!s.sla?'<div class="sla" title="só o robô do PC testa este sistema"><span></span><b style="color:var(--mu)">PC</b></div></div>':'<div class="sla" title="limite '+s.limite+'% · mês anterior '+s.sla.anterior.pct.toFixed(2)+'%"><div class="bar"><i class="'+(s.sla.mes.pct<s.limite?'abaixo':'')+'" data-w="'+pos(s.sla.mes.pct)+'"'+(primeira?'':' style="width:'+pos(s.sla.mes.pct)+'%;transition:none"')+'></i><u style="left:'+pos(s.limite)+'%"></u></div><b style="color:'+(s.sla.mes.pct<s.limite?'var(--bad)':'var(--tx)')+'">'+s.sla.mes.pct.toFixed(1)+'%</b></div></div>')).join('');
+const T=$('tab');T.classList.remove('duas');if(T.scrollHeight>T.clientHeight+2&&innerWidth>760)T.classList.add('duas');
 requestAnimationFrame(()=>document.querySelectorAll('#tab .bar i').forEach(b=>b.style.width=b.dataset.w+'%'));
 const k=ev[0]?ev[0].em+ev[0].id:'';if(k!==ultimoEv||primeira){ultimoEv=k;$('ev').innerHTML=ev.length?ev.slice(0,60).map((e,i)=>'<div class="e" style="--c:'+(e.tipo==='caiu'?'var(--bad)':'var(--ok)')+';animation-delay:'+(primeira?i*30:0)+'ms"><span class="dot"></span><div>'+esc(e.texto)+'<time>'+hora(e.em)+'</time></div></div>').join(''):'<div class="vazio">Nenhuma queda registrada. Tudo sob controle.</div>'}
 primeira=false;window.atualizaAuto&&window.atualizaAuto()}
@@ -309,7 +279,7 @@ if(b.dataset.a==='portal'){window.open(c.portal,'_blank','noopener');return}
 if(b.dataset.a==='aberto'){const n=prompt('Número do chamado aberto no portal:');if(!n)return;corpo.acao='aberto';corpo.numero=n}else corpo.acao=b.dataset.a;
 b.disabled=true;try{await enviar(id,corpo);casosVistos=''}catch{b.disabled=false;b.textContent='falhou'}}}
 
-/* ---------- automações (disparos, acordo, URA) ----------
+/* ---------- conferência de disparos e URA ----------
    Os dados vêm do robô deste PC (GET /automacoes). Enquanto o robô não tiver essas rotinas (dependem do reconhecimento
    do NX Suite/CRM/site), cada quadro mostra o que já dá para checar ao vivo e exatamente o que falta. */
 window.auto=null;window.roboOn=false;
@@ -318,21 +288,12 @@ const sisIt=(id,nome)=>{const s=window.radarSis[id];return s?it(s.situacao==='fo
 const falta=t=>'<div class="aviso"><div>'+t+'</div></div>';
 const FALTA_ROBO=()=>window.roboOn?'o robô deste PC ainda não tem esta rotina (chega numa próxima versão)':'abra o board no PC onde o robô está ligado';
 const MSG_URA='Olá! Este é um teste automático da URA feito pelo robô da Operações Crediffato. Por favor, encerre este atendimento como "teste SNX". Obrigado!';
-function atualizaAuto(){const A=window.auto||{},D=A.disparos||{},C=A.acordo||{},U=A.ura||{};
-// disparos
-const etapa=D.etapa||0,ET=[['Base pronta','robô confere a base'],['Checagem','itens ao lado ficam verdes'],['Sua confirmação','você clica em Confirmar'],['Enviando','robô acompanha no NX Suite'],['Finalizado','entregues, falhas e resumo']];
-$('passos').innerHTML=ET.map((e,i)=>'<div class="passo '+(i<etapa?'feito':i===etapa&&D.etapa!=null?'agora':'')+(i===2?' voce':'')+'"><span class="c">'+(i<etapa?'✓':i+1)+'</span><b>'+e[0]+'</b><small>'+e[1]+'</small></div>').join('');
-$('dispEst').textContent=D.campanha?esc(D.campanha):'aguardando o robô';
-const itens=(D.checagem||[]).map(c=>it(c.ok===true?'ok':c.ok===false?'bad':'pend',esc(c.nome),esc(c.detalhe||''),'robô'));
-$('chkDisp').innerHTML=sisIt('suite','NX Suite')+sisIt('metrics','NX Metrics')+(itens.length?itens.join(''):it('pend','Base da campanha conferida','quantidade, colunas e duplicados','robô')+it('pend','Modelo da mensagem aprovado','texto e variáveis','robô')+it('pend','Janela de horário permitida','regra a validar com você','robô'));
-const tudoOk=itens.length>0&&(D.checagem||[]).every(c=>c.ok===true)&&!['suite','metrics'].some(id=>window.radarSis[id]&&window.radarSis[id].situacao==='fora');
-$('btConf').disabled=!(tudoOk&&etapa===2);$('dispFalta').innerHTML=D.checagem?'':falta('Checagem da base, do modelo e do horário: '+FALTA_ROBO()+'. Depende do reconhecimento do NX Suite (telas de campanha e relatório de envio).');
-const camps=D.campanhas||[];$('camp').innerHTML=camps.length?camps.map(c=>{const p=c.total?Math.round(c.enviados/c.total*100):0;return'<div class="camp"><div><b>'+esc(c.nome)+'</b><small>'+esc(c.canal||'')+' · '+(c.entregues??'–')+' entregues · '+(c.falhas??'–')+' falhas</small></div><div class="bar"><i style="width:'+p+'%"></i></div><b class="mono" style="text-align:right">'+p+'%</b></div>'}).join(''):'<div class="vazio">Nenhum disparo em andamento.</div>'+falta('Monitor até a finalização: '+FALTA_ROBO()+'.');
-// acordo
-$('chkAc').innerHTML=(C.etapas||[]).length?C.etapas.map(e=>it(e.ok?'ok':e.ok===false?'bad':'pend',esc(e.nome),esc(e.detalhe||''),e.em?new Date(e.em).toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'}):'')).join('')
-:sisIt('crm','SmartNX CRM')+sisIt('cobransaas','CobranSaaS')+it('pend','Base do Acordo gerada','arquivo do dia','robô')+it('pend','Base conferida','linhas e colunas','robô')+it('pend','Base entregue até 08:30','onde for usada','robô');
-$('acEst').textContent=C.pronta_em?'pronta às '+new Date(C.pronta_em).toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'}):'';
-$('acFalta').innerHTML=C.etapas?'':falta('Geração e conferência da base: '+FALTA_ROBO()+'. Preciso do passo a passo de onde a base sai e para onde vai (o POP pode estar desatualizado; validamos juntos no sistema).');
+function atualizaAuto(){const A=window.auto||{},D=A.disparos||{},U=A.ura||{};
+// disparos já realizados: enviado x base, e o que não fechou
+const camps=D.campanhas||[];$('dispEst').textContent=camps.length?camps.length+' conferidos':'';
+$('camp').innerHTML=camps.length?'<div class="camp cab"><span>campanha</span><span>quando</span><span class="n">base</span><span class="n">enviados</span><span class="n">falhas</span><span>conferência</span></div>'+camps.map(c=>{const dif=c.total!=null&&c.enviados!=null?c.total-c.enviados:null;
+return'<div class="camp"><div>'+esc(c.nome)+'<small>'+esc(c.canal||'')+'</small></div><span>'+hora(c.inicio)+'</span><span class="n">'+esc(c.total??'–')+'</span><span class="n">'+esc(c.enviados??'–')+'</span><span class="n">'+esc(c.falhas??'–')+'</span><span class="'+(dif===0&&!c.falhas?'ok':'warn')+'">'+(dif===null?'sem total para comparar':dif===0&&!c.falhas?'fechou':dif?dif+' da base sem envio':'com falhas')+'</span></div>'}).join('')
+:'<div class="vazio">Nenhum disparo conferido ainda.</div>'+falta('O robô só confere: compara a base com o que foi enviado e aponta o que não fechou. Para começar, falta ele ler as telas de Campanhas do CRM e do NX Suite: '+FALTA_ROBO()+'.');
 // URA
 $('regras').innerHTML=[['1','Uma opção da URA por vez, no máximo 2 chats por rodada.'],['2','Teste pelo chat do site: é o mesmo fluxo do WhatsApp.'],['3','Ao chegar num atendente, o robô avisa que é teste e pede para encerrar como “teste SNX”.'],['4','Cada rodada só começa com o seu clique.']].map(r=>'<div class="regra"><span class="k">'+r[0]+'</span><div>'+r[1]+'</div></div>').join('')+sisIt('site','Site Crediffato');
 $('uraFalta').innerHTML=U.opcoes?'':falta('Mapa das opções da URA e a automação do chat: '+FALTA_ROBO()+'. Depende do reconhecimento do site (menu do chat).');
@@ -341,12 +302,7 @@ const conv=U.conversa||[{de:'r',quem:'robô',t:'(exemplo) Opção 2 — Segunda 
 $('chat').innerHTML=conv.map((m,i)=>'<div class="msg '+(m.de==='a'?'a':'r')+'" style="animation-delay:'+i*120+'ms"><small>'+esc(m.quem||'')+'</small>'+esc(m.t)+'</div>').join('');$('uraEst').textContent=U.conversa?esc(U.estado||''):'prévia da mensagem';
 }
 window.atualizaAuto=atualizaAuto;
-function relogio(){const n=new Date(),alvo=new Date(n);alvo.setHours(8,30,0,0);const pass=alvo<n;if(pass)alvo.setDate(alvo.getDate()+1);const ms=alvo-n;
-const h=Math.floor(ms/3600e3),m=Math.floor(ms%3600e3/60e3),s=Math.floor(ms%60e3/1e3),f=x=>String(x).padStart(2,'0');
-$('cd').textContent=f(h)+':'+f(m)+':'+f(s);const C=(window.auto||{}).acordo||{};
-$('cdL').textContent=C.pronta_em?'base pronta':pass?'até 08:30 de amanhã':'até 08:30';
-const ini=new Date(alvo);ini.setHours(6,30,0,0);const k=Math.max(0,Math.min(1,(n-ini)/(alvo-ini)));$('anel').style.strokeDashoffset=(326.7*(1-k)).toFixed(1)}
-setInterval(relogio,1000);relogio();atualizaAuto();
+atualizaAuto();
 
 /* sequência de abertura */
 (function(){const L=['inicializando radar','conectando ao banco do board','carregando sistemas monitorados','procurando o robô deste PC'];if(calmo){$('boot').classList.add('fim');return}
@@ -367,10 +323,13 @@ const hojeBrt=()=>new Date(Date.now()-3*3600e3).toISOString().slice(0,10);
 const mesAnt=m=>{const[a,b]=m.split('-').map(Number);return b===1?(a-1)+'-12':a+'-'+String(b-1).padStart(2,'0')};
 function sla(inc,mes,agora){const[a,m]=mes.split('-').map(Number);const ini=Date.UTC(a,m-1,1,3),fimM=Date.UTC(a,m,1,3),fim=Math.min(fimM,agora);if(fim<=ini)return{pct:100,minutosFora:0};
 let fora=0;for(const i of inc){const s=Math.max(ini,Date.parse(i.inicio)),e=Math.min(fim,i.fim?Date.parse(i.fim):agora);if(e>s)fora+=e-s}return{pct:Math.round((1-fora/(fim-ini))*10000)/100,minutosFora:Math.round(fora/60000)}}
-let estado=null,diaDoc=null,diaSel=hojeBrt(),parar=null;
+let doPc=null,estado=null,diaDoc=null,diaSel=hojeBrt(),parar=null;
 function monta(){if(!estado)return;const agora=Date.now(),mes=hojeBrt().slice(0,7),ma=mesAnt(mes),inc=estado.incidentes||[];
 const S=Object.entries(estado.sistemas||{}).map(([id,s])=>({id,nome:s.nome,limite:s.limite||95,situacao:(agora-Date.parse((s.ultimo||{}).em||0)>20*60000)?'aguardando':s.situacao,ultimo:s.ultimo,hist:s.hist||[],
 sla:{mes:sla(inc.filter(i=>i.id===id),mes,agora),anterior:sla(inc.filter(i=>i.id===id),ma,agora)}}));
+// estes recusam acesso de fora da rede: o dado vem do robô deste PC; sem robô, ficam "sem teste" (nunca "fora")
+for(const[id,nome]of[['crm','SmartNX CRM'],['myinsights','MyInsights (MGITECH)'],['glpi','GLPI Muffato']])if(!S.some(s=>s.id===id)){const r=doPc&&(doPc.sistemas||[]).find(s=>s.id===id),vivo=r&&r.ultimo&&agora-Date.parse(r.ultimo.em)<20*60000;
+S.push(vivo?{...r,pc:1}:{id,nome,pc:1,limite:95,situacao:'aguardando',ultimo:null,hist:[],sla:null})}
 const atras=agora-Date.parse(estado.ultimaRodada||0)>20*60000;
 render({ultimaRodada:estado.ultimaRodada,redeLocalFora:atras,mes,mesAnterior:ma,sistemas:S,incidentes:inc,eventos:estado.eventos||[]});
 if(atras)$('info').textContent='sem varredura há '+Math.round((agora-Date.parse(estado.ultimaRodada||0))/60000)+' min (Actions parado?)';
@@ -395,9 +354,9 @@ let chaveRobo=null;const R='http://127.0.0.1:47823';
 async function robo(){try{if(!chaveRobo){const p=await fetch(R+'/parear');if(!p.ok)return;chaveRobo=(await p.json()).token}window.roboOn=true;const H={Authorization:'Bearer '+chaveRobo};
 const r=await fetch(R+'/radar-casos',{headers:H});if(r.status===401){chaveRobo=null;return}
 window.renderCasos(await r.json(),async(id,b)=>{const x=await fetch(R+'/radar-casos/'+id,{method:'POST',headers:{...H,'Content-Type':'application/json'},body:JSON.stringify(b)});if(!x.ok)throw new Error();robo()});
-const a=await fetch(R+'/automacoes',{headers:H}).catch(()=>null);window.auto=a&&a.ok?await a.json():null}catch{window.roboOn=false}finally{window.atualizaAuto()}}
+const q=await fetch(R+'/radar-dados',{headers:H}).catch(()=>null);doPc=q&&q.ok?await q.json():null;monta();
+const a=await fetch(R+'/automacoes',{headers:H}).catch(()=>null);window.auto=a&&a.ok?await a.json():null}catch{window.roboOn=false;if(doPc){doPc=null;monta()}}finally{window.atualizaAuto()}}
 window.renderCasos=renderCasos;
-$('btConf').onclick=async()=>{if(!confirm('Confirmar o disparo agora? O robô só envia depois deste clique.'))return;try{await fetch(R+'/automacoes/disparo/confirmar',{method:'POST',headers:{Authorization:'Bearer '+chaveRobo}});robo()}catch{}};
 $('btUra').onclick=async()=>{try{await fetch(R+'/automacoes/ura/rodada',{method:'POST',headers:{Authorization:'Bearer '+chaveRobo}});robo()}catch{}};
 function ouveDia(){if(parar)parar();diaDoc=null;parar=onSnapshot(doc(db,'boards','radar-dia-'+diaSel),s=>{diaDoc=s.exists()?s.data():null;monta()},()=>{})}
 $('dia').value=diaSel;$('dia').max=hojeBrt();$('dia').onchange=()=>{diaSel=$('dia').value||hojeBrt();ouveDia()};
