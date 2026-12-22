@@ -79,7 +79,7 @@ body.oculto *{animation-play-state:paused!important}@media(prefers-reduced-motio
 
 <!-- DISPAROS: só conferência do que já foi feito; o robô não dispara nada -->
 <section class="view" id="v-disp" role="tabpanel" aria-label="Controle dos disparos">
-<div class="p"><div class="ph"><span class="seg" role="group" aria-label="Período"><button class="btn on" id="dHoje" aria-pressed="true">Hoje</button><button class="btn" id="dMes" aria-pressed="false">Mês</button></span><em id="dispEst"></em><button class="btn" id="btMapa" hidden>Mapa do Metrics</button></div><div class="corpo rola" id="camp"></div></div>
+<div class="p"><div class="ph"><span class="seg" role="group" aria-label="Período"><button class="btn on" id="dHoje" aria-pressed="true">Hoje</button><button class="btn" id="dMes" aria-pressed="false">Mês</button></span><em id="dispEst"></em><button class="btn" id="btJan" hidden>Abrir o NX Suite</button><button class="btn" id="btMapa" hidden>Mapa do Metrics</button></div><div class="corpo rola" id="camp"></div></div>
 </section>
 
 <!-- URA -->
@@ -278,11 +278,12 @@ function atualizaAuto(){const A=window.auto||{},D=A.disparos||{},U=A.ura||{};
 // disparos de hoje (Quadro de Disparo Massivo do NX Suite, lido pelo robô): os que têm problema primeiro
 const L=D.disparos,ruins=(L||[]).filter(d=>d.nivel==='ruim'),nn=v=>v==null?'–':v.toLocaleString('pt-BR'),peso={ruim:0,atencao:1,ok:2},rg=D.regras||{};
 $('nDisp').hidden=!ruins.length;$('nDisp').textContent=ruins.length;
-$('btMapa').hidden=!D.temMapa;const min=D.em?Math.floor((Date.now()-Date.parse(D.em))/60000):null;
+$('btMapa').hidden=!D.temMapa;$('btJan').hidden=D.porJanela==null;const min=D.em?Math.floor((Date.now()-Date.parse(D.em))/60000):null;
 if(!window.verMes)$('dispEst').textContent=!L?'':min==null?'primeira leitura em instantes':'ao vivo · lido '+(min<1?'agora':'há '+min+' min');
 if(!window.verMes)$('camp').innerHTML=!L?'<div class="vazio">'+(window.roboOn?'Clique em Atualizar o robô, no alto da tela. O controle ao vivo chega com a versão nova.':'Abra o board no PC onde o robô está ligado.')+'</div>'
 :(D.erro?falta('A última leitura falhou: '+esc(D.erro)+(L.length?' A lista abaixo é a da leitura anterior.':'')):'')
-+(D.emUso?falta('Alguém entrou no NX Suite com o mesmo usuário às '+new Date(D.emUso).toTimeString().slice(0,5)+'. Para não derrubar a pessoa, o robô volta às '+new Date(D.volta).toTimeString().slice(0,5)+'. A lista abaixo é a da última leitura.'):'')
++(D.janela?falta((D.janela==='fechada'?'A janela do NX Suite está fechada. Clique em Abrir o NX Suite, no alto desta aba, e trabalhe por ela.':'Falta entrar no NX Suite na janela que o Radar abriu.')+' O robô volta a ler sozinho em até 2 minutos.'+(L.length?' A lista abaixo é a da última leitura.':'')):'')
++(D.emUso?falta('Alguém entrou no NX Suite com o mesmo usuário às '+new Date(D.emUso).toTimeString().slice(0,5)+'. Para não derrubar a pessoa, o robô volta às '+new Date(D.volta).toTimeString().slice(0,5)+'. Para usar a sua própria sessão, clique em Abrir o NX Suite e trabalhe por essa janela. A lista abaixo é a da última leitura.'):'')
 +(D.disputa?falta('O NX Suite pediu login em leituras seguidas. Outra pessoa pode estar usando o mesmo usuário; para não derrubar ninguém, o robô passou a ler a cada 30 minutos.'):'')
 +(!D.erro&&D.vazio?falta('O quadro do NX Suite veio vazio, sem mostrar o total. Confira lá se há disparos hoje.'+(L.length?' A lista abaixo é a da leitura anterior.':'')):'')
 +(!D.erro&&D.faltou?falta('O robô não conseguiu ler todas as páginas do quadro. Confira o restante no NX Suite.'):'')
@@ -353,7 +354,7 @@ c.onmousemove=e=>{const r=c.getBoundingClientRect(),k=Math.floor((e.clientY-r.to
 const ch=(jorL[s.id]||'')[m]||'-';c.title=s.nome+' · '+String(Math.floor(m/60)).padStart(2,'0')+':'+String(m%60).padStart(2,'0')+' · '+({o:'no ar',l:'lento',x:'falhou','-':'sem teste'})[ch]}}
 addEventListener('resize',()=>{clearTimeout(desenhaJor._t);desenhaJor._t=setTimeout(desenhaJor,150)});
 // robô deste PC: chamados da IA e (quando existir) as automações
-const ROBO_NOVO=87;let chaveRobo=null;const R='http://127.0.0.1:47823';
+const ROBO_NOVO=88;let chaveRobo=null;const R='http://127.0.0.1:47823';
 async function robo(){try{if(!chaveRobo){const p=await fetch(R+'/parear');if(!p.ok)return;const j=await p.json();chaveRobo=j.token;$('btRobo').hidden=!(j.versao<ROBO_NOVO)}window.roboOn=true;const H={Authorization:'Bearer '+chaveRobo};
 const r=await fetch(R+'/radar-casos',{headers:H});if(r.status===401){chaveRobo=null;return}
 window.renderCasos(await r.json(),async(id,b)=>{const x=await fetch(R+'/radar-casos/'+id,{method:'POST',headers:{...H,'Content-Type':'application/json'},body:JSON.stringify(b)});if(!x.ok)throw new Error();robo()});
@@ -385,6 +386,7 @@ $('camp').innerHTML=(M.erro?'<div class="aviso"><div>O robô não completou o m�
 for(const[b,m]of[['dHoje',false],['dMes',true]])$(b).onclick=()=>{window.verMes=m;for(const[x,v]of[['dHoje',!m],['dMes',m]]){$(x).classList.toggle('on',v);$(x).setAttribute('aria-pressed',v)}if(m)pintaMes();else window.atualizaAuto()};
 setInterval(()=>{if(window.verMes)pintaMes()},60000);
 $('mX').onclick=()=>$('md').close();$('mC').onclick=async()=>{try{await navigator.clipboard.writeText($('mB').textContent);$('mC').textContent='Copiado'}catch{$('mC').textContent='Não copiou'}setTimeout(()=>$('mC').textContent='Copiar',2000)};
+$('btJan').onclick=async()=>{try{const r=await fetch(R+'/automacoes/disparos/janela',{method:'POST',headers:{Authorization:'Bearer '+chaveRobo}});if(!r.ok)throw 0;toast('Entre no NX Suite na janela que abriu e trabalhe por ela. O robô lê numa aba ao lado, com a sua sessão.')}catch{toast('O robô não conseguiu abrir a janela. Tente de novo em instantes.')}};
 $('btMapa').onclick=async()=>{try{const r=await fetch(R+'/automacoes/disparos/mapa',{headers:{Authorization:'Bearer '+chaveRobo}});if(!r.ok)throw 0;$('mB').textContent=JSON.stringify(await r.json());$('md').showModal()}catch{toast('O robô não respondeu. Tente de novo em instantes.')}};
 $('btUra').onclick=async()=>{try{await fetch(R+'/automacoes/ura/rodada',{method:'POST',headers:{Authorization:'Bearer '+chaveRobo}});robo()}catch{}};
 function ouveDia(){if(parar)parar();diaDoc=null;parar=onSnapshot(doc(db,'boards','radar-dia-'+diaSel),s=>{diaDoc=s.exists()?s.data():null;monta()},()=>{})}
