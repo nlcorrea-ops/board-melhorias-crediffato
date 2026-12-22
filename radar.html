@@ -16,7 +16,7 @@ body{background:radial-gradient(ellipse 60% 75% at 50% 52%,#1c2a52,#0b1020) fixe
 :focus-visible{outline:2px solid #fff;outline-offset:2px}input[type=date].btn{color-scheme:dark}
 .view{display:none;min-height:0;height:100%;gap:14px}.view.ativa{display:grid;animation:entra .35s cubic-bezier(.2,.9,.2,1)}@keyframes entra{from{opacity:0;transform:translateY(6px)}}
 .p{min-height:0;min-width:0;display:flex;flex-direction:column;background:var(--sup);border:1px solid var(--line);border-radius:14px;overflow:hidden}
-.ph{display:flex;align-items:baseline;gap:10px;padding:14px 18px 8px;font:600 16px var(--fd)}.ph em{margin-left:auto;font:500 12.5px var(--f);color:var(--mu)}
+.ph{display:flex;align-items:baseline;gap:10px;padding:14px 18px 8px;font:600 16px var(--fd)}.ph .btn{margin-left:0}.ph{align-items:center}.ph em{margin-left:auto;font:500 12.5px var(--f);color:var(--mu)}
 .corpo{flex:1;min-height:0;padding:4px 18px 14px}.rola{overflow:auto;scrollbar-width:thin;scrollbar-color:var(--line2) transparent}
 .ok{color:var(--bom)}.bad{color:var(--bad)}.warn{color:var(--warn)}
 /* MAPA */
@@ -40,6 +40,7 @@ dialog{width:min(1040px,calc(100vw - 32px));height:min(620px,calc(100vh - 24px))
 .dj{flex:1.6;min-height:70px;padding:8px 18px;display:flex;flex-direction:column}.um .dj{flex:none;height:72px}dialog.um{height:fit-content;max-height:calc(100vh - 24px)}.um #ev{flex:none;max-height:200px}.horas{display:flex;justify-content:space-between;color:var(--mu);font-size:11.5px;margin:0 76px 2px 140px}#jorC{display:block;width:100%;flex:1;min-height:0;cursor:crosshair}
 .leg{display:flex;gap:14px;color:var(--mu);font-size:12px;padding:0 18px 6px}.leg i{display:inline-block;width:9px;height:9px;border-radius:2px;margin-right:5px}
 #ev{flex:1;min-height:80px;padding:4px 18px 14px;border-top:1px solid var(--line)}.ocor{display:flex;justify-content:space-between;gap:16px;padding:7px 0;border-bottom:1px solid var(--line)}.ocor.caiu span{color:var(--bad)}.ocor time{color:var(--mu);white-space:nowrap}
+#sB table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}#sB th{color:var(--mu);font-weight:500;font-size:12.5px;text-align:right;padding:6px 8px}#sB td{padding:5px 8px;text-align:right;border-top:1px solid var(--line)}#sB th:first-child,#sB td:first-child{text-align:left}#sB .gr td{font-weight:600;padding-top:14px}#sB p{color:var(--mu)}
 .vazio{color:var(--mu);padding:14px 0}
 /* DISPAROS, URA, CHAMADOS */
 #v-ura{grid-template-columns:1fr 1.1fr}
@@ -65,7 +66,7 @@ body.oculto *{animation-play-state:paused!important}@media(prefers-reduced-motio
 <div class="abas" role="tablist" id="abas"><span class="ind" id="ind"></span>
 <button role="tab" aria-selected="true" data-v="sis">Sistemas</button><button role="tab" aria-selected="false" data-v="disp">Conferir disparos</button><button role="tab" aria-selected="false" data-v="ura">Teste da URA</button><button role="tab" aria-selected="false" data-v="ia">Chamados IA<span class="n" id="nIa" hidden></span></button></div>
 <div class="status" role="status" aria-live="polite" id="info">conectando…</div>
-<button class="btn" id="som" aria-pressed="false">Ativar som</button>
+<button class="btn forte" id="btRobo" hidden>Atualizar o robô</button><button class="btn" id="som" aria-pressed="false">Ativar som</button>
 </header>
 
 <main style="min-height:0">
@@ -77,7 +78,7 @@ body.oculto *{animation-play-state:paused!important}@media(prefers-reduced-motio
 
 <!-- DISPAROS: só conferência do que já foi feito; o robô não dispara nada -->
 <section class="view" id="v-disp" role="tabpanel" aria-label="Conferência de disparos">
-<div class="p"><div class="ph">Disparos já realizados<em id="dispEst"></em></div><div class="corpo rola" id="camp"></div></div>
+<div class="p"><div class="ph">Disparos já realizados<em id="dispEst"></em><button class="btn forte" id="btDisp" disabled>Conferir agora</button></div><div class="corpo rola" id="camp"></div></div>
 </section>
 
 <!-- URA -->
@@ -94,9 +95,10 @@ body.oculto *{animation-play-state:paused!important}@media(prefers-reduced-motio
 </section>
 </main>
 </div>
-<dialog id="jd" aria-labelledby="dT"><div class="dh"><h2 id="dT">Jornada</h2><label><span class="so-leitor">Dia da jornada</span><input type="date" id="dia" class="btn"></label><button class="btn" id="dX" autofocus>Fechar</button></div>
+<dialog id="jd" aria-labelledby="dT"><div class="dh"><h2 id="dT">Jornada</h2><label><span class="so-leitor">Dia da jornada</span><input type="date" id="dia" class="btn"></label><button class="btn" id="btSla">SLA do mês</button><button class="btn" id="dX" autofocus>Fechar</button></div>
 <div id="dN"></div><div id="dS"></div><div class="dj"><div class="horas"><span>0h</span><span>3h</span><span>6h</span><span>9h</span><span>12h</span><span>15h</span><span>18h</span><span>21h</span><span>24h</span></div><canvas id="jorC" role="img" aria-label="Jornada do dia por sistema"></canvas></div>
 <div class="leg"><span><i style="background:#8fb4ff"></i>no ar</span><span><i style="background:#ffc061"></i>lento</span><span><i style="background:#ff5566"></i>falhou</span><span><i style="background:#26315a"></i>sem teste</span></div><div class="rola" id="ev"></div></dialog>
+<dialog id="sd" aria-labelledby="sT"><div class="dh"><h2 id="sT">SLA por fornecedor</h2><select class="btn" id="sM" aria-label="Mês"></select><button class="btn" id="sC">Copiar</button><button class="btn" id="sX">Fechar</button></div><div class="corpo rola" id="sB"></div></dialog>
 <div class="toast" id="toast" role="alert"></div>
 <script>
 const $=id=>document.getElementById(id);let somOk=false,foraAntes=new Set(),primeira=true,jorSel=null;
@@ -185,18 +187,18 @@ function solta(){realce=new Set();respIA='';$('mapa').classList.remove('foco');t
 function destaca(ids){realce=new Set(ids);$('mapa').classList.toggle('foco',!!ids.length);rotulos();pinta()}
 $('cmdF').onsubmit=async e=>{e.preventDefault();const c=$('cmd'),t=c.value.trim(),q=limpo(t);if(!q)return solta();
 const h=q.match(/^(?:as |ir para |voltar para )?(\d{1,2})(?:h|:)(\d{2})?$/),aba={disparos:'disp','conferir disparos':'disp',ura:'ura','teste da ura':'ura',chamados:'ia','chamados ia':'ia',sistemas:'sis'}[q],s=q.length>1&&mapS.filter(s=>limpo(s.nome).includes(q));
-if(h&&+h[1]<24){c.value='';return tempo(+h[1]*60+(+h[2]||0))}if(aba){c.value='';return abre(aba)}if(q==='jornada'){c.value='';return abreJor(null)}if(q==='ao vivo'){c.value='';return solta()}
+if(h&&+h[1]<24){c.value='';return tempo(+h[1]*60+(+h[2]||0))}if(aba){c.value='';return abre(aba)}if(q==='sla'){c.value='';return abreSla()}if(q==='jornada'){c.value='';return abreJor(null)}if(q==='ao vivo'){c.value='';return solta()}
 if(s&&s.length===1){c.value='';return abreJor(s[0].id)}if(s&&s.length)return destaca(s.map(x=>x.id));
 if(c.disabled)return;c.disabled=true;$('info').textContent='A IA está lendo o radar…';try{const r=await window.perguntaIA(t,dadosIA());c.value='';const ids=(Array.isArray(r.destaque)?r.destaque:[]).filter(i=>mapS.some(s=>s.id===i));
 const m=/^([01]?\d|2[0-3]):([0-5]\d)$/.exec(r.hora||'');tempo(m?+m[1]*60+ +m[2]:null);destaca(ids);respIA='IA: '+String(r.resposta||'').slice(0,260);$('info').textContent=$('info').title=respIA}
 catch{$('info').textContent='A IA não respondeu agora. Nome de sistema, aba e hora funcionam sem ela.'}finally{c.disabled=false;c.focus()}};
 function dadosIA(){return{agora:hm(agoraMin()),dia:diaTx,sistemas:mapS.map(s=>{const L=linhas[s.id]||'',f=[];let i=-1;for(let m=0;m<=L.length;m++){const x=L[m]==='x';if(x&&i<0)i=m;if(!x&&i>=0){f.push(hm(i)+' a '+hm(m));i=-1}}
 return{id:s.id,nome:curto(s.nome),situacao:NOME[s.situacao],ms:s.ultimo&&s.ultimo.ok?s.ultimo.ms:null,ms_normal:Math.round(med((s.hist||[]).filter(v=>v>=0)))||null,pct_mes:s.sla?s.sla.mes.pct:null,min_fora_mes:s.sla?s.sla.mes.minutosFora:null,limite:s.limite,falhas_no_dia:f.slice(0,8),min_lento_no_dia:(L.match(/l/g)||[]).length}})}}
-addEventListener('keydown',e=>{const d=/INPUT|TEXTAREA/.test(document.activeElement.tagName);if((e.key==='/'&&!d)||(e.key==='k'&&(e.ctrlKey||e.metaKey))){e.preventDefault();abre('sis');$('cmd').focus()}else if(e.key==='Escape'&&!$('jd').open&&(viagem!=null||realce.size||respIA)){$('cmd').value='';solta()}});
+addEventListener('keydown',e=>{const d=/INPUT|TEXTAREA/.test(document.activeElement.tagName);if((e.key==='/'&&!d)||(e.key==='k'&&(e.ctrlKey||e.metaKey))){e.preventDefault();abre('sis');$('cmd').focus()}else if(e.key==='Escape'&&!$('jd').open&&!$('sd').open&&(viagem!=null||realce.size||respIA)){$('cmd').value='';solta()}});
 const pct=v=>v.toFixed(2).replace('.',',')+'%';
 function foca(id){if(id===foco)return;foco=id;mira=performance.now();$('mapa').classList.toggle('foco',!!id||realce.size>0);nos.forEach(n=>n.el.classList.toggle('on',id?n.id===id:realce.has(n.id)));pinta();centro()}
 const ESF=Array.from({length:240},(_,i)=>{const y=1-2*(i+.5)/240,r=Math.sqrt(1-y*y),a=i*2.39996;return[Math.cos(a)*r,y,Math.sin(a)*r]});
-function quadro(t){requestAnimationFrame(quadro);if(document.hidden||$('jd').open||!nos.length||!$('mapa').offsetParent)return;const dt=Math.min(50,t-ultQ)/1000;ultQ=t;
+function quadro(t){requestAnimationFrame(quadro);if(document.hidden||$('jd').open||$('sd').open||!nos.length||!$('mapa').offsetParent)return;const dt=Math.min(50,t-ultQ)/1000;ultQ=t;
 if(intro<1){intro=Math.min(1,intro+dt/1.5);pinta()}ax+=(mx-ax)*.07;ay+=(my-ay)*.07;
 const g=$('mP').getContext('2d');g.setTransform(MD,0,0,MD,0,0);g.clearRect(0,0,MW,MH);const T=calmo?0:t/1000,alerta=document.body.classList.contains('alerta')&&viagem==null,tom=viagem!=null?'#ffd58f':alerta?'#ff9aa5':'#9fbcff';
 // esfera de pontos: some no meio para não brigar com o texto
@@ -235,6 +237,14 @@ const incMes=(d.incidentes||[]).filter(i=>i.inicio.slice(0,7)===d.mes).length,mi
 conta($('kDisp'),media,pct);$('kDisp').className=media<98?'warn':'';conta($('kResp'),mr,v=>Math.round(v)+' ms');conta($('kInc'),incMes,v=>Math.round(v));$('kInc').className=incMes?'bad':'';conta($('kFora'),minFora,v=>Math.round(v));
 pintaJor();primeira=false;window.atualizaAuto&&window.atualizaAuto()}
 
+/* ---------- SLA por fornecedor ---------- */
+$('btSla').onclick=()=>{$('jd').close();abreSla()};$('sX').onclick=()=>$('sd').close();$('sd').onclick=e=>{if(e.target===$('sd'))$('sd').close()};$('sM').onchange=()=>pintaSla();
+function abreSla(){if(!ultD)return;$('sM').innerHTML=[ultD.mes,ultD.mesAnterior].map(m=>'<option value="'+m+'">'+MES(m)+'</option>').join('');$('sd').showModal();pintaSla()}
+function linhasSla(m){const inc=ultD.incidentes||[];return porGrupo().map(([g,ss])=>[g,ss.map(s=>{const x=s.sla&&(m===ultD.mes?s.sla.mes:s.sla.anterior);return{nome:curto(s.nome),lim:s.limite,pct:x&&x.pct,min:x&&x.minutosFora,q:inc.filter(i=>i.id===s.id&&i.inicio.slice(0,7)===m).length}})])}
+function pintaSla(){const m=$('sM').value,T=window.trocas;$('sB').innerHTML='<table><thead><tr><th>Sistema</th><th>No ar</th><th>Limite</th><th>Min fora</th><th>Quedas</th></tr></thead><tbody>'+linhasSla(m).map(([g,L])=>'<tr class="gr"><td colspan="5">'+g+'</td></tr>'+L.map(l=>'<tr><td>'+esc(l.nome)+'</td>'+(l.pct==null?'<td colspan="4">sem medição na nuvem</td>':'<td class="'+(l.pct<l.lim?'bad':'')+'">'+pct(l.pct)+'</td><td>'+l.lim+'%</td><td>'+l.min+'</td><td>'+l.q+'</td>')+'</tr>').join('')).join('')+'</tbody></table><p>'+(T?'Trocas de equipamento informadas pela MGITECH no mês: <b>'+T.filter(e=>mesBr(e.em)===m).length+'</b> (chamados com substituto, vistos pelo robô deste PC).':'Trocas de equipamento: abra no PC onde o robô está ligado.')+'</p><p>Conta só o período em que o radar já media cada sistema; antes disso aparece como no ar.</p>'}
+const mesBr=i=>new Date(Date.parse(i)-3*3600e3).toISOString().slice(0,7);
+$('sC').onclick=async()=>{const m=$('sM').value,T=window.trocas,t=['Fornecedor\tSistema\tNo ar (%)\tLimite (%)\tMin fora\tQuedas',...linhasSla(m).flatMap(([g,L])=>L.filter(l=>l.pct!=null).map(l=>[g,l.nome,String(l.pct).replace('.',','),l.lim,l.min,l.q].join('\t')))];if(T)t.push('','Trocas de equipamento\t'+T.filter(e=>mesBr(e.em)===m).length);try{await navigator.clipboard.writeText(t.join('\n'));$('sC').textContent='Copiado';setTimeout(()=>$('sC').textContent='Copiar',2000)}catch{$('sC').textContent='Não copiou'}};
+
 /* ---------- chamados IA ---------- */
 const ROT={analisar:'analisando…',sugerido:'chamado sugerido',sem_chamado:'sem chamado (IA)',aberto:'chamado aberto',descartado:'descartado',erro:'erro na análise'};
 let casosVistos='';
@@ -264,10 +274,12 @@ const FALTA_ROBO=()=>window.roboOn?'o robô deste PC ainda não tem esta rotina 
 const MSG_URA='Olá! Este é um teste automático da URA feito pelo robô da Operações Crediffato. Por favor, encerre este atendimento como "teste SNX". Obrigado!';
 function atualizaAuto(){const A=window.auto||{},D=A.disparos||{},U=A.ura||{};
 // disparos já realizados: enviado x base, e o que não fechou
-const camps=D.campanhas||[];$('dispEst').textContent=camps.length?camps.length+' conferidos':'';
-$('camp').innerHTML=camps.length?'<div class="camp cab"><span>campanha</span><span>quando</span><span class="n">base</span><span class="n">enviados</span><span class="n">falhas</span><span>conferência</span></div>'+camps.map(c=>{const dif=c.total!=null&&c.enviados!=null?c.total-c.enviados:null;
-return'<div class="camp"><div>'+esc(c.nome)+'<small>'+esc(c.canal||'')+'</small></div><span>'+hora(c.inicio)+'</span><span class="n">'+esc(c.total??'–')+'</span><span class="n">'+esc(c.enviados??'–')+'</span><span class="n">'+esc(c.falhas??'–')+'</span><span class="'+(dif===0&&!c.falhas?'ok':'warn')+'">'+(dif===null?'sem total para comparar':dif===0&&!c.falhas?'fechou':dif?dif+' da base sem envio':'com falhas')+'</span></div>'}).join('')
-:'<div class="vazio">Nenhum disparo conferido ainda.</div>'+falta('O robô só confere: compara a base com o que foi enviado e aponta o que não fechou. Para começar, falta ele ler as telas de Campanhas do CRM e do NX Suite: '+FALTA_ROBO()+'.');
+const camps=D.campanhas||[],fontes=D.fontes||[];$('btDisp').disabled=!window.auto||window.conferindo;if(!window.conferindo)$('dispEst').textContent=fontes.map(f=>f.origem+': '+hora(f.em)).join(' · ');
+const estado=c=>{const env=c.enviados??(c.entregues!=null&&c.falhas!=null?c.entregues+c.falhas:null),dif=c.total!=null&&env!=null?c.total-env:null;return[env,dif===null?['',c.situacao||'sem total para comparar']:dif>0?['warn',dif.toLocaleString('pt-BR')+' da base sem envio']:dif<0?['warn','enviou mais que a base']:c.falhas?['warn','com falhas']:['ok','fechou']]},nn=v=>v==null?'–':v.toLocaleString('pt-BR');
+$('camp').innerHTML=(camps.length?'<div class="camp cab"><span>campanha</span><span>quando</span><span class="n">base</span><span class="n">enviados</span><span class="n">falhas</span><span>conferência</span></div>'+camps.map(c=>{const[env,[cls,tx]]=estado(c);
+return'<div class="camp"><div>'+esc(c.nome)+'<small>'+esc(c.canal||'')+'</small></div><span>'+(c.inicio?hora(c.inicio):'–')+'</span><span class="n">'+nn(c.total)+'</span><span class="n">'+nn(env)+'</span><span class="n">'+nn(c.falhas)+'</span><span class="'+cls+'">'+esc(tx)+'</span></div>'}).join('')
+:'<div class="vazio">Nenhum disparo conferido ainda.</div>'+falta(window.auto?'Clique em Conferir agora. O robô só lê as telas de Campanhas do CRM e do NX Suite e compara a base com o que foi enviado.':window.roboOn?'Clique em Atualizar o robô, no alto da tela. A conferência chega com a versão nova.':'Abra o board no PC onde o robô está ligado.'))
++fontes.filter(f=>!f.lidas).map(f=>falta(esc(f.origem)+': o robô abriu a tela, mas não reconheceu a tabela de campanhas. '+(f.naoLidas&&f.naoLidas.length?'Colunas que ele viu: '+f.naoLidas.map(c=>esc(c.join(', '))).join(' / ')+'.':'Não havia tabela na tela.')+' Mande um print deste aviso para o Claude ajustar.')).join('');
 // URA
 $('regras').innerHTML=[['1','Uma opção da URA por vez, no máximo 2 chats por rodada.'],['2','Teste pelo chat do site: é o mesmo fluxo do WhatsApp.'],['3','Ao chegar num atendente, o robô avisa que é teste e pede para encerrar como “teste SNX”.'],['4','Cada rodada só começa com o seu clique.']].map(r=>'<div class="regra">'+r[1]+'</div>').join('')+sisIt('site','Site Crediffato');
 $('uraFalta').innerHTML=U.opcoes?'':falta('Mapa das opções da URA e a automação do chat: '+FALTA_ROBO()+'. Depende do reconhecimento do site (menu do chat).');
@@ -322,17 +334,28 @@ c.onmousemove=e=>{const r=c.getBoundingClientRect(),k=Math.floor((e.clientY-r.to
 const ch=(jorL[s.id]||'')[m]||'-';c.title=s.nome+' · '+String(Math.floor(m/60)).padStart(2,'0')+':'+String(m%60).padStart(2,'0')+' · '+({o:'no ar',l:'lento',x:'falhou','-':'sem teste'})[ch]}}
 addEventListener('resize',()=>{clearTimeout(desenhaJor._t);desenhaJor._t=setTimeout(desenhaJor,150)});
 // robô deste PC: chamados da IA e (quando existir) as automações
-let chaveRobo=null;const R='http://127.0.0.1:47823';
-async function robo(){try{if(!chaveRobo){const p=await fetch(R+'/parear');if(!p.ok)return;chaveRobo=(await p.json()).token}window.roboOn=true;const H={Authorization:'Bearer '+chaveRobo};
+const ROBO_NOVO=82;let chaveRobo=null;const R='http://127.0.0.1:47823';
+async function robo(){try{if(!chaveRobo){const p=await fetch(R+'/parear');if(!p.ok)return;const j=await p.json();chaveRobo=j.token;$('btRobo').hidden=!(j.versao<ROBO_NOVO)}window.roboOn=true;const H={Authorization:'Bearer '+chaveRobo};
 const r=await fetch(R+'/radar-casos',{headers:H});if(r.status===401){chaveRobo=null;return}
 window.renderCasos(await r.json(),async(id,b)=>{const x=await fetch(R+'/radar-casos/'+id,{method:'POST',headers:{...H,'Content-Type':'application/json'},body:JSON.stringify(b)});if(!x.ok)throw new Error();robo()});
 const q=await fetch(R+'/radar-dados',{headers:H}).catch(()=>null);doPc=q&&q.ok?await q.json():null;monta();
-const a=await fetch(R+'/automacoes',{headers:H}).catch(()=>null);window.auto=a&&a.ok?await a.json():null}catch{window.roboOn=false;if(doPc){doPc=null;monta()}}finally{window.atualizaAuto()}}
+const a=await fetch(R+'/automacoes',{headers:H}).catch(()=>null);window.auto=a&&a.ok?await a.json():null;
+const t=await fetch(R+'/totens',{headers:H}).catch(()=>null);window.trocas=t&&t.ok?((await t.json()).eventos||[]).filter(e=>e.tipo==='chamado-troca'):null}catch{window.roboOn=false;if(doPc){doPc=null;monta()}}finally{window.atualizaAuto()}}
 window.renderCasos=renderCasos;
 // a IA recebe só a situação dos sistemas (sem dado de cliente) e devolve o que destacar; quem desenha é sempre a página
 window.perguntaIA=async(pergunta,dados)=>{const ac=new AbortController(),t=setTimeout(()=>ac.abort(),20000);try{const r=await fetch('https://agorasei-ai-proxy.nllcoorrea.workers.dev',{method:'POST',signal:ac.signal,headers:{'Content-Type':'application/json'},body:JSON.stringify({idToken:await auth.currentUser.getIdToken(),model:'openai/gpt-oss-20b',temperature:.1,max_tokens:700,messages:[
 {role:'system',content:'Você responde perguntas sobre o radar de sistemas da operação. Use SOMENTE os dados do JSON; se a resposta não estiver neles, diga que o radar não tem essa informação. Não invente causa. Responda só com JSON: {"resposta":"uma frase em português do Brasil, com no máximo 140 caracteres","destaque":["id dos sistemas citados"],"hora":"HH:MM ou null, só se a pergunta for sobre um momento do dia"}. Dados: '+JSON.stringify(dados)},{role:'user',content:pergunta}]})});
 if(!r.ok)throw new Error(r.status);const x=(await r.json()).choices[0].message.content;return JSON.parse(x.slice(x.indexOf('{'),x.lastIndexOf('}')+1))}finally{clearTimeout(t)}};
+const espera=ms=>new Promise(r=>setTimeout(r,ms));
+// troca o robô deste PC pela versão publicada junto com o board; o próprio robô valida o arquivo e volta à anterior se a nova não abrir
+$('btRobo').onclick=async()=>{const b=$('btRobo');b.disabled=true;b.textContent='Atualizando…';try{const f=await fetch('./Instalar-Robo-Local.cmd',{cache:'no-store'});if(!f.ok)throw new Error('não achei o arquivo da versão nova');
+const r=await fetch(R+'/atualizar',{method:'POST',headers:{Authorization:'Bearer '+chaveRobo},body:await f.blob()});if(!r.ok)throw new Error((await r.json()).erro||r.status);
+let v=0;for(let i=0;i<40&&v<ROBO_NOVO;i++){await espera(3000);v=await fetch(R+'/parear').then(x=>x.json()).then(x=>x.versao).catch(()=>0)}if(v<ROBO_NOVO)throw new Error('a versão nova não respondeu');
+chaveRobo=null;await robo();window.abre('disp')}catch(e){toast('<b>O robô não atualizou:</b> '+String(e.message||e).replace(/[<>&]/g,''))}finally{b.disabled=false;b.textContent='Atualizar o robô'}};
+$('btDisp').onclick=async()=>{window.conferindo=true;$('btDisp').disabled=true;const H={Authorization:'Bearer '+chaveRobo},erros=[];
+try{await Promise.all([['dispCrm','CRM'],['dispSuite','NX Suite']].map(async([rotina,nome])=>{try{const r=await fetch(R+'/rodar',{method:'POST',headers:{...H,'Content-Type':'application/json'},body:JSON.stringify({rotina})}),j=await r.json();if(!r.ok)throw new Error(j.erro);
+for(let i=0;i<200;i++){await espera(3000);const t=await fetch(R+'/tarefa/'+j.id,{headers:H}).then(x=>x.json());if(t.estado==='concluida')return;if(t.estado==='erro')throw new Error(t.erro);if(!t.estado)throw new Error(t.erro||'o robô reiniciou');$('dispEst').textContent=t.estado==='precisa_login'?nome+' pede login: entre pela aba Credenciais do painel':t.progresso||nome+': na fila…'}throw new Error('demorou demais')}catch(e){erros.push(nome+': '+(e.message||e))}}))}
+finally{window.conferindo=false;await robo();if(erros.length)$('dispEst').textContent=erros.join(' · ')}};
 $('btUra').onclick=async()=>{try{await fetch(R+'/automacoes/ura/rodada',{method:'POST',headers:{Authorization:'Bearer '+chaveRobo}});robo()}catch{}};
 function ouveDia(){if(parar)parar();diaDoc=null;parar=onSnapshot(doc(db,'boards','radar-dia-'+diaSel),s=>{diaDoc=s.exists()?s.data():null;monta()},()=>{})}
 $('dia').value=diaSel;$('dia').max=hojeBrt();$('dia').onchange=()=>{diaSel=$('dia').value||hojeBrt();ouveDia()};
