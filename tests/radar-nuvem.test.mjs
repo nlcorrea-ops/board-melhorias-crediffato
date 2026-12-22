@@ -39,3 +39,20 @@ test('executar grava estado e dia no Firestore e avisa no Teams', async () => {
 });
 
 test('sistemas bloqueados fora do Brasil não entram na nuvem', () => { for (const id of ['crm', 'myinsights', 'glpi']) assert.ok(!NUVEM.some(s => s.id === id), id); assert.equal(new Set(SISTEMAS.map(s => s.id)).size, SISTEMAS.length); });
+
+test('aviso de teste vai só para a pessoa da marca', async () => {
+  const { createHash } = await import('node:crypto');
+  const { testarAviso } = await import('../cloudflare-worker-rotinas/radar-nuvem.mjs');
+  const { toFs } = await import('../cloudflare-worker-rotinas/worker.js');
+  const marca = e => createHash('sha256').update(e).digest('hex').slice(0, 16);
+  const envios = [], directory = [{ uid: '1', email: 'Ana@x.com', teamsEmail: 'ana@teams' }, { uid: '2', email: 'bia@x.com' }, { uid: '3', email: 'fora@x.com', disabled: true }];
+  const f = async (u, o) => {
+    if (u === 'https://teams') { envios.push(JSON.parse(o.body)); return { ok: true, status: 202 }; }
+    return { ok: true, status: 200, json: async () => /signIn/.test(u) ? { idToken: 't' } : { fields: toFs({ directory }).mapValue.fields } };
+  };
+  const env = { TEAMS_WEBHOOK_URL: 'https://teams', FIREBASE_API_KEY: 'k' };
+  await testarAviso(env, marca('ana@x.com'), f);
+  assert.equal(envios.length, 1); assert.equal(envios[0].email, 'ana@teams'); assert.match(JSON.stringify(envios[0].card), /TESTE/);
+  for (const m of [marca('fora@x.com'), marca('ninguem@x.com'), 'abc', '']) await assert.rejects(testarAviso(env, m, f));
+  assert.equal(envios.length, 1);
+});

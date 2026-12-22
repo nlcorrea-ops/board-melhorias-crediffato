@@ -1,8 +1,14 @@
-name: Sonda do Radar (só testa os links)
+name: Sonda do Radar (testes manuais)
 
-# Testa todos os sistemas do Radar a partir do GitHub e só imprime o resultado; não grava nada nem usa segredos.
+# Testa todos os sistemas do Radar a partir do GitHub e só imprime o resultado; não grava nada.
+# Com `marca` (início do SHA-256 do e-mail do board), em vez disso manda um cartão de teste do aviso de queda só para essa pessoa.
 on:
-  workflow_dispatch: {}
+  workflow_dispatch:
+    inputs:
+      marca:
+        description: "Início do SHA-256 do e-mail de quem recebe o aviso de teste (vazio = só testa os links)"
+        type: string
+        required: false
 
 permissions:
   contents: read
@@ -16,4 +22,15 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - run: node cloudflare-worker-rotinas/radar-nuvem.mjs sonda
+      - if: ${{ !inputs.marca }}
+        run: node cloudflare-worker-rotinas/radar-nuvem.mjs sonda
+      - if: ${{ inputs.marca }}
+        env:
+          MARCA: ${{ inputs.marca }}
+          ROBO_EMAIL: ${{ secrets.ROBO_EMAIL }}
+          ROBO_SENHA: ${{ secrets.ROBO_SENHA }}
+          FIREBASE_API_KEY: ${{ secrets.FIREBASE_API_KEY }}
+          FIREBASE_PROJECT: ${{ secrets.FIREBASE_PROJECT }}
+          TEAMS_WEBHOOK_URL: ${{ secrets.TEAMS_WEBHOOK_URL }}
+          BOARD_URL: ${{ secrets.BOARD_URL }}
+        run: node cloudflare-worker-rotinas/radar-nuvem.mjs teste "$MARCA"

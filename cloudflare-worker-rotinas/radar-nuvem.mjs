@@ -7,8 +7,9 @@
 //   boards/radar-dia-AAAA-MM-DD  linha do tempo do dia: 1 letra por minuto por sistema (o = no ar, l = lento, x = falhou, - = sem teste)
 // Opcional: RADAR_ALERTA_EMAILS (e-mails do Teams separados por vírgula) recebem cartão na queda e na volta, pelo mesmo webhook das rotinas.
 // Uso: TZ=UTC node cloudflare-worker-rotinas/radar-nuvem.mjs [rodadas]
+import { createHash } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
-import { toFs, fromFs } from './worker.js';
+import { toFs, fromFs, teamsEmailFor } from './worker.js';
 
 export const SISTEMAS = [
   { id: 'crm', nuvem: false, nome: 'SmartNX CRM', url: 'https://crediffato.smartnx.io/crm/', limite: 98 },
@@ -167,6 +168,21 @@ export async function executar(env, { rodadas = 14, intervaloMs = 60000, fetch: 
     if (n < rodadas - 1) await dorme(Math.max(0, intervaloMs - (Date.now() - t0)));
   }
   return estado;
+}
+
+// teste: manda UM cartão de exemplo de queda a uma pessoa do cadastro. O workflow é público, então ela vem pelo início do SHA-256
+// do e-mail do board, nunca pelo e-mail; só envia se bater com exatamente uma pessoa.
+export async function testarAviso(env, marca, f = fetch) {
+  if (!/^[0-9a-f]{12,64}$/.test(marca || '')) throw new Error('marca inválida');
+  const quadro = await ler(env, f, await entrar(env, f), 'crediffato');
+  const dir = (quadro && quadro.directory) || [], quem = dir.filter(u => u && !u.disabled && createHash('sha256').update(String(u.email || '').trim().toLowerCase()).digest('hex').startsWith(marca));
+  if (quem.length !== 1) throw new Error(`a marca bateu com ${quem.length} pessoa(s); nada foi enviado`);
+  const card = cartao({ tipo: 'caiu', em: new Date().toISOString(), texto: 'TESTE: é assim que chega o aviso quando um sistema sai do ar. Nenhum sistema caiu agora.' }, env.BOARD_URL);
+  const r = await f(env.TEAMS_WEBHOOK_URL, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email: teamsEmailFor(quem[0], dir), card }) });
+  if (!r.ok) throw new Error('o Teams não aceitou: ' + r.status);
+}
+if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1] && process.argv[2] === 'teste') {
+  try { await testarAviso(process.env, process.argv[3]); console.log('teste aceito pelo Teams para 1 pessoa'); process.exit(0); } catch (e) { console.error('falhou: ' + e.message); process.exit(1); }
 }
 
 // sonda: testa TODOS os sistemas 2 vezes e só imprime (não grava nada). Rodar antes de ligar um sistema novo na nuvem.
