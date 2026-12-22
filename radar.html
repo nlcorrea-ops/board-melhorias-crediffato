@@ -282,9 +282,10 @@ $('btMapa').hidden=!D.temMapa;const min=D.em?Math.floor((Date.now()-Date.parse(D
 if(!window.verMes)$('dispEst').textContent=!L?'':min==null?'primeira leitura em instantes':'ao vivo · lido '+(min<1?'agora':'há '+min+' min');
 if(!window.verMes)$('camp').innerHTML=!L?'<div class="vazio">'+(window.roboOn?'Clique em Atualizar o robô, no alto da tela. O controle ao vivo chega com a versão nova.':'Abra o board no PC onde o robô está ligado.')+'</div>'
 :(D.erro?falta('A última leitura falhou: '+esc(D.erro)+(L.length?' A lista abaixo é a da leitura anterior.':'')):'')
++(D.emUso?falta('Alguém entrou no NX Suite com o mesmo usuário às '+new Date(D.emUso).toTimeString().slice(0,5)+'. Para não derrubar a pessoa, o robô volta às '+new Date(D.volta).toTimeString().slice(0,5)+'. A lista abaixo é a da última leitura.'):'')
 +(D.disputa?falta('O NX Suite pediu login em leituras seguidas. Outra pessoa pode estar usando o mesmo usuário; para não derrubar ninguém, o robô passou a ler a cada 30 minutos.'):'')
 +(!D.erro&&D.vazio?falta('O quadro do NX Suite veio vazio, sem mostrar o total. Confira lá se há disparos hoje.'+(L.length?' A lista abaixo é a da leitura anterior.':'')):'')
-+(!D.erro&&!D.vazio&&D.naTela>L.length?falta('O quadro mostra '+D.naTela+' disparos e o robô leu '+L.length+' de hoje. Confira o restante no NX Suite.'):'')
++(!D.erro&&D.faltou?falta('O robô não conseguiu ler todas as páginas do quadro. Confira o restante no NX Suite.'):'')
 +(L.length?'<div class="camp cab"><span>campanha</span><span>início</span><span class="n">enviados</span><span class="n">esperado</span><span class="n">respostas</span><span>situação</span></div>'+[...L].sort((a,b)=>peso[a.nivel]-peso[b.nivel]||b.hora.localeCompare(a.hora)).map(d=>{const t=d.det||{},k=t.cadencia,r=d.res,resp=r&&r.status.Respondido!=null?r.status.Respondido:t.respondido,cada=k&&(k.cadaMin%60?k.cadaMin+' min':k.cadaMin/60+' h'),
 sub=[d.status,r&&Object.keys(r.templates||{}).slice(0,2).join(', '),k?k.contatos+' a cada '+cada:'',t.rejeitado?nn(t.rejeitado)+' rejeitados':'',t.naoEntregue?nn(t.naoEntregue)+' não entregues':''].filter(Boolean).join(' · '),esc2=r?Object.values(r.escolhas).flatMap(o=>Object.entries(o)):[];
 return'<div class="camp"><div>'+esc(d.nome||'sem nome')+'<small>'+esc(sub)+'</small></div><span>'+esc(d.hora.slice(0,5))+'</span><span class="n">'+nn(d.enviados)+'<small>de '+nn(d.total)+'</small></span><span class="n">'+nn(d.esperado)+'</span><span class="n">'+nn(resp)+(resp!=null&&d.enviados?'<small>'+Math.round(resp/d.enviados*100)+'%</small>':'')+'</span><span class="'+({ruim:'bad',atencao:'warn',ok:'ok'}[d.nivel]||'')+'">'+esc(d.situacao)+'</span>'+(esc2.length?'<div class="esc">'+esc2.map(([v,n])=>'<span>'+esc(v)+' <b>'+nn(n)+'</b></span>').join('')+'</div>':'')+'</div>'}).join('')
@@ -352,7 +353,7 @@ c.onmousemove=e=>{const r=c.getBoundingClientRect(),k=Math.floor((e.clientY-r.to
 const ch=(jorL[s.id]||'')[m]||'-';c.title=s.nome+' · '+String(Math.floor(m/60)).padStart(2,'0')+':'+String(m%60).padStart(2,'0')+' · '+({o:'no ar',l:'lento',x:'falhou','-':'sem teste'})[ch]}}
 addEventListener('resize',()=>{clearTimeout(desenhaJor._t);desenhaJor._t=setTimeout(desenhaJor,150)});
 // robô deste PC: chamados da IA e (quando existir) as automações
-const ROBO_NOVO=86;let chaveRobo=null;const R='http://127.0.0.1:47823';
+const ROBO_NOVO=87;let chaveRobo=null;const R='http://127.0.0.1:47823';
 async function robo(){try{if(!chaveRobo){const p=await fetch(R+'/parear');if(!p.ok)return;const j=await p.json();chaveRobo=j.token;$('btRobo').hidden=!(j.versao<ROBO_NOVO)}window.roboOn=true;const H={Authorization:'Bearer '+chaveRobo};
 const r=await fetch(R+'/radar-casos',{headers:H});if(r.status===401){chaveRobo=null;return}
 window.renderCasos(await r.json(),async(id,b)=>{const x=await fetch(R+'/radar-casos/'+id,{method:'POST',headers:{...H,'Content-Type':'application/json'},body:JSON.stringify(b)});if(!x.ok)throw new Error();robo()});
