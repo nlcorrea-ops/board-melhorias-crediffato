@@ -42,7 +42,41 @@ export const SISTEMAS = [
 export const NUVEM = SISTEMAS.filter(s => s.nuvem !== false);
 const REFERENCIAS = ['https://www.google.com/generate_204', 'https://www.cloudflare.com/cdn-cgi/trace'];
 export const DOC_ESTADO = 'radar-operacao';
-const TIMEOUT_MS = 15000, LENTO_MS = 8000, FALHAS_QUEDA = 2, BRT_MIN = -180;
+const TIMEOUT_MS = 15000, LENTO_MS = 8000, FALHAS_QUEDA = 2, BRT_MIN = -180, PC_VALE_MS = 10 * 60000;
+
+// só a nuvem falhou: o robô de um PC da empresa (boards/radar-pc, publicado pela página do Radar) abriu o sistema há pouco.
+// Não é queda: tira o incidente falso, ou o encerra na hora em que o PC passou a abrir. Devolve quem corrigiu: {id: desde}.
+export function corrigirPeloPc(estado, res, pc, em, sistemas = NUVEM) {
+  const feito = {};
+  sistemas.forEach((s, i) => {
+    const p = pc && pc.sistemas && pc.sistemas[s.id], st = estado.sistemas && estado.sistemas[s.id]; if (!p || !st) return;
+    const lido = Date.parse(p.em), desde = Date.parse(p.desde), inc = (estado.incidentes || []).find(x => x.id === s.id && !x.fim);
+    if (!(desde <= lido) || Date.parse(em) - lido > PC_VALE_MS || lido > Date.parse(em) + 120000) return;
+    if (inc) {
+      if (lido < Date.parse(inc.inicio)) return;
+      if (desde <= Date.parse(inc.inicio)) { estado.incidentes = estado.incidentes.filter(x => x !== inc); estado.eventos = (estado.eventos || []).filter(e => !(e.id === s.id && e.tipo === 'caiu' && Date.parse(e.em) >= Date.parse(inc.inicio))); }
+      else { inc.fim = p.desde; inc.minutos = Math.max(1, Math.round((desde - Date.parse(inc.inicio)) / 60000)); }
+      feito[s.id] = p.desde;
+    }
+    if (!res[i].ok) { res[i].soNuvem = true; feito[s.id] ??= p.desde; }
+    if (inc && st.situacao === 'fora') { st.situacao = 'semnuvem'; st.falhas = 0; }
+  });
+  return feito;
+}
+
+// cada execução roda numa máquina nova do GitHub, e às vezes um site recusa só aquela máquina (22/12/2026: site fora 14 min numa
+// e no ar em outra no mesmo minuto). Se esta máquina nunca conseguiu conectar, só vale como queda quando a próxima também não conseguir.
+export function duvidaDaMaquina(estado, res, viu, maquina, em, sistemas = NUVEM) {
+  sistemas.forEach((s, i) => {
+    const r = res[i], st = (estado.sistemas ||= {})[s.id] ||= { situacao: 'ok', falhas: 0 };
+    if (r.ok || r.codigo) { viu.add(s.id); delete st.suspeita; return; }
+    if (viu.has(s.id) || st.situacao === 'fora') return;
+    st.suspeita ||= { maquina, inicio: em };
+    if (st.suspeita.maquina === maquina) r.soNuvem = true;
+  });
+}
+// quedas conferidas pelo registro como falsas (o mesmo site respondeu 200 a outra máquina durante todo o período)
+const FALSAS = [{ id: 'site', de: '2026-12-22T14:09:00Z', ate: '2026-12-22T14:10:30Z' }];
 
 export async function testar(url, fetchFn, timeout = TIMEOUT_MS) {
   const t0 = Date.now(), ac = new AbortController(), tm = setTimeout(() => ac.abort(), timeout);
@@ -61,7 +95,7 @@ export function brt(d) {
   const b = new Date(d.getTime() + BRT_MIN * 60000);
   return { dia: b.toISOString().slice(0, 10), minuto: b.getUTCHours() * 60 + b.getUTCMinutes() };
 }
-export const letra = r => !r ? '-' : !r.ok ? 'x' : r.ms > LENTO_MS ? 'l' : 'o';
+export const letra = r => !r || r.soNuvem ? '-' : !r.ok ? 'x' : r.ms > LENTO_MS ? 'l' : 'o';
 export function marcaMinuto(linha, minuto, c) {
   const s = (linha || '').padEnd(1440, '-');
   return s.slice(0, minuto) + c + s.slice(minuto + 1);
@@ -74,6 +108,7 @@ export function aplicarRodada(estado, res, em, sistemas = NUVEM) {
   sistemas.forEach((s, i) => {
     const r = res[i], st = estado.sistemas[s.id] || { situacao: 'ok', falhas: 0 };
     st.nome = s.nome; st.limite = s.limite; st.ultimo = { em, ok: r.ok, ms: r.ms, codigo: r.codigo, erro: r.erro };
+    if (r.soNuvem) { st.situacao = 'semnuvem'; st.falhas = 0; estado.sistemas[s.id] = st; return; }
     st.hist = [...(st.hist || []), r.ok ? r.ms : -1].slice(-60);
     if (r.ok) {
       if (st.situacao === 'fora') {
@@ -86,7 +121,7 @@ export function aplicarRodada(estado, res, em, sistemas = NUVEM) {
       st.falhas = (st.falhas || 0) + 1;
       if (st.situacao !== 'fora' && st.falhas >= FALHAS_QUEDA) {
         st.situacao = 'fora';
-        const inicio = new Date(Date.parse(em) - (FALHAS_QUEDA - 1) * 60000).toISOString();
+        const inicio = st.suspeita ? st.suspeita.inicio : new Date(Date.parse(em) - (FALHAS_QUEDA - 1) * 60000).toISOString();
         estado.incidentes.unshift({ id: s.id, nome: s.nome, inicio, fim: null, erro: r.erro });
         novos.push({ em, id: s.id, nome: s.nome, tipo: 'caiu', texto: `${s.nome} fora do ar: ${r.erro}` });
       } else if (st.situacao !== 'fora') st.situacao = 'instavel';
@@ -153,7 +188,13 @@ export async function executar(env, { rodadas = 14, intervaloMs = 60000, fetch: 
   estado.incidentes = (estado.incidentes || []).filter(i => ids.has(i.id));
   estado.eventos = (estado.eventos || []).filter(e => ids.has(e.id));
   const alertas = String(env.RADAR_ALERTA_EMAILS || '').split(/[,;\s]+/).filter(e => /@/.test(e));
-  let dias = {};
+  const falsa = i => FALSAS.find(x => x.id === i.id && i.inicio >= x.de && i.inicio <= x.ate), limpar = estado.incidentes.filter(falsa);
+  for (const i of limpar) {
+    estado.incidentes = estado.incidentes.filter(x => x !== i); estado.eventos = estado.eventos.filter(e => !(e.id === i.id && e.em >= i.inicio && (!i.fim || e.em <= i.fim)));
+    if (!i.fim && estado.sistemas[i.id]) Object.assign(estado.sistemas[i.id], { situacao: 'semnuvem', falhas: 0 });
+  }
+  if (limpar.length) log(`queda falsa tirada do registro: ${limpar.length}`);
+  let dias = {}; const viu = new Set(), maquina = agora().toISOString();
   for (let n = 0; n < rodadas; n++) {
     const t0 = Date.now();
     if (Date.now() - tkEm > 45 * 60000) { tk = await entrar(env, f); tkEm = Date.now(); }
@@ -166,17 +207,23 @@ export async function executar(env, { rodadas = 14, intervaloMs = 60000, fetch: 
       if (!refs.some(r => r.ok)) { pula = true; log(`${em} rede do Actions fora; rodada ignorada`); }
     }
     if (!pula) {
+      duvidaDaMaquina(estado, res, viu, maquina, em);
+      let feito = {};
+      if (falhas || estado.incidentes.some(i => !i.fim)) { try { feito = corrigirPeloPc(estado, res, await ler(env, f, tk, 'radar-pc'), em); } catch (e) { log('radar-pc: ' + e.message); } }
       const novos = aplicarRodada(estado, res, em);
       const { dia, minuto } = brt(new Date(em));
       if (!dias[dia]) dias = { [dia]: (await ler(env, f, tk, 'radar-dia-' + dia)) || { dia, linhas: {} } };
       const D = dias[dia]; D.linhas = D.linhas || {};
       for (const id of Object.keys(D.linhas)) if (!ids.has(id)) delete D.linhas[id];
       NUVEM.forEach((s, i) => { D.linhas[s.id] = marcaMinuto(D.linhas[s.id], minuto, letra(res[i])); });
+      for (const i of limpar.splice(0)) { const p = brt(new Date(i.inicio)), q = brt(new Date(i.fim || em)); if (p.dia === dia) D.linhas[i.id] = (D.linhas[i.id] || '').replace(/x/g, (c, k) => k >= p.minuto && k <= q.minuto ? '-' : c); }
+      // apaga da linha do dia as falhas que o PC desmentiu
+      for (const [id, desde] of Object.entries(feito)) { const p = brt(new Date(desde)), i0 = p.dia === dia ? p.minuto : 0; D.linhas[id] = D.linhas[id].slice(0, i0) + D.linhas[id].slice(i0).replace(/x/g, '-'); }
       D.atualizado = em;
       let disp = 0; if (alertas.length && env.TEAMS_WEBHOOK_URL) { try { disp = await avisarDisparos(env, f, estado, await ler(env, f, tk, 'radar-disparos'), dia, alertas); } catch (e) { log('disparos: ' + e.message); } }
       await gravar(env, f, tk, DOC_ESTADO, estado);
       await gravar(env, f, tk, 'radar-dia-' + dia, D);
-      log(`${em} ${NUVEM.length - falhas}/${NUVEM.length} no ar` + (disp ? ` · ${disp} aviso(s) de disparo` : '') + (novos.length ? ' · ' + novos.map(e => e.texto).join(' · ') : ''));
+      log(`${em} ${NUVEM.length - falhas}/${NUVEM.length} no ar` + (Object.keys(feito).length ? ` · só a nuvem falhou: ${Object.keys(feito).join(', ')}` : '') + (disp ? ` · ${disp} aviso(s) de disparo` : '') + (novos.length ? ' · ' + novos.map(e => e.texto).join(' · ') : ''));
       if (alertas.length && env.TEAMS_WEBHOOK_URL) for (const ev of novos) for (const email of alertas) {
         try { await f(env.TEAMS_WEBHOOK_URL, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email, card: cartao(ev, env.BOARD_URL) }) }); } catch {}
       }

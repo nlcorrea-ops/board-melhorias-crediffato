@@ -325,6 +325,11 @@ sla:{mes:sla(inc.filter(i=>i.id===id),mes,agora),anterior:sla(inc.filter(i=>i.id
 // estes recusam acesso de fora da rede: o dado vem do robô deste PC; sem robô, ficam "sem teste" (nunca "fora")
 for(const[id,nome]of[['crm','SmartNX CRM'],['myinsights','MyInsights (MGITECH)'],['glpi','GLPI Muffato']])if(!S.some(s=>s.id===id)){const r=doPc&&(doPc.sistemas||[]).find(s=>s.id===id),vivo=r&&r.ultimo&&agora-Date.parse(r.ultimo.em)<20*60000;
 S.push(vivo?{...r,pc:1}:{id,nome,pc:1,limite:95,situacao:'aguardando',ultimo:null,hist:[],sla:null})}
+// a nuvem falhou mas este PC abre: não é queda. Mostra a leitura do PC e avisa a nuvem para corrigir o registro
+const pc={};for(const s of S){if(s.pc||!['fora','instavel','semnuvem'].includes(s.situacao))continue;const r=doPc&&(doPc.sistemas||[]).find(x=>x.id===s.id),h=(r&&r.hist)||[];
+if(r&&r.ultimo&&r.ultimo.ok&&agora-Date.parse(r.ultimo.em)<5*60000){let k=h.length;while(k>0&&h[k-1]>=0)k--;const n=Math.max(1,h.length-k);pc[s.id]={em:r.ultimo.em,desde:new Date(Date.parse(r.ultimo.em)-(n-1)*60000).toISOString()};s.situacao=r.situacao;s.ultimo=r.ultimo;s.hist=h}
+else if(s.situacao==='semnuvem')s.situacao='aguardando'}
+if(Object.keys(pc).length&&window.publicaPc)window.publicaPc(pc);
 const atras=agora-Date.parse(estado.ultimaRodada||0)>20*60000;
 render({ultimaRodada:estado.ultimaRodada,redeLocalFora:atras,mes,mesAnterior:ma,sistemas:S,incidentes:inc,eventos:estado.eventos||[]});
 if(atras)$('info').textContent='sem varredura há '+Math.round((agora-Date.parse(estado.ultimaRodada||0))/60000)+' min (Actions parado?)';
@@ -366,6 +371,7 @@ let v=0;for(let i=0;i<40&&v<ROBO_NOVO;i++){await espera(3000);v=await fetch(R+'/
 chaveRobo=null;await robo();window.abre('disp')}catch(e){toast('<b>O robô não atualizou:</b> '+String(e.message||e).replace(/[<>&]/g,''))}finally{b.disabled=false;b.textContent='Atualizar o robô'}};
 $('btDisp').onclick=async()=>{$('btDisp').disabled=true;const H={Authorization:'Bearer '+chaveRobo};try{const r=await fetch(R+'/automacoes/disparos/ler',{method:'POST',headers:H});if(!r.ok)throw 0;for(let i=0;i<80;i++){await robo();if(!(window.auto&&window.auto.disparos||{}).lendo)break;await espera(3000)}}catch{toast('O robô não respondeu. Tente de novo em instantes.')}window.atualizaAuto()};
 // problemas de disparo → banco do board, só quando mudam; de lá a nuvem avisa no Teams quem estiver cadastrado
+let pcPub='',pcEm=0;window.publicaPc=async sistemas=>{const k=Object.keys(sistemas).join();if(k===pcPub&&Date.now()-pcEm<4*60000)return;pcPub=k;pcEm=Date.now();try{await setDoc(doc(db,'boards','radar-pc'),{em:new Date().toISOString(),sistemas})}catch{pcPub=''}};
 let dispPub=null;window.publicaDisparos=async ruins=>{const p=ruins.map(d=>({chave:d.chave,nome:d.nome,hora:d.hora,enviados:d.enviados,total:d.total,situacao:d.situacao,tipo:d.situacao.replace(/\d+/g,'#')})),k=hojeBrt()+JSON.stringify(p.map(x=>[x.chave,x.tipo]));if(k===dispPub)return;const antes=dispPub;dispPub=k;try{await setDoc(doc(db,'boards','radar-disparos'),{dia:hojeBrt(),em:new Date().toISOString(),problemas:p})}catch{dispPub=antes}};
 $('mX').onclick=()=>$('md').close();$('mC').onclick=async()=>{try{await navigator.clipboard.writeText($('mB').textContent);$('mC').textContent='Copiado'}catch{$('mC').textContent='Não copiou'}setTimeout(()=>$('mC').textContent='Copiar',2000)};
 $('btMapa').onclick=async()=>{const b=$('btMapa'),H={Authorization:'Bearer '+chaveRobo};window.mapeando=true;b.disabled=true;b.textContent='Explorando…';try{const r=await fetch(R+'/rodar',{method:'POST',headers:{...H,'Content-Type':'application/json'},body:JSON.stringify({rotina:'recMetrics'})}),j=await r.json();if(!r.ok)throw new Error(j.erro);
