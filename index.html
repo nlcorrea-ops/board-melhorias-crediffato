@@ -3538,7 +3538,7 @@
 
   <div class="tab-panel" id="planilhas-tab" style="display:none;"></div>
   <!-- Radar da operação (só admin): a página radar.html (mesmo login do board) dentro do board; carrega só quando a aba abre -->
-  <div class="tab-panel" id="radar-tab" style="display:none;"><iframe id="radar-frame" title="Radar da operação" style="width:100%;height:calc(100vh - 120px);min-height:640px;border:0;border-radius:16px;display:block;background:#05080f;"></iframe></div>
+  <div class="tab-panel" id="radar-tab" style="display:none;"><iframe id="radar-frame" title="Radar da operação" style="width:100%;height:calc(100vh - 120px);min-height:560px;border:0;border-radius:16px;display:block;background:#05080f;"></iframe></div>
 
   <div class="tab-panel" id="agorasei-tab" style="display:none;">
     <div class="agorasei-layout" id="agorasei-chat-layout" style="display:none;">
@@ -4624,12 +4624,19 @@ async function initMotion(){
 
 async function initFirebase(){
   try{
-    const [{ initializeApp }, fsMod, authMod, storageMod] = await Promise.all([
-      import("https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js"),
-      import("https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js"),
-      import("https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js"),
-      import("https://www.gstatic.com/firebasejs/10.14.1/firebase-storage.js"),
-    ]);
+    // Rede de empresa / navegador de app às vezes bloqueia o gstatic: tenta o mesmo SDK por outros CDNs antes de desistir.
+    const FONTES_FB = [
+      m => `https://www.gstatic.com/firebasejs/10.14.1/firebase-${m}.js`,
+      m => `https://cdn.jsdelivr.net/npm/firebase@10.14.1/${m}/+esm`,
+      m => `https://esm.sh/firebase@10.14.1/${m}`,
+    ];
+    let mods = null, ultimoErro = null;
+    for(const url of FONTES_FB){
+      try{ mods = await Promise.all(["app","firestore","auth","storage"].map(m => import(url(m)))); break; }
+      catch(e){ ultimoErro = e; console.warn("Firebase não carregou de", url("app"), e); }
+    }
+    if(!mods) throw ultimoErro;
+    const [{ initializeApp }, fsMod, authMod, storageMod] = mods;
     fsDoc = fsMod.doc; fsGetDoc = fsMod.getDoc; fsSetDoc = fsMod.setDoc;
     fsUpdateDoc = fsMod.updateDoc; fsDeleteDoc = fsMod.deleteDoc; fsOnSnapshot = fsMod.onSnapshot;
     fsFieldPath = fsMod.FieldPath; fsDeleteField = fsMod.deleteField;
@@ -10075,7 +10082,7 @@ function renderTabs(){
   if(planilhasTab) planilhasTab.style.display = state.tab === "planilhas" ? "" : "none";
   const radarTab = document.getElementById("radar-tab");
   if(radarTab) radarTab.style.display = state.tab === "radar" ? "" : "none";
-  if(state.tab === "radar"){ const fr = document.getElementById("radar-frame"); if(fr && !fr.getAttribute("src")) fr.setAttribute("src", "radar.html?embed=1"); }
+  if(state.tab === "radar"){ const fr = document.getElementById("radar-frame"); if(fr && !fr.getAttribute("src")) fr.setAttribute("src", "radar.html?embed=1"); requestAnimationFrame(ajustaRadarFrame); }
 
   if(state.tab !== "routines") rtStopTick();
   if(state.tab === "overview") renderOverview();
@@ -11960,6 +11967,10 @@ async function handlePasswordResetLink(oobCode){
   }
 }
 
+// Radar ocupa exatamente o resto da tela (sem rolagem no board nem dentro do radar)
+function ajustaRadarFrame(){ const fr = document.getElementById("radar-frame"); if(!fr || !fr.offsetParent) return; fr.style.height = Math.max(560, innerHeight - (fr.getBoundingClientRect().top + scrollY) - 12) + "px"; }
+addEventListener("resize", ajustaRadarFrame);
+
 (async function init(){
   initMotion(); // não espera -- é só reforço visual, não pode atrasar o boot
   await initFirebase();
@@ -11979,27 +11990,18 @@ async function handlePasswordResetLink(oobCode){
       }
     });
   }else{
-    // Sem Firebase: não há como autenticar, mas deixamos a plataforma acessível
-    // localmente (modo de contingência) para não travar o uso em caso de falha de rede.
-    currentUser = { uid:"local", email:"modo local", name:"", role:"admin", assignedAreas:["op","ql","pa"] };
-    document.getElementById("user-email").textContent = currentUser.name || currentUser.email;
-    document.getElementById("user-role").textContent = ROLE_LABEL[currentUser.role] || currentUser.role;
-    applyRoleLayout();
-    refreshSectorDependentUI();
-    showApp();
-    renderTabs();
-    applyRotinaHash();
-    // Deixa bem claro que isso não é o board compartilhado de verdade — sem esse aviso,
-    // alguém pode achar que está vendo/editando os dados reais da equipe quando na verdade
-    // é só uma cópia local deste navegador, perdida ao recarregar.
-    const localModeNote = document.getElementById("storage-note");
-    if(localModeNote){
-      localModeNote.textContent = "⚠ Sem conexão com o banco compartilhado — você está num modo local temporário deste navegador, nada aqui é visto por outras pessoas nem é salvo de verdade.";
+    // Sem Firebase não há login: NUNCA entra num "modo local" (parecia o board, com perfil admin, mas sem dados reais).
+    // Mostra a tela de login com o motivo e um botão para tentar de novo.
+    showLogin();
+    const form = document.getElementById("login-form");
+    if(form) form.querySelectorAll("input,button").forEach(el => el.disabled = true);
+    const err = document.getElementById("login-error");
+    if(err){
+      err.innerHTML = "Não foi possível conectar ao banco do board. Isso costuma ser bloqueio da rede ou do app onde o link foi aberto (Teams, WhatsApp, e-mail). Abra o link no <b>Edge ou Chrome</b> ou tente de novo. ";
+      const btn = document.createElement("button");
+      btn.type = "button"; btn.textContent = "Tentar de novo"; btn.className = "btn"; btn.onclick = () => location.reload();
+      err.appendChild(btn);
     }
-    await loadCustomItems();
-    await loadItemFieldMaps();
-    await loadObservacoes();
-    await loadStatuses();
   }
 })();
 
