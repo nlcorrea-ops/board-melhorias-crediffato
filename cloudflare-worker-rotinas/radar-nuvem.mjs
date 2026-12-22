@@ -129,6 +129,21 @@ function cartao(ev, boardUrl) {
     actions: boardUrl ? [{ type: 'Action.OpenUrl', title: 'Abrir o Radar', url: boardUrl.replace(/\/[^/]*$/, '/') + 'radar.html' }] : [] };
 }
 
+// problemas de disparo que o Radar aberto no PC do robô publicou em boards/radar-disparos: avisa cada um uma vez (de novo se sumir e voltar)
+export async function avisarDisparos(env, f, estado, doc, dia, alertas) {
+  const P = doc && doc.dia === dia ? doc.problemas || [] : [], k = p => p.chave + '|' + (p.tipo || ''), antes = estado.dispAvisados || [], novos = P.filter(p => !antes.includes(k(p)));
+  const ficou = P.filter(p => !novos.includes(p)).map(k); let foi = 0;
+  for (const p of novos) {
+    const card = { type: 'AdaptiveCard', $schema: 'http://adaptivecards.io/schemas/adaptive-card.json', version: '1.4', body: [
+      { type: 'TextBlock', text: '🟠 Disparo com problema', weight: 'Bolder', size: 'Medium', color: 'Warning', wrap: true },
+      { type: 'TextBlock', text: `${p.nome || 'sem nome'} (${String(p.hora || '').slice(0, 5)}): ${p.situacao}`, wrap: true },
+      { type: 'TextBlock', text: `Enviados ${p.enviados ?? '–'} de ${p.total ?? '–'}`, isSubtle: true, spacing: 'None' }] };
+    let ok = false; for (const email of alertas) { try { ok = (await f(env.TEAMS_WEBHOOK_URL, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email, card }) })).ok || ok; } catch {} }
+    if (ok) { ficou.push(k(p)); foi++; }
+  }
+  estado.dispAvisados = ficou; return foi;
+}
+
 export async function executar(env, { rodadas = 14, intervaloMs = 60000, fetch: f = globalThis.fetch, agora = () => new Date(), dorme = ms => new Promise(r => setTimeout(r, ms)), log = console.log } = {}) {
   let tk = await entrar(env, f), tkEm = Date.now();
   const estado = (await ler(env, f, tk, DOC_ESTADO)) || {};
@@ -158,9 +173,10 @@ export async function executar(env, { rodadas = 14, intervaloMs = 60000, fetch: 
       for (const id of Object.keys(D.linhas)) if (!ids.has(id)) delete D.linhas[id];
       NUVEM.forEach((s, i) => { D.linhas[s.id] = marcaMinuto(D.linhas[s.id], minuto, letra(res[i])); });
       D.atualizado = em;
+      let disp = 0; if (alertas.length && env.TEAMS_WEBHOOK_URL) { try { disp = await avisarDisparos(env, f, estado, await ler(env, f, tk, 'radar-disparos'), dia, alertas); } catch (e) { log('disparos: ' + e.message); } }
       await gravar(env, f, tk, DOC_ESTADO, estado);
       await gravar(env, f, tk, 'radar-dia-' + dia, D);
-      log(`${em} ${NUVEM.length - falhas}/${NUVEM.length} no ar` + (novos.length ? ' · ' + novos.map(e => e.texto).join(' · ') : ''));
+      log(`${em} ${NUVEM.length - falhas}/${NUVEM.length} no ar` + (disp ? ` · ${disp} aviso(s) de disparo` : '') + (novos.length ? ' · ' + novos.map(e => e.texto).join(' · ') : ''));
       if (alertas.length && env.TEAMS_WEBHOOK_URL) for (const ev of novos) for (const email of alertas) {
         try { await f(env.TEAMS_WEBHOOK_URL, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email, card: cartao(ev, env.BOARD_URL) }) }); } catch {}
       }

@@ -56,3 +56,15 @@ test('aviso de teste vai só para a pessoa da marca', async () => {
   for (const m of [marca('fora@x.com'), marca('ninguem@x.com'), 'abc', '']) await assert.rejects(testarAviso(env, m, f));
   assert.equal(envios.length, 1);
 });
+
+test('disparo com problema: avisa os cadastrados uma vez, e de novo se sumir e voltar', async () => {
+  const { avisarDisparos } = await import('../cloudflare-worker-rotinas/radar-nuvem.mjs');
+  let posts = [], ok = true; const f = async (u, o) => { posts.push(JSON.parse(o.body)); return { ok }; };
+  const env = { TEAMS_WEBHOOK_URL: 'https://teams' }, e = {}, p = { chave: '1|08:23|preditivo', tipo: 'atrasado: saíram #', nome: 'preditivo', hora: '08:23:30', enviados: 150, total: 236, situacao: 'atrasado: saíram 150, eram para ser 200' };
+  const doc = { dia: '2026-12-22', problemas: [p] }, vai = d => avisarDisparos(env, f, e, d, '2026-12-22', ['a@x', 'b@x']);
+  ok = false; assert.equal(await vai(doc), 0); ok = true; posts = [];
+  assert.equal(await vai(doc), 1); assert.deepEqual(posts.map(x => x.email), ['a@x', 'b@x']); assert.match(JSON.stringify(posts[0].card), /08:23.*eram para ser 200/);
+  assert.equal(await vai(doc), 0); assert.equal(posts.length, 2);
+  await vai({ dia: '2026-12-22', problemas: [] }); assert.equal(await vai(doc), 1);
+  assert.equal(await vai({ ...doc, dia: '2026-12-21' }), 0); assert.equal(await vai(null), 0);
+});

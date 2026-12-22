@@ -41,14 +41,14 @@ dialog{width:min(1040px,calc(100vw - 32px));height:min(620px,calc(100vh - 24px))
 .leg{display:flex;gap:14px;color:var(--mu);font-size:12px;padding:0 18px 6px}.leg i{display:inline-block;width:9px;height:9px;border-radius:2px;margin-right:5px}
 #ev{flex:1;min-height:80px;padding:4px 18px 14px;border-top:1px solid var(--line)}.ocor{display:flex;justify-content:space-between;gap:16px;padding:7px 0;border-bottom:1px solid var(--line)}.ocor.caiu span{color:var(--bad)}.ocor time{color:var(--mu);white-space:nowrap}
 #sB table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}#sB th{color:var(--mu);font-weight:500;font-size:12.5px;text-align:right;padding:6px 8px}#sB td{padding:5px 8px;text-align:right;border-top:1px solid var(--line)}#sB th:first-child,#sB td:first-child{text-align:left}#sB .gr td{font-weight:600;padding-top:14px}#sB p{color:var(--mu)}
-.camp .bad{color:var(--bad)}.nota{color:var(--mu);font-size:12.5px;margin:12px 0 0}
+.camp small{display:block;color:var(--mu);font-size:12px}.camp .esc{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:4px 16px;color:var(--mu);font-size:12.5px;white-space:normal}.camp .esc b{color:var(--tx)}.camp .bad{color:var(--bad)}#mB{white-space:pre-wrap;word-break:break-word;font-size:12px;color:var(--mu)}.nota{color:var(--mu);font-size:12.5px;margin:12px 0 0}
 .vazio{color:var(--mu);padding:14px 0}
 /* DISPAROS, URA, CHAMADOS */
 #v-ura{grid-template-columns:1fr 1.1fr}
 .it{display:grid;grid-template-columns:20px 1fr auto;gap:10px;align-items:center;padding:12px 0}.it .s{all:unset;color:var(--mu);font-weight:700}.it.ok .s{color:var(--bom)}.it.bad .s{color:var(--bad)}.it .d,.it .x{color:var(--mu);font-size:12.5px}
 .aviso{padding:11px 14px;border-radius:10px;background:#2b2a3a;color:#ffdfae;margin-top:8px;max-width:75ch}
 .rodape{display:flex;gap:10px;align-items:center;padding:12px 18px;border-top:1px solid var(--line)}
-.camp{display:grid;grid-template-columns:minmax(0,1.6fr) 110px 80px 80px 80px minmax(0,1.2fr);gap:12px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}.camp.cab{color:var(--mu);font-size:12.5px}.camp>*{overflow:hidden;text-overflow:ellipsis}.camp .n{font-variant-numeric:tabular-nums;text-align:right}.camp small{display:block;color:var(--mu)}
+.camp{display:grid;grid-template-columns:minmax(0,1.7fr) 56px 84px 74px 78px minmax(0,1.4fr);gap:12px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}.camp.cab{color:var(--mu);font-size:12.5px}.camp>*{overflow:hidden;text-overflow:ellipsis}.camp .n{font-variant-numeric:tabular-nums;text-align:right}.camp small{display:block;color:var(--mu)}
 .regra{padding:10px 0;border-bottom:1px solid var(--line)}
 .chat{display:flex;flex-direction:column;gap:8px;padding:6px 0}.msg{max-width:82%;padding:9px 13px;border-radius:14px;animation:entra .4s ease both}.msg.r{align-self:flex-end;background:#dbe6ff;color:#101a38;border-bottom-right-radius:4px}.msg.a{align-self:flex-start;background:var(--sup2);border-bottom-left-radius:4px}.msg small{display:block;opacity:.72;font-size:11.5px}
 .casos{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(360px,100%),1fr));gap:12px;align-content:start}.caso{border:1px solid var(--line2);border-radius:12px;padding:14px;background:var(--sup2)}.caso.alta{border-color:var(--bad)}.caso h3{margin:0 0 4px;font-size:15px}.caso .m{color:var(--mu);font-size:12.5px;margin-bottom:6px}
@@ -58,7 +58,7 @@ dialog{width:min(1040px,calc(100vw - 32px));height:min(620px,calc(100vh - 24px))
 .so-leitor{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
 @media(min-width:1500px){#mapa{font-size:15.5px}.g{font-size:14px}}
 @media(max-width:760px){body{overflow:auto}#app{height:auto;padding:10px 12px 20px}.view.ativa{height:auto}#v-ura{grid-template-columns:1fr}.topo{flex-wrap:wrap;gap:8px}.abas{overflow-x:auto;max-width:100%}.abas button{min-height:44px}.status{order:9;flex:1 0 100%;}.s{height:36px;margin-top:-18px;right:0;justify-content:space-between}.nums{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 12px}.nums div{white-space:normal}#meio{font-size:12.5px}.nums .cmd{grid-column:1/-1;max-width:none;margin:0}.cmd input{height:44px;font-size:16px}.nums .btn{margin:0;grid-column:1/-1;min-height:44px}.horas{margin:0 66px 2px 128px}.horas span:nth-child(even){display:none}
-.camp{grid-template-columns:1fr auto auto}.camp.cab,.camp>:nth-child(2),.camp>:nth-child(5){display:none}}
+.camp{grid-template-columns:1fr auto auto}.camp.cab,.camp>:nth-child(2),.camp>:nth-child(4),.camp>:nth-child(5){display:none}}
 body.oculto *{animation-play-state:paused!important}@media(prefers-reduced-motion:reduce){*,*:before,*:after{animation:none!important;transition:none!important}}
 </style></head><body>
 <div class="p login" id="login" hidden><h1><small>Operações Crediffato</small>Radar da operação</h1><p>Entre com o mesmo login do board.</p><form id="lf"><input id="le" type="email" placeholder="e-mail" autocomplete="username" required><input id="ls" type="password" placeholder="senha" autocomplete="current-password" required><div class="erro" id="lerr"></div><button class="btn forte" style="width:100%">Entrar</button></form></div>
@@ -79,7 +79,7 @@ body.oculto *{animation-play-state:paused!important}@media(prefers-reduced-motio
 
 <!-- DISPAROS: só conferência do que já foi feito; o robô não dispara nada -->
 <section class="view" id="v-disp" role="tabpanel" aria-label="Controle dos disparos">
-<div class="p"><div class="ph">Disparos de hoje<em id="dispEst"></em><button class="btn" id="btDisp" disabled>Ler agora</button></div><div class="corpo rola" id="camp"></div></div>
+<div class="p"><div class="ph">Disparos de hoje<em id="dispEst"></em><button class="btn" id="btDisp" disabled>Ler agora</button><button class="btn" id="btMapa" disabled>Explorar o Metrics</button></div><div class="corpo rola" id="camp"></div></div>
 </section>
 
 <!-- URA -->
@@ -100,6 +100,7 @@ body.oculto *{animation-play-state:paused!important}@media(prefers-reduced-motio
 <div id="dN"></div><div id="dS"></div><div class="dj"><div class="horas"><span>0h</span><span>3h</span><span>6h</span><span>9h</span><span>12h</span><span>15h</span><span>18h</span><span>21h</span><span>24h</span></div><canvas id="jorC" role="img" aria-label="Jornada do dia por sistema"></canvas></div>
 <div class="leg"><span><i style="background:#8fb4ff"></i>no ar</span><span><i style="background:#ffc061"></i>lento</span><span><i style="background:#ff5566"></i>falhou</span><span><i style="background:#26315a"></i>sem teste</span></div><div class="rola" id="ev"></div></dialog>
 <dialog id="sd" aria-labelledby="sT"><div class="dh"><h2 id="sT">SLA por fornecedor</h2><select class="btn" id="sM" aria-label="Mês"></select><button class="btn" id="sC">Copiar</button><button class="btn" id="sX">Fechar</button></div><div class="corpo rola" id="sB"></div></dialog>
+<dialog id="md" aria-labelledby="mT"><div class="dh"><h2 id="mT">Mapa do Metrics</h2><button class="btn forte" id="mC">Copiar</button><button class="btn" id="mX">Fechar</button></div><div class="corpo rola"><p>Só nomes de telas, colunas, filtros, tags e templates. Copie e cole no chat do Claude.</p><pre id="mB"></pre></div></dialog>
 <div class="toast" id="toast" role="alert"></div>
 <script>
 const $=id=>document.getElementById(id);let somOk=false,foraAntes=new Set(),primeira=true,jorSel=null;
@@ -199,7 +200,7 @@ addEventListener('keydown',e=>{const d=/INPUT|TEXTAREA/.test(document.activeElem
 const pct=v=>v.toFixed(2).replace('.',',')+'%';
 function foca(id){if(id===foco)return;foco=id;mira=performance.now();$('mapa').classList.toggle('foco',!!id||realce.size>0);nos.forEach(n=>n.el.classList.toggle('on',id?n.id===id:realce.has(n.id)));pinta();centro()}
 const ESF=Array.from({length:240},(_,i)=>{const y=1-2*(i+.5)/240,r=Math.sqrt(1-y*y),a=i*2.39996;return[Math.cos(a)*r,y,Math.sin(a)*r]});
-function quadro(t){requestAnimationFrame(quadro);if(document.hidden||$('jd').open||$('sd').open||!nos.length||!$('mapa').offsetParent)return;const dt=Math.min(50,t-ultQ)/1000;ultQ=t;
+function quadro(t){requestAnimationFrame(quadro);if(document.hidden||$('jd').open||$('sd').open||$('md').open||!nos.length||!$('mapa').offsetParent)return;const dt=Math.min(50,t-ultQ)/1000;ultQ=t;
 if(intro<1){intro=Math.min(1,intro+dt/1.5);pinta()}ax+=(mx-ax)*.07;ay+=(my-ay)*.07;
 const g=$('mP').getContext('2d');g.setTransform(MD,0,0,MD,0,0);g.clearRect(0,0,MW,MH);const T=calmo?0:t/1000,alerta=document.body.classList.contains('alerta')&&viagem==null,tom=viagem!=null?'#ffd58f':alerta?'#ff9aa5':'#9fbcff';
 // esfera de pontos: some no meio para não brigar com o texto
@@ -277,16 +278,20 @@ function atualizaAuto(){const A=window.auto||{},D=A.disparos||{},U=A.ura||{};
 // disparos de hoje (Quadro de Disparo Massivo do NX Suite, lido pelo robô): os que têm problema primeiro
 const L=D.disparos,ruins=(L||[]).filter(d=>d.nivel==='ruim'),nn=v=>v==null?'–':v.toLocaleString('pt-BR'),peso={ruim:0,atencao:1,ok:2},rg=D.regras||{};
 $('nDisp').hidden=!ruins.length;$('nDisp').textContent=ruins.length;
-$('btDisp').disabled=!L||!!D.lendo;const min=D.em?Math.floor((Date.now()-Date.parse(D.em))/60000):null;
+$('btDisp').disabled=!L||!!D.lendo;$('btMapa').disabled=!L||!!window.mapeando;const min=D.em?Math.floor((Date.now()-Date.parse(D.em))/60000):null;
 $('dispEst').textContent=!L?'':D.lendo?'lendo o NX Suite…':min==null?'primeira leitura em instantes':'lido '+(min<1?'agora':'há '+min+' min');
 $('camp').innerHTML=!L?'<div class="vazio">'+(window.roboOn?'Clique em Atualizar o robô, no alto da tela. O controle ao vivo chega com a versão nova.':'Abra o board no PC onde o robô está ligado.')+'</div>'
 :(D.erro?falta('A última leitura falhou: '+esc(D.erro)+(L.length?' A lista abaixo é a da leitura anterior.':'')):'')
 +(D.disputa?falta('O NX Suite pediu login em leituras seguidas. Outra pessoa pode estar usando o mesmo usuário; para não derrubar ninguém, o robô passou a ler a cada 30 minutos.'):'')
 +(!D.erro&&D.naTela>L.length?falta('O quadro mostra '+D.naTela+' disparos e o robô leu '+L.length+' de hoje. Confira o restante no NX Suite.'):'')
-+(L.length?'<div class="camp cab"><span>campanha</span><span>início</span><span class="n">enviados</span><span class="n">total</span><span>status</span><span>situação</span></div>'+[...L].sort((a,b)=>peso[a.nivel]-peso[b.nivel]||b.hora.localeCompare(a.hora)).map(d=>'<div class="camp"><div>'+esc(d.nome||'sem nome')+'</div><span>'+esc(d.hora.slice(0,5))+'</span><span class="n">'+nn(d.enviados)+'</span><span class="n">'+nn(d.total)+'</span><span>'+esc(d.status||'–')+'</span><span class="'+({ruim:'bad',atencao:'warn',ok:'ok'}[d.nivel]||'')+'">'+esc(d.situacao)+'</span></div>').join('')
++(L.length?'<div class="camp cab"><span>campanha</span><span>início</span><span class="n">enviados</span><span class="n">esperado</span><span class="n">respostas</span><span>situação</span></div>'+[...L].sort((a,b)=>peso[a.nivel]-peso[b.nivel]||b.hora.localeCompare(a.hora)).map(d=>{const t=d.det||{},k=t.cadencia,r=d.res,resp=r&&r.status.Respondido!=null?r.status.Respondido:t.respondido,cada=k&&(k.cadaMin%60?k.cadaMin+' min':k.cadaMin/60+' h'),
+sub=[d.status,r&&Object.keys(r.templates||{}).slice(0,2).join(', '),k?k.contatos+' a cada '+cada:'',t.rejeitado?nn(t.rejeitado)+' rejeitados':'',t.naoEntregue?nn(t.naoEntregue)+' não entregues':''].filter(Boolean).join(' · '),esc2=r?Object.values(r.escolhas).flatMap(o=>Object.entries(o)):[];
+return'<div class="camp"><div>'+esc(d.nome||'sem nome')+'<small>'+esc(sub)+'</small></div><span>'+esc(d.hora.slice(0,5))+'</span><span class="n">'+nn(d.enviados)+'<small>de '+nn(d.total)+'</small></span><span class="n">'+nn(d.esperado)+'</span><span class="n">'+nn(resp)+(resp!=null&&d.enviados?'<small>'+Math.round(resp/d.enviados*100)+'%</small>':'')+'</span><span class="'+({ruim:'bad',atencao:'warn',ok:'ok'}[d.nivel]||'')+'">'+esc(d.situacao)+'</span>'+(esc2.length?'<div class="esc">'+esc2.map(([v,n])=>'<span>'+esc(v)+' <b>'+nn(n)+'</b></span>').join('')+'</div>':'')+'</div>'}).join('')
 :D.erro?'':'<div class="vazio">'+(D.em?'Nenhum disparo no quadro hoje, até a última leitura.':'O robô ainda não leu o quadro.')+'</div>')
-+(L.length||D.em?'<p class="nota">O robô lê o quadro a cada '+rg.lerMin+' min, das '+rg.das+'h às '+rg.ate+'h. Avisa quando um disparo fica '+rg.paradoMin+' min sem avançar ou '+rg.zeradoMin+' min zerado.</p>':'');
-if(L){const novos=window.ruinsAntes?ruins.filter(d=>!window.ruinsAntes.has(d.chave)):[];if(novos.length){if(somOk)bip(3);toast('<b>Disparo com problema:</b> '+novos.map(d=>esc(d.nome)+' ('+esc(d.situacao)+')').join(', '))}window.ruinsAntes=new Set(ruins.map(d=>d.chave))}
++(D.metrics&&D.metrics.erro?falta('Os resultados do Metrics não vieram: '+esc(D.metrics.erro)):D.metrics&&!D.metrics.campo&&D.metrics.linhas?falta('O Metrics respondeu, mas não achei o número da intenção no relatório. Mande um print deste aviso para o Claude ajustar. Campos do relatório: '+esc((D.metrics.campos||[]).join(', '))):'')
++(D.detalhes&&D.detalhes.pedidas&&!D.detalhes.lidas?falta('Não consegui abrir a tela das intenções para ler a cadência. Mande um print deste aviso para o Claude ajustar.'):'')
++(L.length||D.em?'<p class="nota">O robô lê o quadro a cada '+rg.lerMin+' min, das '+rg.das+'h às '+rg.ate+'h. No cadenciado, compara o que saiu com os lotes configurados e tolera '+rg.paradoMin+' min de atraso. Sem cadência, avisa com '+rg.paradoMin+' min parado. Zerado, com '+rg.zeradoMin+' min.'+(D.metrics&&D.metrics.campo?' Resultados do Metrics lidos às '+new Date(D.metrics.em).toTimeString().slice(0,5)+'.':'')+'</p>':'');
+if(L){const novos=window.ruinsAntes?ruins.filter(d=>!window.ruinsAntes.has(d.chave)):[];if(novos.length){if(somOk)bip(3);toast('<b>Disparo com problema:</b> '+novos.map(d=>esc(d.nome)+' ('+esc(d.situacao)+')').join(', '))}window.ruinsAntes=new Set(ruins.map(d=>d.chave));if(D.em&&!D.erro&&window.publicaDisparos)window.publicaDisparos(ruins)}
 // URA
 $('regras').innerHTML=[['1','Uma opção da URA por vez, no máximo 2 chats por rodada.'],['2','Teste pelo chat do site: é o mesmo fluxo do WhatsApp.'],['3','Ao chegar num atendente, o robô avisa que é teste e pede para encerrar como “teste SNX”.'],['4','Cada rodada só começa com o seu clique.']].map(r=>'<div class="regra">'+r[1]+'</div>').join('')+sisIt('site','Site Crediffato');
 $('uraFalta').innerHTML=U.opcoes?'':falta('Mapa das opções da URA e a automação do chat: '+FALTA_ROBO()+'. Depende do reconhecimento do site (menu do chat).');
@@ -305,7 +310,7 @@ const F=[m=>`https://www.gstatic.com/firebasejs/10.14.1/firebase-${m}.js`,m=>`ht
 let mods=null;for(const u of F){try{mods=await Promise.all(['app','firestore','auth'].map(m=>import(u(m))));break}catch{}}
 const $=id=>document.getElementById(id);
 if(!mods){$('login').hidden=false;$('login').innerHTML='<h1><small>Operações Crediffato</small>Radar da operação</h1><p>Não foi possível conectar ao banco. Abra no Edge ou Chrome, fora de apps como Teams e WhatsApp.</p><button class="btn" onclick="location.reload()">Tentar de novo</button>';throw new Error('firebase')}
-const [{initializeApp},{getFirestore,doc,onSnapshot,getDoc},{getAuth,onAuthStateChanged,signInWithEmailAndPassword}]=mods;
+const [{initializeApp},{getFirestore,doc,onSnapshot,getDoc,setDoc},{getAuth,onAuthStateChanged,signInWithEmailAndPassword}]=mods;
 const app=initializeApp({apiKey:"AIzaSyBt7bmMF1R8LPCudnU0Qfh5mR4TXAH79lg",authDomain:"board-crediffato.firebaseapp.com",projectId:"board-crediffato",storageBucket:"board-crediffato.firebasestorage.app",messagingSenderId:"1010277250901",appId:"1:1010277250901:web:99e214f915db73f4e161dc"});
 if(new URLSearchParams(location.search).has('embed'))document.body.classList.add('embed');
 const db=getFirestore(app),auth=getAuth(app);
@@ -341,7 +346,7 @@ c.onmousemove=e=>{const r=c.getBoundingClientRect(),k=Math.floor((e.clientY-r.to
 const ch=(jorL[s.id]||'')[m]||'-';c.title=s.nome+' · '+String(Math.floor(m/60)).padStart(2,'0')+':'+String(m%60).padStart(2,'0')+' · '+({o:'no ar',l:'lento',x:'falhou','-':'sem teste'})[ch]}}
 addEventListener('resize',()=>{clearTimeout(desenhaJor._t);desenhaJor._t=setTimeout(desenhaJor,150)});
 // robô deste PC: chamados da IA e (quando existir) as automações
-const ROBO_NOVO=83;let chaveRobo=null;const R='http://127.0.0.1:47823';
+const ROBO_NOVO=84;let chaveRobo=null;const R='http://127.0.0.1:47823';
 async function robo(){try{if(!chaveRobo){const p=await fetch(R+'/parear');if(!p.ok)return;const j=await p.json();chaveRobo=j.token;$('btRobo').hidden=!(j.versao<ROBO_NOVO)}window.roboOn=true;const H={Authorization:'Bearer '+chaveRobo};
 const r=await fetch(R+'/radar-casos',{headers:H});if(r.status===401){chaveRobo=null;return}
 window.renderCasos(await r.json(),async(id,b)=>{const x=await fetch(R+'/radar-casos/'+id,{method:'POST',headers:{...H,'Content-Type':'application/json'},body:JSON.stringify(b)});if(!x.ok)throw new Error();robo()});
@@ -360,6 +365,11 @@ const r=await fetch(R+'/atualizar',{method:'POST',headers:{Authorization:'Bearer
 let v=0;for(let i=0;i<40&&v<ROBO_NOVO;i++){await espera(3000);v=await fetch(R+'/parear').then(x=>x.json()).then(x=>x.versao).catch(()=>0)}if(v<ROBO_NOVO)throw new Error('a versão nova não respondeu');
 chaveRobo=null;await robo();window.abre('disp')}catch(e){toast('<b>O robô não atualizou:</b> '+String(e.message||e).replace(/[<>&]/g,''))}finally{b.disabled=false;b.textContent='Atualizar o robô'}};
 $('btDisp').onclick=async()=>{$('btDisp').disabled=true;const H={Authorization:'Bearer '+chaveRobo};try{const r=await fetch(R+'/automacoes/disparos/ler',{method:'POST',headers:H});if(!r.ok)throw 0;for(let i=0;i<80;i++){await robo();if(!(window.auto&&window.auto.disparos||{}).lendo)break;await espera(3000)}}catch{toast('O robô não respondeu. Tente de novo em instantes.')}window.atualizaAuto()};
+// problemas de disparo → banco do board, só quando mudam; de lá a nuvem avisa no Teams quem estiver cadastrado
+let dispPub=null;window.publicaDisparos=async ruins=>{const p=ruins.map(d=>({chave:d.chave,nome:d.nome,hora:d.hora,enviados:d.enviados,total:d.total,situacao:d.situacao,tipo:d.situacao.replace(/\d+/g,'#')})),k=hojeBrt()+JSON.stringify(p.map(x=>[x.chave,x.tipo]));if(k===dispPub)return;const antes=dispPub;dispPub=k;try{await setDoc(doc(db,'boards','radar-disparos'),{dia:hojeBrt(),em:new Date().toISOString(),problemas:p})}catch{dispPub=antes}};
+$('mX').onclick=()=>$('md').close();$('mC').onclick=async()=>{try{await navigator.clipboard.writeText($('mB').textContent);$('mC').textContent='Copiado'}catch{$('mC').textContent='Não copiou'}setTimeout(()=>$('mC').textContent='Copiar',2000)};
+$('btMapa').onclick=async()=>{const b=$('btMapa'),H={Authorization:'Bearer '+chaveRobo};window.mapeando=true;b.disabled=true;b.textContent='Explorando…';try{const r=await fetch(R+'/rodar',{method:'POST',headers:{...H,'Content-Type':'application/json'},body:JSON.stringify({rotina:'recMetrics'})}),j=await r.json();if(!r.ok)throw new Error(j.erro);
+for(let i=0;i<300;i++){await espera(3000);const t=await fetch(R+'/tarefa/'+j.id,{headers:H}).then(x=>x.json());if(t.estado==='concluida'){$('mB').textContent=JSON.stringify(t.resultado);$('md').showModal();return}if(t.estado==='erro'||!t.estado)throw new Error(t.erro||'o robô reiniciou')}throw new Error('demorou demais')}catch(e){toast('<b>Não consegui explorar o Metrics:</b> '+String(e.message||e).replace(/[<>&]/g,''))}finally{window.mapeando=false;b.disabled=false;b.textContent='Explorar o Metrics'}};
 $('btUra').onclick=async()=>{try{await fetch(R+'/automacoes/ura/rodada',{method:'POST',headers:{Authorization:'Bearer '+chaveRobo}});robo()}catch{}};
 function ouveDia(){if(parar)parar();diaDoc=null;parar=onSnapshot(doc(db,'boards','radar-dia-'+diaSel),s=>{diaDoc=s.exists()?s.data():null;monta()},()=>{})}
 $('dia').value=diaSel;$('dia').max=hojeBrt();$('dia').onchange=()=>{diaSel=$('dia').value||hojeBrt();ouveDia()};
